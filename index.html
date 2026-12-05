@@ -1963,13 +1963,23 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  if(entranceDistance<=3.1&&depth>=0&&depth<=25)return null;
  if(entranceDistance<=6&&depth>18&&depth<=27)return null;
  if(y>2&&y<height-3){
-  // Túneis sinuosos: duas faixas de ruído cruzadas formam galerias conectadas.
-  const tunnelA=noise2(x+y*1.35,z-y*1.1,19);
-  const tunnelB=noise2(x-y*1.1,z+y*1.4,23);
+  // Galerias naturais conectadas, com variações próprias para cada bioma.
+  const tunnelA=noise2(x+y*1.35,z-y*1.1,19),tunnelB=noise2(x-y*1.1,z+y*1.4,23);
   if(Math.abs(tunnelA)<.075&&Math.abs(tunnelB)<.14)return null;
-  // Salões e bolsões maiores, inclusive cavernas que não chegam à superfície.
   const chamberNoise=noise2(x+y*2.7,z-y*1.9,13);
   if(Math.abs(chamberNoise)>.89&&hash2(x+Math.floor(y*13),z-Math.floor(y*7))>.15)return null;
+  const caveDepth=height-y;
+  if(biome==="desert"||biome==="badlands"){
+   const desertA=noise2(x+y*1.8+431,z-y*1.5-217,31),desertB=noise2(x-y*1.25-719,z+y*1.7+163,27);
+   const sandstoneHall=noise2(x+y*2.1+1201,z-y*2.3-811,17);
+   if(caveDepth>5&&caveDepth<31&&Math.abs(desertA)<.105&&Math.abs(desertB)<.19)return null;
+   if(caveDepth>8&&caveDepth<25&&sandstoneHall>.76&&hash2(x+Math.floor(y*7)+401,z-Math.floor(y*11))>.22)return null;
+  }else if(biome==="snowy"){
+   const iceA=noise2(x+y*1.55-1701,z-y*1.9+613,29),iceB=noise2(x-y*1.8+941,z+y*1.25-1207,25);
+   const frozenVault=noise2(x+y*2.4-231,z-y*2.1+1771,15);
+   if(caveDepth>4&&caveDepth<34&&Math.abs(iceA)<.095&&Math.abs(iceB)<.18)return null;
+   if(caveDepth>9&&caveDepth<29&&frozenVault>.72&&hash2(x+Math.floor(y*9)-811,z-Math.floor(y*5)+337)>.18)return null;
+  }
  }
  const oreRoll=(hash2(x*31+y*17,z*29-y*11)+1)*.5;
  // Veios distribuídos por faixas verticais: minérios raros ficam mais profundos.
@@ -1986,6 +1996,16 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
   });
   if(caveAdjacent&&oreRoll>.9985)return "heart_crystal";
   if(iceCrystalsAwakened&&caveAdjacent&&oreRoll>.996)return "ice_crystal_ore";
+ }
+ // Revestimento e detalhes das cavernas temáticas, sem substituir os minérios raros.
+ if(biome==="desert"||biome==="badlands"){
+  const depthNoise=noise2(x+y*1.8+431,z-y*1.5-217,31),hallNoise=noise2(x+y*2.1+1201,z-y*2.3-811,17);
+  if(depth>7&&depth<30&&Math.abs(depthNoise)<.13)return hallNoise>.35?"sandstone":"sand";
+ }
+ if(biome==="snowy"){
+  const iceNoise=noise2(x+y*1.55-1701,z-y*1.9+613,29),vaultNoise=noise2(x+y*2.4-231,z-y*2.1+1771,15);
+  if(depth>6&&depth<32&&Math.abs(iceNoise)<.13)return vaultNoise>.45?"ice":"snow";
+  if(depth>10&&depth<28&&vaultNoise>.78&&oreRoll>.72)return "ice_crystal_ore";
  }
  if(y>=1&&y<=12&&oreRoll>.994)return "diamond_ore";
  if(y>=3&&y<=28&&oreRoll>.992)return "gold_ore";
@@ -2119,6 +2139,69 @@ function rebuildChunk(chunk){
   scene.add(front,cross);chunk.meshes.push(front,cross);
  }
 }
+function structurePlanForCell(cellX,cellZ){
+ const id=cellX+","+cellZ,roll=(hash2(cellX+2711,cellZ-1607)+1)*.5;
+ if(roll>.34)return null;
+ const x=cellX*112+20+Math.floor((hash2(cellX+631,cellZ+947)+1)*36);
+ const z=cellZ*112+20+Math.floor((hash2(cellX-811,cellZ+419)+1)*36);
+ if(Math.hypot(x,z)<34)return null;
+ const biome=biomeAt(x,z),surface=terrainHeight(x,z);
+ const kinds={
+  desert:["desert_ruins","desert_well","buried_temple"],
+  badlands:["mesa_ruins","abandoned_mine"],
+  snowy:["frozen_shrine","snow_camp","ice_obelisk"],
+  mountains:["mountain_watch","stone_circle"],
+  taiga:["hunter_camp","pine_ruins"],
+  jungle:["jungle_temple","overgrown_ruins"],
+  swamp:["witch_hut","sunken_ruins"],
+  savanna:["savanna_ruins","dry_well"],
+  forest:["forest_ruins","hunter_camp"],
+  birch_forest:["birch_shrine","forest_ruins"],
+  plains:["stone_circle","abandoned_camp"]
+ };
+ const choices=kinds[biome]||kinds.plains,kind=choices[Math.floor(((hash2(cellX+1201,cellZ-733)+1)*.5)*choices.length)%choices.length];
+ return {id,x,z,biome,surface,kind,radius:kind.includes("temple")?8:kind.includes("mine")?7:6};
+}
+function generateBiomeStructures(chunk){
+ const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=112,margin=12;
+ const put=(x,y,z,type)=>{
+  if(x<sx||x>ex||z<sz||z>ez||y<1)return;
+  const id=key(x,y,z);
+  if(blockOverrides.has(id))return;
+  if(blocks.has(id)){blocks.delete(id);chunk.blockKeys.delete(id);}
+  addLoadedBlock(chunk,x,y,z,type);
+ };
+ for(let cx=Math.floor((sx-margin)/cell);cx<=Math.floor((ex+margin)/cell);cx++)for(let cz=Math.floor((sz-margin)/cell);cz<=Math.floor((ez+margin)/cell);cz++){
+  const plan=structurePlanForCell(cx,cz);if(!plan)continue;
+  const {x,z,surface,kind,biome}=plan;
+  if(x+plan.radius<sx||x-plan.radius>ex||z+plan.radius<sz||z-plan.radius>ez)continue;
+  const floor=surface+1,stone=biome==="desert"||biome==="badlands"?"sandstone":biome==="snowy"?"ice":biome==="jungle"||biome==="swamp"?"mossy_cobblestone":"stone_bricks";
+  const pillar=(px,pz,height,material=stone)=>{for(let y=0;y<height;y++)put(px,floor+y,pz,material);};
+  if(kind==="desert_well"||kind==="dry_well"){
+   for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)===3||Math.abs(dz)===3)put(x+dx,floor,z+dz,stone);
+   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)<=1&&Math.abs(dz)<=1)put(x+dx,floor,z+dz,"water");
+   for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]]){pillar(x+dx,z+dz,3,stone);put(x+dx,floor+3,z+dz,"wood");}
+   for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)===3||Math.abs(dz)===3)put(x+dx,floor+4,z+dz,"wood");
+  }else if(kind==="buried_temple"||kind==="jungle_temple"||kind==="mesa_ruins"){
+   for(let y=0;y<5;y++)for(let dx=-5+y;dx<=5-y;dx++)for(let dz=-5+y;dz<=5-y;dz++)if(Math.abs(dx)===5-y||Math.abs(dz)===5-y)put(x+dx,floor+y,z+dz,stone);
+   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)put(x+dx,floor+1,z+dz,kind==="jungle_temple"?"mossy_cobblestone":stone);
+   for(let y=0;y<4;y++){pillar(x-3,z-3,y+1,stone);pillar(x+3,z-3,y+1,stone);pillar(x-3,z+3,y+1,stone);pillar(x+3,z+3,y+1,stone);}
+   put(x,floor+1,z,"glowstone");
+  }else if(kind==="ice_obelisk"||kind==="frozen_shrine"||kind==="stone_circle"||kind==="mountain_watch"||kind==="birch_shrine"){
+   const material=kind==="ice_obelisk"||kind==="frozen_shrine"?"ice":stone;
+   for(let y=0;y<6;y++){const radius=y<4?2:Math.max(0,4-y);for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)if(Math.abs(dx)+Math.abs(dz)<=radius+1)put(x+dx,floor+y,z+dz,material);}
+   if(kind!=="ice_obelisk")for(let a=0;a<4;a++){const angle=a*Math.PI/2,px=x+Math.round(Math.cos(angle)*5),pz=z+Math.round(Math.sin(angle)*5);pillar(px,pz,2,material);}
+   put(x,floor+5,z,"glowstone");
+  }else{
+   // Acampamentos e ruínas baixas, com fogueira central e suportes.
+   for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]]){pillar(x+dx,z+dz,2,biome==="snowy"?"ice":"wood");put(x+dx,floor+2,z+dz,"leaves");}
+   for(let dx=-3;dx<=3;dx++){put(x+dx,floor+2,z-3,"wood");put(x+dx,floor+2,z+3,"wood");}
+   for(let dz=-3;dz<=3;dz++){put(x-3,floor+2,z+dz,"wood");put(x+3,floor+2,z+dz,"wood");}
+   put(x,floor,z,"glowstone");put(x+1,floor,z,"cobblestone");
+   for(const [dx,dz] of [[-5,0],[5,0],[0,-5],[0,5]])put(x+dx,floor,z+dz,"mossy_cobblestone");
+  }
+ }
+}
 function generateStructureBlocks(chunk){
  const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=128,margin=58;
  for(let cellX=Math.floor((sx-margin)/cell);cellX<=Math.floor((ex+margin)/cell);cellX++){
@@ -2222,6 +2305,7 @@ function generateChunk(cx,cz){
   }
  }
  generateStructureBlocks(chunk);
+ generateBiomeStructures(chunk);
  // Reaplica alterações feitas pelo jogador quando o chunk volta a ser carregado.
  for(const [blockId,type] of blockOverrides){
   const [x,y,z]=blockId.split(',').map(Number);
