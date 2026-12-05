@@ -2012,7 +2012,14 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
 }
 function getChunk(cx,cz){return chunks.get(chunkKey(cx,cz));}
 function addLoadedBlock(chunk,x,y,z,type){
- const id=key(x,y,z);
+ const id=key(x,y,z),previous=blocks.get(id);
+ // Um bloco só pode pertencer ao chunk que contém suas coordenadas.
+ // Estruturas podem cruzar limites; ao substituir um bloco, remova também
+ // o registro antigo para que o unload do chunk anterior não apague o novo.
+ if(previous){
+  const previousChunk=getChunk(chunkCoord(previous.x),chunkCoord(previous.z));
+  if(previousChunk&&previousChunk!==chunk)previousChunk.blockKeys.delete(id);
+ }
  // Preserve o nível salvo ao reconstruir/recarregar chunks; novos fluidos começam como fonte.
  if((type==='water'||type==='lava')&&!fluidLevels.has(id))fluidLevels.set(id,0);
  const block={x,y,z,type};
@@ -2026,6 +2033,11 @@ function disposeChunkMesh(mesh){
 function rebuildChunk(chunk){
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunk.meshes=[];
+ // Descarta referências antigas e evita renderizar blocos pertencentes a outro chunk.
+ for(const id of [...chunk.blockKeys]){
+  const block=blocks.get(id);
+  if(!block||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz)chunk.blockKeys.delete(id);
+ }
  const grouped=Object.fromEntries(BLOCK_TYPES.map(type=>[type,[]]));
  const fireBlocks=[],redstoneGroups=new Map(),railBlocks=[];
  for(const id of chunk.blockKeys){
@@ -2308,7 +2320,11 @@ function generateChunk(cx,cz){
  return chunk;
 }
 function unloadChunk(chunk){
- for(const id of chunk.blockKeys)blocks.delete(id);
+ for(const id of chunk.blockKeys){
+  const block=blocks.get(id);
+  // Não remova um bloco que já tenha sido transferido/substituído por outro chunk.
+  if(block&&chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)blocks.delete(id);
+ }
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunks.delete(chunk.key);
 }
