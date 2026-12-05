@@ -1089,8 +1089,10 @@ function renderItemIcon(type){
  return inventoryTextureUrls[type];
 }
 function applyInventoryTextures(){
- for(const swatch of document.querySelectorAll('#hotbar .swatch, #inventoryGrid .swatch, #inventoryHotbar .swatch, #craftingMaterialsGrid .swatch, #craftingGrid .swatch, #craftingResultButton .swatch')){
-  const type=BLOCK_TYPES.find(name=>swatch.classList.contains(name));
+ const selectors='#hotbar .swatch, #inventoryGrid .swatch, #inventoryHotbar .swatch, #craftingMaterialsGrid .swatch, #craftingGrid .swatch, #craftingResultButton .swatch, #recipeList .swatch, #recipeDetails .swatch';
+ const knownTypes=[...BLOCK_TYPES,...ITEM_TYPES];
+ for(const swatch of document.querySelectorAll(selectors)){
+  const type=knownTypes.find(name=>swatch.classList.contains(name));
   if(type)swatch.style.backgroundImage=renderItemIcon(type);
  }
 }
@@ -2729,6 +2731,7 @@ function renderRecipeBook(){
  const status=document.createElement("p");status.className="recipe-status "+(available?"ready":"missing");status.textContent=gameMode==="creative"?"Disponível no modo criativo.":available?"Você possui todos os ingredientes.":"Faltam ingredientes para fabricar esta receita.";
  const action=document.createElement("button");action.type="button";action.className="recipe-use-button";action.textContent="ABRIR GRADE DE CRIAÇÃO";action.addEventListener("click",()=>setInventoryTab("crafting"));
  details.append(heading,output,size,pattern,title,ingredients,status,action);
+ applyInventoryTextures();
 }
 function renderCreativeCategoryTabs(){
  const root=$("creativeCategoryTabs");if(!root)return;
