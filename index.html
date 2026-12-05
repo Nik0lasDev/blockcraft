@@ -1590,7 +1590,7 @@ function feedAnimal(animal){
  const food=animal.type==='villager'?'bread':'wheat',cost=animal.type==='villager'?3:1;
  if(gameMode==='survival'){
   if((inventory[food]||0)<cost){notify(animal.type==='villager'?'O aldeão precisa de 3 pães para se reproduzir.':'Você precisa de trigo para reproduzir os animais.');return true;}
-  inventory[food]-=cost;updateInventoryHud();
+  consumeInventoryItem(food,cost);updateInventoryHud();
  }
  animal.loveTimer=30;triggerFirstPersonAction('use',.28);
  const mate=mobs.find(other=>other!==animal&&!other.dead&&!other.baby&&other.type===animal.type&&other.loveTimer>0&&other.breedCooldown<=0&&Math.hypot(other.mesh.position.x-animal.mesh.position.x,other.mesh.position.z-animal.mesh.position.z)<3.2);
@@ -1614,7 +1614,7 @@ let tradingOpen=false,activeTradingVillager=null;
 const VILLAGER_ROLES={farmer:'FAZENDEIRO',librarian:'BIBLIOTECÁRIO',armorer:'ARMEIRO',butcher:'AÇOUGUEIRO',cleric:'CLÉRIGO'};
 const VILLAGER_TRADES={farmer:[{cost:'wheat',amount:12,reward:'emerald',rewardAmount:1},{cost:'bread',amount:4,reward:'emerald',rewardAmount:1},{cost:'emerald',amount:2,reward:'bread',rewardAmount:3}],librarian:[{cost:'emerald',amount:2,reward:'bread',rewardAmount:5},{cost:'coal',amount:8,reward:'emerald',rewardAmount:1},{cost:'emerald',amount:3,reward:'lapis_lazuli',rewardAmount:4}],armorer:[{cost:'iron_ingot',amount:5,reward:'emerald',rewardAmount:1},{cost:'emerald',amount:4,reward:'iron_ingot',rewardAmount:2},{cost:'coal',amount:10,reward:'iron_ingot',rewardAmount:1}],butcher:[{cost:'raw_beef',amount:5,reward:'emerald',rewardAmount:1},{cost:'raw_porkchop',amount:5,reward:'emerald',rewardAmount:1},{cost:'emerald',amount:2,reward:'bread',rewardAmount:4}],cleric:[{cost:'rotten_flesh',amount:8,reward:'emerald',rewardAmount:1},{cost:'emerald',amount:2,reward:'glowstone',rewardAmount:2},{cost:'emerald',amount:4,reward:'lapis_lazuli',rewardAmount:5}]};
 function openNearbyVillagerTrade(){let target=null,nearest=4.2;for(const mob of mobs){if(mob.type!=='villager'||mob.dead)continue;const distance=Math.hypot(mob.mesh.position.x-player.x,mob.mesh.position.z-player.z);if(distance<nearest){nearest=distance;target=mob;}}if(!target){notify('Nenhum aldeão por perto');return;}activeTradingVillager=target;tradingOpen=true;document.exitPointerLock?.();renderVillagerTrade();}
-function renderVillagerTrade(){const mob=activeTradingVillager;if(!mob||mob.dead){closeVillagerTrade();return;}const role=mob.profession||'farmer',offers=VILLAGER_TRADES[role]||VILLAGER_TRADES.farmer,root=$('villagerTradeOffers');$('villagerTradeRole').textContent=VILLAGER_ROLES[role]||'ALDEÃO';$('villagerTradeName').textContent='Aldeão';$('villagerTradeDescription').textContent='Trocas disponíveis · Ofertas realizadas: '+mob.tradeUses+'/16';root.replaceChildren();for(const offer of offers){const row=document.createElement('div'),info=document.createElement('div'),cost=document.createElement('strong'),reward=document.createElement('div'),stock=document.createElement('div'),button=document.createElement('button');row.className='trade-row';cost.textContent=offer.amount+' × '+(BLOCK_LABELS[offer.cost]||offer.cost);reward.textContent='Recebe '+offer.rewardAmount+' × '+(BLOCK_LABELS[offer.reward]||offer.reward);stock.className='trade-stock';stock.textContent='Disponível: '+(inventory[offer.cost]||0);info.append(cost,reward,stock);button.type='button';button.textContent='TROCAR';button.disabled=(inventory[offer.cost]||0)<offer.amount||mob.tradeUses>=16;button.addEventListener('click',()=>{if(mob.dead||(inventory[offer.cost]||0)<offer.amount||mob.tradeUses>=16)return;inventory[offer.cost]-=offer.amount;acquireInventoryItem(offer.reward,offer.rewardAmount);mob.tradeUses++;updateInventoryHud();saveWorldNow();renderVillagerTrade();});row.append(info,button);root.append(row);} $('villagerTrade').classList.remove('hidden');}
+function renderVillagerTrade(){const mob=activeTradingVillager;if(!mob||mob.dead){closeVillagerTrade();return;}const role=mob.profession||'farmer',offers=VILLAGER_TRADES[role]||VILLAGER_TRADES.farmer,root=$('villagerTradeOffers');$('villagerTradeRole').textContent=VILLAGER_ROLES[role]||'ALDEÃO';$('villagerTradeName').textContent='Aldeão';$('villagerTradeDescription').textContent='Trocas disponíveis · Ofertas realizadas: '+mob.tradeUses+'/16';root.replaceChildren();for(const offer of offers){const row=document.createElement('div'),info=document.createElement('div'),cost=document.createElement('strong'),reward=document.createElement('div'),stock=document.createElement('div'),button=document.createElement('button');row.className='trade-row';cost.textContent=offer.amount+' × '+(BLOCK_LABELS[offer.cost]||offer.cost);reward.textContent='Recebe '+offer.rewardAmount+' × '+(BLOCK_LABELS[offer.reward]||offer.reward);stock.className='trade-stock';stock.textContent='Disponível: '+(inventory[offer.cost]||0);info.append(cost,reward,stock);button.type='button';button.textContent='TROCAR';button.disabled=(inventory[offer.cost]||0)<offer.amount||mob.tradeUses>=16;button.addEventListener('click',()=>{if(mob.dead||(inventory[offer.cost]||0)<offer.amount||mob.tradeUses>=16)return;consumeInventoryItem(offer.cost,offer.amount);acquireInventoryItem(offer.reward,offer.rewardAmount);mob.tradeUses++;updateInventoryHud();saveWorldNow();renderVillagerTrade();});row.append(info,button);root.append(row);} $('villagerTrade').classList.remove('hidden');}
 function closeVillagerTrade(){tradingOpen=false;activeTradingVillager=null;$('villagerTrade').classList.add('hidden');if(started&&!dead)lock();}
 $('villagerTradeClose').addEventListener('click',closeVillagerTrade);
 function updateMobs(dt){
@@ -2510,7 +2510,7 @@ function selectHotbarSlot(index){
 }
 function armorSlotFor(type){return type.endsWith('_helmet')?'helmet':type.endsWith('_chestplate')?'chestplate':type.endsWith('_leggings')?'leggings':type.endsWith('_boots')?'boots':null;}
 function armorMaxDurability(type){const material=type?.split('_')[0];return ARMOR_MAX_DURABILITY[material]||0;}
-function equipArmor(type){const slot=armorSlotFor(type);if(!slot||(gameMode!=='creative'&&(inventory[type]||0)<1))return;const previous=equippedArmor[slot];if(previous&&gameMode!=='creative')inventory[previous]=Math.min(64,(inventory[previous]||0)+1);if(previous)delete armorDurability[previous];if(gameMode!=='creative')inventory[type]--;equippedArmor[slot]=type;armorDurability[type]=armorMaxDurability(type);renderArmorSlots();updateInventoryHud();saveWorldNow();}
+function equipArmor(type){const slot=armorSlotFor(type);if(!slot||(gameMode!=='creative'&&(inventory[type]||0)<1))return;const previous=equippedArmor[slot];if(previous&&gameMode!=='creative')inventory[previous]=Math.min(64,(inventory[previous]||0)+1);if(previous)delete armorDurability[previous];if(gameMode!=='creative')consumeInventoryItem(type,1);equippedArmor[slot]=type;armorDurability[type]=armorMaxDurability(type);renderArmorSlots();updateInventoryHud();saveWorldNow();}
 function removeArmor(slotName){const type=equippedArmor[slotName];if(!type)return;if(gameMode!=='creative')inventory[type]=Math.min(64,(inventory[type]||0)+1);equippedArmor[slotName]=null;delete armorDurability[type];renderArmorSlots();updateInventoryHud();saveWorldNow();}
 function renderArmorSlots(){const root=$('armorEquipment');if(!root)return;root.innerHTML='';for(const slotName of ['helmet','chestplate','leggings','boots']){const type=equippedArmor[slotName],button=document.createElement('button');button.type='button';button.className='inventory-slot armor-slot'+(type?'':' empty');button.title=type?BLOCK_LABELS[type]+' · clique direito para remover':'Equipamento: '+slotName;button.textContent=type?'':({helmet:'C',chestplate:'P',leggings:'L',boots:'B'}[slotName]);if(type){const swatch=document.createElement('span');swatch.className='swatch '+type;button.append(swatch);const max=armorMaxDurability(type),remaining=Math.max(0,Math.min(max,armorDurability[type]??max)),bar=document.createElement('span'),fill=document.createElement('i');bar.className='durability-bar';fill.style.width=(max?remaining/max*100:0)+'%';fill.style.background=remaining/max<.2?'#d34a3f':remaining/max<.5?'#d9a441':'#79c45a';bar.append(fill);button.append(bar);button.title+=' · Durabilidade '+remaining+'/'+max;button.addEventListener('contextmenu',event=>{event.preventDefault();removeArmor(slotName);});}root.append(button);}}
 function appendDurabilityBar(slot,type){const max=TOOL_MAX_DURABILITY[type];if(!max)return;const remaining=Math.max(0,Math.min(max,Number.isFinite(toolDurability[type])?toolDurability[type]:max)),ratio=remaining/max,bar=document.createElement('span'),fill=document.createElement('i');bar.className='durability-bar';fill.style.width=(ratio*100)+'%';fill.style.background=ratio<.2?'#d34a3f':ratio<.5?'#d9a441':'#79c45a';bar.append(fill);slot.append(bar);slot.title=BLOCK_LABELS[type]+' · Durabilidade '+remaining+'/'+max;}
@@ -2779,12 +2779,12 @@ function handleCraftingMaterialPointer(type,button){
   if(!available)return;
   const amount=button===2?1:available;
   craftingCursor={type,count:amount};
-  if(gameMode==="survival")inventory[type]-=amount;
+  if(gameMode==="survival")consumeInventoryItem(type,amount);
   renderInventoryGrid();return;
  }
  if(craftingCursor.type===type){
   if(button===2&&available>0&&craftingCursor.count<64){
-   craftingCursor.count++;if(gameMode==="survival")inventory[type]--;
+   craftingCursor.count++;if(gameMode==="survival")consumeInventoryItem(type,1);
   }else if(button===0){
    if(gameMode==="survival"){
     inventory[type]=Math.min(64,(inventory[type]||0)+craftingCursor.count);
@@ -2799,7 +2799,7 @@ function handleCraftingMaterialPointer(type,button){
  const amount=available,previous=craftingCursor;
  craftingCursor={type,count:amount};
  if(gameMode==="survival"){
-  inventory[type]-=amount;
+  consumeInventoryItem(type,amount);
   inventory[previous.type]=Math.min(64,(inventory[previous.type]||0)+previous.count);
   if(!inventoryOrder.includes(previous.type))inventoryOrder.push(previous.type);
  }
@@ -2840,7 +2840,7 @@ function placeCraftingIngredient(index,type,count=1){
  if(existing&&existing!==type)return;
  const available=gameMode==="creative"?count:Math.min(count,Math.max(0,inventory[type]||0));
  if(available<=0)return;
- if(gameMode==="survival")inventory[type]-=available;
+ if(gameMode==="survival")consumeInventoryItem(type,available);
  craftingItems[index]=type;craftingSlotCounts[index]=Math.min(64,amount+available);
  renderInventoryGrid();
 }
@@ -2889,6 +2889,17 @@ function closeInventory(){
  returnCraftingCursor();
  inventoryOpen=false;$("hotbar").classList.remove("inventory-open");$("inventoryScreen").classList.add("hidden");
  if(started)lock();
+}
+function consumeInventoryItem(type,amount=1){
+ if(!type||!Number.isFinite(amount)||amount<=0)return false;
+ const remaining=Math.max(0,(inventory[type]||0)-amount);
+ if(remaining>0)inventory[type]=remaining;
+ else{
+  delete inventory[type];inventoryOrder=inventoryOrder.filter(item=>item!==type);
+  for(let i=0;i<hotbarSlots.length;i++)if(hotbarSlots[i]===type)hotbarSlots[i]=null;
+  if(selected===type)selected=null;if(offhandItem===type)offhandItem=null;
+ }
+ return true;
 }
 function acquireInventoryItem(type,amount=1){
  if(!BLOCK_TYPES.includes(type)||amount<=0)return;
@@ -3525,7 +3536,7 @@ function moveItemToFurnace(slot,type=furnaceCursorItem){
  const currentCount=isInput?furnaceProcess.inputCount:furnaceProcess.fuelCount;
  if(currentType&&currentType!==type){$('furnaceStatus').textContent='Retire os itens do espaço antes de trocar o tipo.';return;}
  if(currentCount>=64)return;
- if(gameMode!=='creative'){if((inventory[type]||0)<1)return;inventory[type]--;if(inventory[type]<=0)inventoryOrder=inventoryOrder.filter(item=>item!==type);}
+ if(gameMode!=='creative'){if((inventory[type]||0)<1)return;consumeInventoryItem(type,1);}
  if(isInput){furnaceProcess.input=type;furnaceProcess.inputCount++;}else{furnaceProcess.fuel=type;furnaceProcess.fuelCount++;}
  furnaceCursorItem=(gameMode==='creative'||(inventory[type]||0)>0)?type:null;
  updateInventoryHud();renderFurnaceChoices();saveWorldNow();
@@ -3621,13 +3632,13 @@ function interact(e){
  }
  if(aimed&&(useItem==='bucket'||useItem==='water_bucket'||useItem==='lava_bucket')){
   const b=aimed.block,n=aimed.normal;
-  if(useItem==='bucket'&&(b.type==='water'||b.type==='lava')){const filled=b.type==='water'?'water_bucket':'lava_bucket';removeBlock(b.x,b.y,b.z);if(usingOffhand){inventory.bucket=Math.max(0,inventory.bucket-1);inventory[filled]=Math.min(64,(inventory[filled]||0)+1);if(!inventoryOrder.includes(filled))inventoryOrder.push(filled);offhandItem=filled;}else{if(gameMode==='survival')inventory.bucket=Math.max(0,inventory.bucket-1);acquireInventoryItem(filled,1);}triggerFirstPersonAction('use',.3);updateInventoryHud();saveWorldNow();e.preventDefault();return;}
-  if(useItem==='water_bucket'||useItem==='lava_bucket'){const x=b.x+Math.round(n.x),y=b.y+Math.round(n.y),z=b.z+Math.round(n.z);if(!blocks.has(key(x,y,z))){putBlock(x,y,z,useItem==='water_bucket'?'water':'lava');if(usingOffhand){inventory[useItem]=Math.max(0,inventory[useItem]-1);inventory.bucket=Math.min(64,(inventory.bucket||0)+1);if(!inventoryOrder.includes('bucket'))inventoryOrder.push('bucket');offhandItem='bucket';}else if(gameMode==='survival'){inventory[useItem]=Math.max(0,inventory[useItem]-1);acquireInventoryItem('bucket',1);}triggerFirstPersonAction('use',.3);updateInventoryHud();saveWorldNow();e.preventDefault();return;}}
+  if(useItem==='bucket'&&(b.type==='water'||b.type==='lava')){const filled=b.type==='water'?'water_bucket':'lava_bucket';removeBlock(b.x,b.y,b.z);if(usingOffhand){consumeInventoryItem('bucket',1);inventory[filled]=Math.min(64,(inventory[filled]||0)+1);if(!inventoryOrder.includes(filled))inventoryOrder.push(filled);offhandItem=filled;}else{if(gameMode==='survival')consumeInventoryItem('bucket',1);acquireInventoryItem(filled,1);}triggerFirstPersonAction('use',.3);updateInventoryHud();saveWorldNow();e.preventDefault();return;}
+  if(useItem==='water_bucket'||useItem==='lava_bucket'){const x=b.x+Math.round(n.x),y=b.y+Math.round(n.y),z=b.z+Math.round(n.z);if(!blocks.has(key(x,y,z))){putBlock(x,y,z,useItem==='water_bucket'?'water':'lava');if(usingOffhand){consumeInventoryItem(useItem,1);inventory.bucket=Math.min(64,(inventory.bucket||0)+1);if(!inventoryOrder.includes('bucket'))inventoryOrder.push('bucket');offhandItem='bucket';}else if(gameMode==='survival'){inventory[useItem]=Math.max(0,inventory[useItem]-1);acquireInventoryItem('bucket',1);}triggerFirstPersonAction('use',.3);updateInventoryHud();saveWorldNow();e.preventDefault();return;}}
  }
  if(useItem==='flint_and_steel'&&aimed){const b=aimed.block,n=aimed.normal,x=b.x+Math.round(n.x),y=b.y+Math.round(n.y),z=b.z+Math.round(n.z);if(!blocks.has(key(x,y,z))){putBlock(x,y,z,'fire');triggerFirstPersonAction('use',.3);saveWorldNow();e.preventDefault();return;}}
 
  if(selected?.endsWith('_spawn_egg')){const target=getTarget();if(!target){notify('Aponte para um bloco para criar a criatura.');return;}const b=target.block,n=target.normal,x=b.x+Math.round(n.x),z=b.z+Math.round(n.z),groundY=surfaceY(x+.5,z+.5);const mobType=selected.replace('_spawn_egg',''),clearance=mobType==='ice_titan'?5:2;if(groundY===null||Array.from({length:clearance},(_,i)=>blocks.has(key(x,groundY+i,z))).some(Boolean)){notify('Não há espaço suficiente para criar essa criatura.');return;}if(mobType==='ice_titan'&&iceBoss&&!iceBoss.dead){notify('O Titã Glacial já está vivo neste mundo.');return;}const mob=createMob(mobType,x+.5,groundY,z+.5);if(mobType==='ice_titan'){iceBoss=mob;iceBossSpawned=true;iceBossPosition={x,z};iceBossDefeated=false;notify('O Titã Glacial foi invocado! Prepare-se para o combate.');}else notify(BLOCK_LABELS[selected].replace('Ovo de invocação: ','')+' criado!');triggerFirstPersonAction('use',.3);saveWorldNow();e.preventDefault();return;}
- if(['apple','bread','raw_mutton','raw_porkchop','raw_beef','raw_chicken','rotten_flesh','raw_fish'].includes(selected)){if(gameMode==='survival'&&hunger<20&&(inventory[selected]||0)>0){triggerFirstPersonAction('use',.42);const food={apple:4,bread:5,raw_mutton:2,raw_porkchop:3,raw_beef:3,raw_chicken:2,rotten_flesh:2,raw_fish:2};hunger=Math.min(20,hunger+food[selected]);inventory[selected]--;updateSurvivalHud();updateInventoryHud();saveWorldNow();}return;}
+ if(['apple','bread','raw_mutton','raw_porkchop','raw_beef','raw_chicken','rotten_flesh','raw_fish'].includes(selected)){if(gameMode==='survival'&&hunger<20&&(inventory[selected]||0)>0){triggerFirstPersonAction('use',.42);const food={apple:4,bread:5,raw_mutton:2,raw_porkchop:3,raw_beef:3,raw_chicken:2,rotten_flesh:2,raw_fish:2};hunger=Math.min(20,hunger+food[selected]);consumeInventoryItem(selected,1);updateSurvivalHud();updateInventoryHud();saveWorldNow();}return;}
  const target=getTarget();if(!target)return;
  const b=target.block,n=target.normal;
  if(selected==='minecart'){
@@ -3658,7 +3669,7 @@ function interact(e){
  if(Math.abs(x+.5-player.x)<.8&&Math.abs(z+.5-player.z)<.8&&y<player.y+1.8&&y+1>player.y)return;
  putBlock(x,y,z,placeType);
  triggerFirstPersonAction('place',.26);
- if(gameMode==='survival'){inventory[selected]--;updateInventoryHud();}
+ if(gameMode==='survival'){consumeInventoryItem(selected,1);updateInventoryHud();}
 }
 
 const REDSTONE_DEVICES=new Set(['redstone_torch','lever','stone_button','stone_pressure_plate','redstone_repeater','redstone_comparator','piston','sticky_piston','observer','dispenser','dropper','hopper','redstone_lamp','target','note_block','daylight_detector','tripwire_hook']);
