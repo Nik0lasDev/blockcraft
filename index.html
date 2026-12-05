@@ -1685,7 +1685,7 @@ function spawnDroppedItem(type,x,y,z,velocity={}){
  droppedItems.push(item);
  return item;
 }
-function createArrowProjectile(origin,direction,speed=24,owner='player',targetMob=null){const group=new THREE.Group();if(owner==='ice_titan'||owner==='ice_book'){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.22),new THREE.MeshBasicMaterial({color:0x8beaff,emissive:0x237da0,emissiveIntensity:1.2}));group.add(crystal);group.add(new THREE.PointLight(0x63dfff,1.4,3));}else{const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.62,5),new THREE.MeshBasicMaterial({color:0x8b6338}));shaft.rotation.x=Math.PI/2;shaft.position.z=-.12;const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.15,5),new THREE.MeshBasicMaterial({color:0xbfc5c8}));tip.rotation.x=-Math.PI/2;tip.position.z=-.48;group.add(shaft,tip);}group.position.copy(origin);group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);scene.add(group);arrowProjectiles.push({mesh:group,velocity:direction.clone().normalize().multiplyScalar(speed),age:0,owner,targetMob});}
+function createArrowProjectile(origin,direction,speed=24,owner='player',targetMob=null,power=1){const group=new THREE.Group();if(owner==='ice_titan'||owner==='ice_book'){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(owner==='ice_book'?.22+Math.sqrt(power)*.035:.22),new THREE.MeshBasicMaterial({color:0x8beaff,emissive:0x237da0,emissiveIntensity:1.2}));group.add(crystal);group.add(new THREE.PointLight(0x63dfff,owner==='ice_book'?Math.min(12,1.4+Math.sqrt(power)*.35):1.4,owner==='ice_book'?Math.min(30,3+Math.sqrt(power)*1.2):3));if(owner==='ice_book')group.scale.setScalar(Math.min(8,.65+Math.sqrt(power)*.17));}else{const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.62,5),new THREE.MeshBasicMaterial({color:0x8b6338}));shaft.rotation.x=Math.PI/2;shaft.position.z=-.12;const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.15,5),new THREE.MeshBasicMaterial({color:0xbfc5c8}));tip.rotation.x=-Math.PI/2;tip.position.z=-.48;group.add(shaft,tip);}group.position.copy(origin);group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);scene.add(group);arrowProjectiles.push({mesh:group,velocity:direction.clone().normalize().multiplyScalar(speed),age:0,owner,targetMob,power,hitRadius:owner==='ice_book'?Math.min(3,.72+Math.sqrt(power)*.045):.72,damage:owner==='ice_book'?12+power*5:8});}
 function shootArrow(){if(gameMode==='survival'&&(inventory.arrow||0)<1){notify('Você precisa de flechas para usar o arco.');return;}triggerFirstPersonAction('shoot',.34);if(gameMode==='survival'){inventory.arrow--;updateInventoryHud();}const direction=new THREE.Vector3();camera.getWorldDirection(direction);createArrowProjectile(camera.position.clone().addScaledVector(direction,.65),direction,24,'player');saveWorldNow();}
 function removeArrowProjectile(index){const arrow=arrowProjectiles[index];scene.remove(arrow.mesh);arrow.mesh.traverse(child=>{child.geometry?.dispose();if(child.material)child.material.dispose();});arrowProjectiles.splice(index,1);}
 function updateArrowProjectiles(dt){
@@ -1702,10 +1702,10 @@ function updateArrowProjectiles(dt){
     const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
     const t=segmentLengthSq>0?THREE.MathUtils.clamp(target.clone().sub(previous).dot(segment)/segmentLengthSq,0,1):0;
     const closest=previous.clone().addScaledVector(segment,t);
-    if(target.distanceToSquared(closest)<.95*.95){hitMob=mob;break;}
+    if(target.distanceToSquared(closest)<arrow.hitRadius*arrow.hitRadius){hitMob=mob;break;}
    }
    if(hitMob){
-    damageMob(hitMob,12,false);
+    damageMob(hitMob,arrow.damage,false);
     removeArrowProjectile(i);
     continue;
    }
@@ -3211,7 +3211,8 @@ function getTarget(ignoreFluids=false){
  return null;
 }
 let miningPointerHeld=false,miningBlockKey=null,miningElapsed=0,miningCrackStage=0;
-let magicCharging=false,magicChargeElapsed=0,magicChargeVisual=null;
+let magicCharging=false,magicChargeElapsed=0,magicChargeVisual=null,magicChargeKind='wand';
+const MAGIC_WAND_MAX_POWER=20,ICE_BOOK_MAX_POWER=1000;
 const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,heart_crystal:1.1};
 function createCrackTexture(stage){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
@@ -3268,30 +3269,39 @@ function removeMagicChargeVisual(){
  magicChargeVisual.traverse(node=>{node.geometry?.dispose();if(node.material)node.material.dispose();});
  magicChargeVisual=null;
 }
-function startMagicCharge(){
+function startMagicCharge(kind='wand'){
  if(magicCharging)return;
- magicCharging=true;magicChargeElapsed=0;
- const group=new THREE.Group(),base=.16;
- const aura=new THREE.Mesh(new THREE.BoxGeometry(base*2.8,base*2.8,base*2.8),new THREE.MeshBasicMaterial({color:0x9b20ff,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));
- const core=new THREE.Mesh(new THREE.BoxGeometry(base*1.25,base*1.25,base*1.25),new THREE.MeshBasicMaterial({color:0xd99aff}));
+ magicCharging=true;magicChargeElapsed=0;magicChargeKind=kind;
+ const group=new THREE.Group(),base=.16,ice=kind==='ice_book';
+ const aura=new THREE.Mesh(new THREE.BoxGeometry(base*2.8,base*2.8,base*2.8),new THREE.MeshBasicMaterial({color:ice?0x36cfff:0x9b20ff,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));
+ const core=new THREE.Mesh(new THREE.BoxGeometry(base*1.25,base*1.25,base*1.25),new THREE.MeshBasicMaterial({color:ice?0x8deaff:0xd99aff}));
  const heart=new THREE.Mesh(new THREE.BoxGeometry(base*.58,base*.58,base*.58),new THREE.MeshBasicMaterial({color:0xffffff}));
- const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(base*3.05,base*3.05,base*3.05)),new THREE.LineBasicMaterial({color:0xe6a0ff,transparent:true,opacity:.95}));
- const light=new THREE.PointLight(0xb52cff,2,4);
+ const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(base*3.05,base*3.05,base*3.05)),new THREE.LineBasicMaterial({color:ice?0xb5f4ff:0xe6a0ff,transparent:true,opacity:.95}));
+ const light=new THREE.PointLight(ice?0x63dfff:0xb52cff,2,4);
  group.add(aura,core,heart,edges,light);group.userData={aura,core,heart,edges,base};
  scene.add(group);magicChargeVisual=group;
- notify('Concentrando magia... solte para disparar.');
+ notify(ice?'Concentrando gelo... mantenha pressionado para aumentar os cristais.':'Concentrando magia... solte para disparar.');
 }
 function cancelMagicCharge(){magicCharging=false;magicChargeElapsed=0;removeMagicChargeVisual();}
 function releaseMagicWand(){
  if(!magicCharging)return;
- const charge=magicChargeElapsed*(selected==='diamond_magic_wand'?3:1),power=1+Math.floor(charge*2),cost=Math.ceil(power/2);
- magicCharging=false;magicChargeElapsed=0;removeMagicChargeVisual();
+ const kind=magicChargeKind,charge=magicChargeElapsed*(kind==='wand'&&selected==='diamond_magic_wand'?3:1);
+ const power=kind==='ice_book'?Math.min(ICE_BOOK_MAX_POWER,1+Math.floor(charge*10)):Math.min(MAGIC_WAND_MAX_POWER,1+Math.floor(charge*2));
+ const cost=Math.ceil(power/2);
+ magicCharging=false;magicChargeElapsed=0;magicChargeKind='wand';removeMagicChargeVisual();
  if(gameMode==='survival'&&(inventory.magic_ore||0)<cost){notify('Faltam '+cost+' minérios de magia para este disparo.');return;}
  if(gameMode==='survival')inventory.magic_ore-=cost;
  const direction=new THREE.Vector3();camera.getWorldDirection(direction);
  const origin=camera.position.clone().addScaledVector(direction,.95);
- createMagicProjectile(origin,direction,power);triggerFirstPersonAction('cast',.42);
- updateInventoryHud();saveWorldNow();notify('Projétil mágico · potência '+power+' · custo '+cost+' minério(s).');
+ if(kind==='ice_book'){
+  for(const spread of [-.13,0,.13]){const shot=direction.clone().applyAxisAngle(new THREE.Vector3(0,1,0),spread);createArrowProjectile(origin.clone(),shot,22,'ice_book',null,power);}
+  triggerFirstPersonAction('shoot',.42);
+  notify('Cristais de gelo · potência '+power+' / '+ICE_BOOK_MAX_POWER+'.');
+ }else{
+  createMagicProjectile(origin,direction,power);triggerFirstPersonAction('cast',.42);
+  notify('Projétil mágico · potência '+power+' / '+MAGIC_WAND_MAX_POWER+' · custo '+cost+' minério(s).');
+ }
+ updateInventoryHud();saveWorldNow();
 }
 function createMagicProjectile(origin,direction,power){
  const group=new THREE.Group(),size=.22+power*.045;
@@ -3361,19 +3371,19 @@ function updateMagicProjectiles(dt){
 function updateMagicCharge(dt){
  if(!magicCharging||!magicChargeVisual)return;
  magicChargeElapsed+=dt;
- const progress=magicChargeElapsed,scale=.45+progress*.66;
+ const progress=magicChargeElapsed,ice=magicChargeKind==='ice_book',scale=ice?Math.min(8,.45+Math.sqrt(progress)*.8):Math.min(2.8,.45+progress*.66);
  const direction=new THREE.Vector3();camera.getWorldDirection(direction);
- magicChargeVisual.position.copy(camera.position).addScaledVector(direction,1.05+progress*.18);
+ magicChargeVisual.position.copy(camera.position).addScaledVector(direction,1.05+(ice?Math.min(1.2,Math.sqrt(progress)*.12):Math.min(1.7,progress*.18)));
  magicChargeVisual.position.y-=.04;
  magicChargeVisual.quaternion.copy(camera.quaternion);
  const {aura,core,heart,edges}=magicChargeVisual.userData;
- magicChargeVisual.rotation.z+=dt*(1.2+progress*2);
+ magicChargeVisual.rotation.z+=dt*(1.2+Math.min(12,progress*2));
  aura.scale.setScalar(scale*(1+Math.sin(magicChargeElapsed*14)*.055));
  edges.scale.setScalar(scale);
  core.scale.setScalar(scale);heart.scale.setScalar(scale);
  aura.material.opacity=.2+Math.min(.35,progress*.04);
  const light=magicChargeVisual.children.find(node=>node.isPointLight);
- if(light)light.intensity=2+Math.min(20,progress*1.5);
+ if(light)light.intensity=2+Math.min(ice?35:20,progress*(ice?2.5:1.5));
 }
 function ensureFurnaceUI(){
  if($('furnaceOverlay'))return;
@@ -3515,7 +3525,7 @@ function interact(e){
    if(gameMode==='survival'){inventory.ice_spellbook=Math.max(0,(inventory.ice_spellbook||0)-1);updateInventoryHud();}
    triggerFirstPersonAction('use',.35);saveWorldNow();e.preventDefault();return;
   }
-  activateIceSpellbook();e.preventDefault();return;
+  startMagicCharge('ice_book');e.preventDefault();return;
  }
  if(useItem==='fishing_rod'){if(fishingBobber)reelFishingRod();else castFishingRod();e.preventDefault();return;}
   if(useItem==='shears'){
@@ -3720,7 +3730,7 @@ function updateMining(dt){
  }
 }
 renderer.domElement.addEventListener('mousedown',interact);
-document.addEventListener('mouseup',e=>{if(e.button===0){if(magicCharging)releaseMagicWand();resetMining();}});
+document.addEventListener('mouseup',e=>{if(e.button===0){if(magicCharging&&magicChargeKind==='wand')releaseMagicWand();resetMining();}if(e.button===2&&magicCharging&&magicChargeKind==='ice_book')releaseMagicWand();});
 window.addEventListener('blur',()=>{cancelMagicCharge();resetMining();});
 function updateFluids(dt){
  fluidTickClock+=dt;
