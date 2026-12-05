@@ -1688,7 +1688,64 @@ function spawnDroppedItem(type,x,y,z,velocity={}){
 function createArrowProjectile(origin,direction,speed=24,owner='player',targetMob=null){const group=new THREE.Group();if(owner==='ice_titan'||owner==='ice_book'){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.22),new THREE.MeshBasicMaterial({color:0x8beaff,emissive:0x237da0,emissiveIntensity:1.2}));group.add(crystal);group.add(new THREE.PointLight(0x63dfff,1.4,3));}else{const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.62,5),new THREE.MeshBasicMaterial({color:0x8b6338}));shaft.rotation.x=Math.PI/2;shaft.position.z=-.12;const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.15,5),new THREE.MeshBasicMaterial({color:0xbfc5c8}));tip.rotation.x=-Math.PI/2;tip.position.z=-.48;group.add(shaft,tip);}group.position.copy(origin);group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);scene.add(group);arrowProjectiles.push({mesh:group,velocity:direction.clone().normalize().multiplyScalar(speed),age:0,owner,targetMob});}
 function shootArrow(){if(gameMode==='survival'&&(inventory.arrow||0)<1){notify('Você precisa de flechas para usar o arco.');return;}triggerFirstPersonAction('shoot',.34);if(gameMode==='survival'){inventory.arrow--;updateInventoryHud();}const direction=new THREE.Vector3();camera.getWorldDirection(direction);createArrowProjectile(camera.position.clone().addScaledVector(direction,.65),direction,24,'player');saveWorldNow();}
 function removeArrowProjectile(index){const arrow=arrowProjectiles[index];scene.remove(arrow.mesh);arrow.mesh.traverse(child=>{child.geometry?.dispose();if(child.material)child.material.dispose();});arrowProjectiles.splice(index,1);}
-function updateArrowProjectiles(dt){for(let i=arrowProjectiles.length-1;i>=0;i--){const arrow=arrowProjectiles[i];arrow.age+=dt;arrow.velocity.y-=3.5*dt;arrow.mesh.position.addScaledVector(arrow.velocity,dt);const p=arrow.mesh.position;if(arrow.owner!=='player'&&arrow.owner!=='ice_book'){if(arrow.targetMob&&!arrow.targetMob.dead){const target=arrow.targetMob.mesh.position.clone().add(new THREE.Vector3(0,1,0));if(p.distanceTo(target)<.72){damageMob(arrow.targetMob,arrow.owner==='ghast'?8:5,false);removeArrowProjectile(i);continue;}}else if(!arrow.targetMob){const target=new THREE.Vector3(player.x,player.y+1.05,player.z);if(p.distanceTo(target)<.58){damagePlayer(arrow.owner==='ice_titan'?8:arrow.owner==='ghast'?4:2,arrow.owner==='ice_titan'?'Estilhaço de gelo':arrow.owner==='skeleton'?'Flecha de esqueleto':'Projétil de '+arrow.owner);removeArrowProjectile(i);continue;}}}else{let hitMob=null;for(const mob of mobs){if(mob.dead)continue;const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));if(target.distanceTo(p)<.72){hitMob=mob;break;}}if(hitMob){damageMob(hitMob,8);removeArrowProjectile(i);continue;}}const block=blocks.get(key(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z)));if(block?.type==='target'){const id=key(block.x,block.y,block.z);redstoneDeviceStates.set(id,true);redstoneTimers.set(id,1.5);}if(block||arrow.age>4){removeArrowProjectile(i);continue;}arrow.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),arrow.velocity.clone().normalize());}}
+function updateArrowProjectiles(dt){
+ for(let i=arrowProjectiles.length-1;i>=0;i--){
+  const arrow=arrowProjectiles[i];
+  arrow.age+=dt;
+  const previous=arrow.mesh.position.clone();
+  if(arrow.owner==='ice_book'){
+   arrow.mesh.position.addScaledVector(arrow.velocity,dt);
+   const current=arrow.mesh.position,segment=current.clone().sub(previous),segmentLengthSq=segment.lengthSq();
+   let hitMob=null;
+   for(const mob of mobs){
+    if(mob.dead||(mob.type==='ice_titan'&&mob.frozen))continue;
+    const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
+    const t=segmentLengthSq>0?THREE.MathUtils.clamp(target.clone().sub(previous).dot(segment)/segmentLengthSq,0,1):0;
+    const closest=previous.clone().addScaledVector(segment,t);
+    if(target.distanceToSquared(closest)<.95*.95){hitMob=mob;break;}
+   }
+   if(hitMob){
+    damageMob(hitMob,12,false);
+    removeArrowProjectile(i);
+    continue;
+   }
+   const steps=Math.max(1,Math.ceil(segment.length()/.18));
+   let hitBlock=false;
+   for(let step=1;step<=steps;step++){
+    const point=previous.clone().lerp(current,step/steps);
+    const block=blocks.get(key(Math.floor(point.x),Math.floor(point.y),Math.floor(point.z)));
+    if(block&&block.type!=='water'&&block.type!=='lava'){hitBlock=true;break;}
+   }
+   if(hitBlock||arrow.age>3.5){removeArrowProjectile(i);continue;}
+   arrow.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),arrow.velocity.clone().normalize());
+   continue;
+  }
+  arrow.velocity.y-=3.5*dt;
+  arrow.mesh.position.addScaledVector(arrow.velocity,dt);
+  const p=arrow.mesh.position;
+  if(arrow.owner!=='player'){
+   if(arrow.targetMob&&!arrow.targetMob.dead){
+    const target=arrow.targetMob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
+    if(p.distanceTo(target)<.72){damageMob(arrow.targetMob,arrow.owner==='ghast'?8:5,false);removeArrowProjectile(i);continue;}
+   }else if(!arrow.targetMob){
+    const target=new THREE.Vector3(player.x,player.y+1.05,player.z);
+    if(p.distanceTo(target)<.58){damagePlayer(arrow.owner==='ice_titan'?8:arrow.owner==='ghast'?4:2,arrow.owner==='ice_titan'?'Estilhaço de gelo':arrow.owner==='skeleton'?'Flecha de esqueleto':'Projétil de '+arrow.owner);removeArrowProjectile(i);continue;}
+   }
+  }else{
+   let hitMob=null;
+   for(const mob of mobs){
+    if(mob.dead)continue;
+    const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
+    if(target.distanceTo(p)<.72){hitMob=mob;break;}
+   }
+   if(hitMob){damageMob(hitMob,8);removeArrowProjectile(i);continue;}
+  }
+  const block=blocks.get(key(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z)));
+  if(block?.type==='target'){const id=key(block.x,block.y,block.z);redstoneDeviceStates.set(id,true);redstoneTimers.set(id,1.5);}
+  if(block||arrow.age>4){removeArrowProjectile(i);continue;}
+  arrow.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),arrow.velocity.clone().normalize());
+ }
+}
 function updateDroppedItems(dt){
  for(let i=droppedItems.length-1;i>=0;i--){
   const item=droppedItems[i],p=item.mesh.position;
