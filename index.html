@@ -2594,7 +2594,8 @@ function appendDurabilityBar(slot,type){const max=TOOL_MAX_DURABILITY[type];if(!
 function updateInventoryHud(){
  // Não apague os vínculos da hotbar ao trocar de modo: itens sem quantidade ficam
  // indisponíveis na sobrevivência, mas seus espaços voltam a funcionar quando obtidos.
- selected=hotbarSlots[selectedHotbarIndex]||null;
+ const hotbarSelection=hotbarSlots[selectedHotbarIndex]||null;
+ selected=hotbarSelection&&(gameMode==="creative"||(inventory[hotbarSelection]||0)>0)?hotbarSelection:null;
  const hotbar=$("hotbar");hotbar.innerHTML="";
  for(let index=0;index<9;index++){
   const type=hotbarSlots[index]||null,slot=document.createElement("div");
@@ -3845,6 +3846,16 @@ function updateMining(dt){
  const target=getTarget(true);
  if(!target){miningBlockKey=null;miningElapsed=0;miningCrackStage=0;crackOverlay.visible=false;return;}
  const b=target.block,id=key(b.x,b.y,b.z);
+ // Minérios exigem o nível mínimo de picareta, como na progressão clássica.
+ const requiredPickaxeTier={coal_ore:1,iron_ore:2,magic_ore:2,ice_crystal_ore:3,gold_ore:3,lapis_ore:3,redstone_ore:3,diamond_ore:3,emerald_ore:3,obsidian:4};
+ if(gameMode==="survival"&&Object.hasOwn(requiredPickaxeTier,b.type)){
+  const tier=selected?.startsWith("wooden_")||selected?.startsWith("gold_")?1:selected?.startsWith("stone_")?2:selected?.startsWith("iron_")?3:selected?.startsWith("diamond_")?4:selected?.startsWith("ice_")?5:0;
+  if(tier<requiredPickaxeTier[b.type]){
+   if(miningBlockKey!==id)notify("Picareta insuficiente para este bloco.");
+   miningBlockKey=id;miningElapsed=0;miningCrackStage=0;crackOverlay.visible=false;
+   return;
+  }
+ }
  // Trilhos são peças finas: quebram imediatamente quando o raio acerta sua geometria.
  if(b.type.startsWith('rail_')){
   removeBlock(b.x,b.y,b.z);
@@ -3893,7 +3904,7 @@ function updateMining(dt){
    return;
   }
   const oreDrops={ice_crystal_ore:'ice_crystal',coal_ore:'coal',iron_ore:'raw_iron',magic_ore:'magic_ore',gold_ore:'raw_gold',lapis_ore:'lapis_lazuli',diamond_ore:'diamond',emerald_ore:'emerald'};
-  const dropType=b.type.startsWith('rail_')?'rail':oreDrops[b.type]||b.type;
+  const dropType=b.type.startsWith('rail_')?'rail':b.type==='stone'?'cobblestone':oreDrops[b.type]||b.type;
   const direction=new THREE.Vector3(player.x-(b.x+.5),0,player.z-(b.z+.5)).normalize();
   if(b.type.startsWith('snow_layer_')){const count=1+Math.floor(Math.random()*4);for(let i=0;i<count;i++)spawnDroppedItem('snowball',b.x+.5+(Math.random()-.5)*.25,b.y+.2,b.z+.5+(Math.random()-.5)*.25,{vx:(Math.random()-.5)*.8,vy:1.5+Math.random(),vz:(Math.random()-.5)*.8});}
   else if(!['water','lava','fire'].includes(b.type))spawnDroppedItem(dropType,b.x+.5,b.y+.5,b.z+.5,{vx:direction.x*.8,vy:2.1,vz:direction.z*.8});
