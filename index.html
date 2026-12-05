@@ -48,7 +48,7 @@ body>canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:bloc
 @media(max-width:520px){#chat{bottom:100px;left:8px;width:calc(100vw - 16px)}}@media(max-width:520px){.slot{width:clamp(28px,8.5vw,38px);height:42px;flex-basis:clamp(28px,8.5vw,38px)}.hotbar{bottom:14px;gap:2px;padding:4px}.stats{bottom:78px}}
 
 .options-panel{width:min(560px,94vw);max-height:88vh;overflow:auto}.settings-list{display:grid;gap:17px;margin:22px 0;text-align:left}.setting{display:grid;gap:8px;color:#eee;font-size:13px;font-weight:bold}.setting>span{display:flex;justify-content:space-between;gap:12px}.setting output{color:#c9e5ff;font-variant-numeric:tabular-nums}.setting input[type=range]{width:100%;accent-color:#9acbff;cursor:pointer}.toggle-setting{display:flex;align-items:center;justify-content:space-between;min-height:30px}.toggle-setting input{width:19px;height:19px;accent-color:#75a9e8;cursor:pointer}.options-panel .world-actions{grid-template-columns:1fr 1fr}
-.skin-panel{width:min(560px,94vw);max-height:90vh;overflow:auto}.skin-editor{display:grid;grid-template-columns:minmax(150px,1fr) minmax(190px,1fr);gap:18px;align-items:start;margin:14px 0}.skin-preview-wrap,.skin-pixel-editor{display:grid;justify-items:center;align-content:start;gap:8px;padding:10px;background:#1118;border:2px solid #555;min-width:0}.skin-preview-wrap canvas{width:min(100%,260px);height:auto;image-rendering:pixelated;touch-action:none}.skin-preview-wrap span,.skin-pixel-editor>span{font-size:10px;letter-spacing:1px;color:#ccc;text-align:center}.skin-pixel-editor canvas{width:min(100%,256px);height:auto;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;border:2px solid #777;background-color:#777;background-image:linear-gradient(45deg,#aaa 25%,transparent 25%),linear-gradient(-45deg,#aaa 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#aaa 75%),linear-gradient(-45deg,transparent 75%,#aaa 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}.skin-color-label{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px;background:#252525;border:1px solid #555;color:#eee;font-size:12px}.skin-color-label input{width:42px;height:30px;padding:2px;border:1px solid #777;background:#222;cursor:pointer}.skin-pixel-tools{display:flex;gap:6px;width:100%}.skin-pixel-tools button{flex:1;font-size:10px;padding:7px 3px}.steve-preview{width:100%;max-width:125px;height:170px;image-rendering:pixelated;touch-action:none}.skin-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.skin-presets .menu-button{font-size:11px;padding:8px 4px}.skin-panel .world-actions{grid-template-columns:1fr 1fr}@media(max-width:460px){.skin-editor{grid-template-columns:1fr 1fr;gap:8px}.skin-preview-wrap,.skin-pixel-editor{padding:6px}.skin-preview-wrap canvas{width:100%}.skin-pixel-editor canvas{width:100%}.skin-presets{gap:4px}.skin-presets .menu-button{font-size:9px}}
+.skin-panel{width:min(560px,94vw);max-height:90vh;overflow:auto}.skin-editor{display:grid;grid-template-columns:minmax(150px,1fr) minmax(190px,1fr);gap:18px;align-items:start;margin:14px 0}.skin-preview-wrap,.skin-pixel-editor{display:grid;justify-items:center;align-content:start;gap:8px;padding:10px;background:#1118;border:2px solid #555;min-width:0}.skin-preview-wrap canvas{width:min(100%,260px);height:auto;image-rendering:pixelated;touch-action:none}.skin-preview-wrap span,.skin-pixel-editor>span{font-size:10px;letter-spacing:1px;color:#ccc;text-align:center}.skin-pixel-editor canvas{width:min(100%,256px);height:auto;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;border:2px solid #777;background-color:#777;background-image:linear-gradient(45deg,#aaa 25%,transparent 25%),linear-gradient(-45deg,#aaa 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#aaa 75%),linear-gradient(-45deg,transparent 75%,#aaa 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}.skin-color-label{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px;background:#252525;border:1px solid #555;color:#eee;font-size:12px}.skin-color-label input{width:42px;height:30px;padding:2px;border:1px solid #777;background:#222;cursor:pointer}.skin-pixel-tools{display:flex;gap:6px;width:100%}.skin-pixel-tools button{flex:1;font-size:10px;padding:7px 3px}.steve-preview{width:100%;max-width:145px;height:auto;aspect-ratio:11/13;image-rendering:pixelated;touch-action:none}.skin-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.skin-presets .menu-button{font-size:11px;padding:8px 4px}.skin-panel .world-actions{grid-template-columns:1fr 1fr}@media(max-width:460px){.skin-editor{grid-template-columns:1fr 1fr;gap:8px}.skin-preview-wrap,.skin-pixel-editor{padding:6px}.skin-preview-wrap canvas{width:100%}.skin-pixel-editor canvas{width:100%}.skin-presets{gap:4px}.skin-presets .menu-button{font-size:9px}}
 
 
 #inventoryScreen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#0008;pointer-events:auto}
@@ -3894,25 +3894,29 @@ function createSkinPreview(canvas){
  const head=[[0,8,8,8],[16,8,8,8],[8,0,8,8],[16,0,8,8],[8,8,8,8],[24,8,8,8]];
  const torso=[[16,20,4,12],[28,20,4,12],[20,16,8,4],[28,16,8,4],[20,20,8,12],[32,20,8,12]];
  const leg=[[0,20,4,12],[8,20,4,12],[4,16,4,4],[8,16,4,4],[4,20,4,12],[12,20,4,12]];
+ const leftLeg=[[16,52,4,12],[24,52,4,12],[20,48,4,4],[24,48,4,4],[20,52,4,12],[28,52,4,12]];
  const arm=[[40,20,4,12],[48,20,4,12],[44,16,4,4],[48,16,4,4],[44,20,4,12],[52,20,4,12]];
+ const leftArm=[[32,52,4,12],[40,52,4,12],[36,48,4,4],[40,48,4,4],[36,52,4,12],[44,52,4,12]];
  const unit=.08;
  addPart('head',[.64,.64,.64],[0,2.08,0],head);
  addPart('torso',[.64,.96,.32],[0,1.28,0],torso);
  addPart('rightArm',[.32,.96,.32],[-.48,1.28,0],arm);
- addPart('leftArm',[.32,.96,.32],[.48,1.28,0],arm);
+ addPart('leftArm',[.32,.96,.32],[.48,1.28,0],leftArm);
  addPart('rightLeg',[.32,.96,.32],[-.16,.48,0],leg);
- addPart('leftLeg',[.32,.96,.32],[.16,.48,0],leg);
+ addPart('leftLeg',[.32,.96,.32],[.16,.48,0],leftLeg);
  // Camadas externas independentes: chapéu, jaqueta, mangas e calças.
  const headOuter=[[32,8,8,8],[48,8,8,8],[40,0,8,8],[48,0,8,8],[40,8,8,8],[56,8,8,8]];
  const torsoOuter=[[16,36,4,12],[28,36,4,12],[20,32,8,4],[28,32,8,4],[20,36,8,12],[32,36,8,12]];
  const armOuter=[[40,36,4,12],[48,36,4,12],[44,32,4,4],[48,32,4,4],[44,36,4,12],[52,36,4,12]];
  const legOuter=[[0,36,4,12],[8,36,4,12],[4,32,4,4],[8,32,4,4],[4,36,4,12],[12,36,4,12]];
+ const leftLegOuter=[[0,52,4,12],[8,52,4,12],[4,48,4,4],[8,48,4,4],[4,52,4,12],[12,52,4,12]];
+ const leftArmOuter=[[48,52,4,12],[56,52,4,12],[52,48,4,4],[56,48,4,4],[52,52,4,12],[60,52,4,12]];
  addPart('hat',[.69,.69,.69],[0,2.08,0],headOuter,true);
  addPart('jacket',[.69,1.01,.37],[0,1.28,0],torsoOuter,true);
  addPart('rightSleeve',[.37,1.01,.37],[-.48,1.28,0],armOuter,true);
- addPart('leftSleeve',[.37,1.01,.37],[.48,1.28,0],armOuter,true);
+ addPart('leftSleeve',[.37,1.01,.37],[.48,1.28,0],leftArmOuter,true);
  addPart('rightPants',[.37,1.01,.37],[-.16,.48,0],legOuter,true);
- addPart('leftPants',[.37,1.01,.37],[.16,.48,0],legOuter,true);
+ addPart('leftPants',[.37,1.01,.37],[.16,.48,0],leftLegOuter,true);
  const updateTexture=image=>{
   const source=image||document.getElementById('skinPreview');
   for(const part of parts)for(const face of part.mats){
