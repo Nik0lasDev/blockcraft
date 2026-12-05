@@ -2012,19 +2012,14 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
 }
 function getChunk(cx,cz){return chunks.get(chunkKey(cx,cz));}
 function addLoadedBlock(chunk,x,y,z,type){
- const id=key(x,y,z),previous=blocks.get(id);
- // Um bloco só pode pertencer ao chunk que contém suas coordenadas.
- // Estruturas podem cruzar limites; ao substituir um bloco, remova também
- // o registro antigo para que o unload do chunk anterior não apague o novo.
- if(previous){
-  const previousChunk=getChunk(chunkCoord(previous.x),chunkCoord(previous.z));
-  if(previousChunk&&previousChunk!==chunk)previousChunk.blockKeys.delete(id);
- }
- // Preserve o nível salvo ao reconstruir/recarregar chunks; novos fluidos começam como fonte.
+ const id=key(x,y,z),owner=getChunk(chunkCoord(x),chunkCoord(z))||chunk;
+ // O chunk definido pelas coordenadas é a única fonte de propriedade do bloco.
+ // Nunca remova o registro global antes desta transferência.
+ if(owner!==chunk)chunk.blockKeys.delete(id);
+ for(const candidate of chunks.values())if(candidate!==owner&&candidate.blockKeys.has(id))candidate.blockKeys.delete(id);
  if((type==='water'||type==='lava')&&!fluidLevels.has(id))fluidLevels.set(id,0);
- const block={x,y,z,type};
- blocks.set(id,block);
- chunk.blockKeys.add(id);
+ blocks.set(id,{x,y,z,type});
+ owner.blockKeys.add(id);
 }
 function disposeChunkMesh(mesh){
  if(typeof mesh.dispose==='function'){mesh.dispose();return;}
@@ -2033,10 +2028,10 @@ function disposeChunkMesh(mesh){
 function rebuildChunk(chunk){
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunk.meshes=[];
- // Descarta referências antigas e evita renderizar blocos pertencentes a outro chunk.
- for(const id of [...chunk.blockKeys]){
-  const block=blocks.get(id);
-  if(!block||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz)chunk.blockKeys.delete(id);
+ // O mapa global é a fonte da verdade: reindexa este chunk antes de renderizar.
+ chunk.blockKeys.clear();
+ for(const [id,block] of blocks){
+  if(chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)chunk.blockKeys.add(id);
  }
  const grouped=Object.fromEntries(BLOCK_TYPES.map(type=>[type,[]]));
  const fireBlocks=[],redstoneGroups=new Map(),railBlocks=[];
@@ -2171,7 +2166,6 @@ function generateBiomeStructures(chunk){
   if(x<sx||x>ex||z<sz||z>ez||y<1)return;
   const id=key(x,y,z);
   if(blockOverrides.has(id))return;
-  if(blocks.has(id)){blocks.delete(id);chunk.blockKeys.delete(id);}
   addLoadedBlock(chunk,x,y,z,type);
  };
  for(let cx=Math.floor((sx-margin)/cell);cx<=Math.floor((ex+margin)/cell);cx++)for(let cz=Math.floor((sz-margin)/cell);cz<=Math.floor((ez+margin)/cell);cz++){
@@ -2214,7 +2208,7 @@ function generateStructureBlocks(chunk){
    if(cx+plan.radius<sx||cx-plan.radius>ex||cz+plan.radius<sz||cz-plan.radius>ez)continue;
    const put=(dx,dy,dz,type)=>{
     const x=cx+dx,z=cz+dz,y=base+dy;if(x<sx||x>ex||z<sz||z>ez||y<1)return;
-    const id=key(x,y,z);if(blocks.has(id)){blocks.delete(id);chunk.blockKeys.delete(id);}addLoadedBlock(chunk,x,y,z,type);
+    addLoadedBlock(chunk,x,y,z,type);
    };
    const wall=biome==='taiga'?'wood':'planks';
    const houses=[[-15,-12,'farmer'],[0,-18,'librarian'],[15,-12,'armorer'],[-15,12,'butcher'],[0,18,'cleric'],[15,12,'farmer']];
@@ -2313,17 +2307,15 @@ function generateChunk(cx,cz){
  for(const [blockId,type] of blockOverrides){
   const [x,y,z]=blockId.split(',').map(Number);
   if(chunkCoord(x)!==cx||chunkCoord(z)!==cz)continue;
-  if(blocks.has(blockId)){blocks.delete(blockId);chunk.blockKeys.delete(blockId);}
   if(type!==null)addLoadedBlock(chunk,x,y,z,type);
  }
  rebuildChunk(chunk);
  return chunk;
 }
 function unloadChunk(chunk){
- for(const id of chunk.blockKeys){
-  const block=blocks.get(id);
-  // Não remova um bloco que já tenha sido transferido/substituído por outro chunk.
-  if(block&&chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)blocks.delete(id);
+ // Remove apenas blocos cuja propriedade ainda pertence exatamente a este chunk.
+ for(const [id,block] of blocks){
+  if(chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)blocks.delete(id);
  }
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunks.delete(chunk.key);
@@ -2349,8 +2341,6 @@ function putBlock(x,y,z,type,save=true){
  if(type==='fire'){if(save||!fireTimers.has(id))fireTimers.set(id,9);}else fireTimers.delete(id);
  let chunk=getChunk(cx,cz);
  if(!chunk)chunk=generateChunk(cx,cz);
- const previous=blocks.get(id);
- if(previous)chunk.blockKeys.delete(id);
  addLoadedBlock(chunk,x,y,z,type);
  rebuildChunk(chunk);
 }
