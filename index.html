@@ -1864,15 +1864,8 @@ function noise2(x,z,scale){
 function biomeAt(x,z){
  const temperature=noise2(x+913,z-427,190),humidity=noise2(x-317,z+821,145);
  if(temperature<-.58)return "snowy";
- if(temperature>.48&&humidity<-.52)return "badlands";
  if(temperature>.48&&humidity<-.12)return "desert";
- if(temperature>.2&&humidity<-.02)return "savanna";
- if(humidity>.58&&temperature>.05)return "jungle";
- if(humidity>.48&&temperature>-.12)return "swamp";
- if(temperature<-.12&&humidity>.12)return "taiga";
- if(humidity>.2&&temperature<.32)return "birch_forest";
- if(humidity<-.52)return "mountains";
- return humidity>.28?"forest":"plains";
+ return "plains";
 }
 function baseTerrainHeight(x,z){
  const preset=WORLD_PRESETS[worldPreset]||WORLD_PRESETS.classic;
@@ -1929,7 +1922,7 @@ function villagePlanForCell(cellX,cellZ){
  const x=cellX*128+64+Math.round(hash2(cellX+173,cellZ-811)*12),z=cellZ*128+64+Math.round(hash2(cellX-419,cellZ+557)*12);
  if(Math.hypot(x,z)<22){villagePlanCache.set(id,null);return null;}
  const biome=biomeAt(x,z);
- if(!["plains","taiga","savanna"].includes(biome)||riverProfileAt(x,z)){villagePlanCache.set(id,null);return null;}
+ if(biome!=="plains"||riverProfileAt(x,z)){villagePlanCache.set(id,null);return null;}
  let low=Infinity,high=-Infinity,total=0,count=0;
  for(let dx=-12;dx<=12;dx+=4)for(let dz=-12;dz<=12;dz+=4){const h=baseTerrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);total+=h;count++;}
  if(high-low>6){villagePlanCache.set(id,null);return null;}
@@ -1969,7 +1962,7 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
   const chamberNoise=noise2(x+y*2.7,z-y*1.9,13);
   if(Math.abs(chamberNoise)>.89&&hash2(x+Math.floor(y*13),z-Math.floor(y*7))>.15)return null;
   const caveDepth=height-y;
-  if(biome==="desert"||biome==="badlands"){
+  if(biome==="desert"){
    const desertA=noise2(x+y*1.8+431,z-y*1.5-217,31),desertB=noise2(x-y*1.25-719,z+y*1.7+163,27);
    const sandstoneHall=noise2(x+y*2.1+1201,z-y*2.3-811,17);
    if(caveDepth>5&&caveDepth<31&&Math.abs(desertA)<.105&&Math.abs(desertB)<.19)return null;
@@ -2154,16 +2147,8 @@ function structurePlanForCell(cellX,cellZ){
  if(high-low>3)return null;
  const kinds={
   desert:["desert_ruins","desert_well","buried_temple"],
-  badlands:["mesa_ruins","abandoned_mine"],
   snowy:["frozen_shrine","snow_camp","ice_obelisk"],
-  mountains:["mountain_watch","stone_circle"],
-  taiga:["hunter_camp","pine_ruins"],
-  jungle:["jungle_temple","overgrown_ruins"],
-  swamp:["witch_hut","sunken_ruins"],
-  savanna:["savanna_ruins","dry_well"],
-  forest:["forest_ruins","hunter_camp"],
-  birch_forest:["birch_shrine","forest_ruins"],
-  plains:["stone_circle","abandoned_camp"]
+  plains:["stone_circle","abandoned_camp","forest_ruins","hunter_camp"]
  };
  const choices=kinds[biome]||kinds.plains,kind=choices[Math.floor(((hash2(cellX+1201,cellZ-733)+1)*.5)*choices.length)%choices.length];
  return {id,x,z,biome,surface,kind,radius:kind.includes("temple")?8:kind.includes("mine")?7:6};
@@ -2181,7 +2166,7 @@ function generateBiomeStructures(chunk){
   const plan=structurePlanForCell(cx,cz);if(!plan)continue;
   const {x,z,surface,kind,biome}=plan;
   if(x+plan.radius<sx||x-plan.radius>ex||z+plan.radius<sz||z-plan.radius>ez)continue;
-  const floor=surface+1,stone=biome==="desert"||biome==="badlands"?"sandstone":biome==="snowy"?"ice":biome==="jungle"||biome==="swamp"?"mossy_cobblestone":"stone_bricks";
+  const floor=surface+1,stone=biome==="desert"?"sandstone":biome==="snowy"?"ice":biome==="jungle"||biome==="swamp"?"mossy_cobblestone":"stone_bricks";
   const pillar=(px,pz,height,material=stone)=>{for(let y=0;y<height;y++)put(px,floor+y,pz,material);};
   if(kind==="desert_well"||kind==="dry_well"){
    for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)===3||Math.abs(dz)===3)put(x+dx,floor,z+dz,stone);
