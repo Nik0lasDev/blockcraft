@@ -246,72 +246,110 @@ body>canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:bloc
   const skinContext=skinCanvas?.getContext('2d',{willReadFrequently:true});
   const skinColor=document.getElementById('skinPixelColor');
   const SKIN_STORAGE_KEY='blockcraft-skin-pixels';
-  let painting=false,erasePixel=false,eyedropper=false;
+  let painting=false,toolMode='brush';
   const fill=(ctx,x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  const fillFaces=(ctx,faces,color)=>faces.forEach(([x,y,w,h])=>fill(ctx,x,y,w,h,color));
+  const UV={
+    head:[[0,8,8,8],[16,8,8,8],[8,0,8,8],[16,0,8,8],[8,8,8,8],[24,8,8,8]],
+    torso:[[16,20,4,12],[28,20,4,12],[20,16,8,4],[28,16,8,4],[20,20,8,12],[32,20,8,12]],
+    rightArm:[[40,20,4,12],[48,20,4,12],[44,16,4,4],[48,16,4,4],[44,20,4,12],[52,20,4,12]],
+    leftArm:[[32,52,4,12],[40,52,4,12],[36,48,4,4],[40,48,4,4],[36,52,4,12],[44,52,4,12]],
+    rightLeg:[[0,20,4,12],[8,20,4,12],[4,16,4,4],[8,16,4,4],[4,20,4,12],[12,20,4,12]],
+    leftLeg:[[16,52,4,12],[24,52,4,12],[20,48,4,4],[24,48,4,4],[20,52,4,12],[28,52,4,12]]
+  };
   const makeDefaultSkin=(preset='steve')=>{
     const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');
     const p=preset==='alex'?{skin:'#d9a477',hair:'#b85a32',shirt:'#4b9b65',pants:'#79523a',shoe:'#4a3428'}:{skin:'#bd8058',hair:'#68432e',shirt:'#347db4',pants:'#344c9a',shoe:'#303030'};
-    // Base transparente; preenche as ilhas UV oficiais do formato Minecraft 64x64.
-    const islands=[[0,8,8,8,p.skin],[8,0,8,8,p.skin],[16,0,8,8,p.skin],[8,8,8,8,p.skin],[16,8,8,8,p.skin],[24,8,8,8,p.skin],
-      [16,20,4,12,p.shirt],[20,16,8,4,p.shirt],[28,16,8,4,p.shirt],[20,20,8,12,p.shirt],[28,20,4,12,p.shirt],[32,20,8,12,p.shirt],
-      [0,20,4,12,p.pants],[4,16,4,4,p.pants],[8,16,4,4,p.pants],[4,20,4,12,p.pants],[8,20,4,12,p.pants],[12,20,4,12,p.pants],
-      [40,20,4,12,p.skin],[44,16,4,4,p.skin],[48,16,4,4,p.skin],[44,20,4,12,p.skin],[48,20,4,12,p.skin],[52,20,4,12,p.skin]];
-    islands.forEach(v=>fill(x,...v));
-    // Cabelo, olhos, nariz e boca em pixels individuais na face frontal da cabeça.
-    fill(x,8,8,8,8,p.hair);fill(x,9,10,6,2,p.hair);fill(x,9,10,1,5,p.hair);fill(x,14,10,1,5,p.hair);
-    fill(x,10,12,1,1,'#ffffff');fill(x,14,12,1,1,'#ffffff');fill(x,11,12,1,1,'#356b91');fill(x,15,12,1,1,'#356b91');
+    // Preenche cada face da textura UV clássica; nenhuma face do modelo fica sem textura.
+    fillFaces(x,UV.head,p.skin);fillFaces(x,UV.torso,p.shirt);
+    fillFaces(x,UV.rightArm,p.skin);fillFaces(x,UV.leftArm,p.skin);
+    fillFaces(x,UV.rightLeg,p.pants);fillFaces(x,UV.leftLeg,p.pants);
+    // Face frontal da cabeça: cabelo, olhos, nariz e boca em pixels separados.
+    fill(x,8,8,8,2,p.hair);fill(x,8,8,2,8,p.hair);fill(x,14,8,2,8,p.hair);
+    fill(x,10,12,1,1,'#ffffff');fill(x,14,12,1,1,'#ffffff');
+    fill(x,11,12,1,1,'#356b91');fill(x,15,12,1,1,'#356b91');
     fill(x,12,13,2,2,'#9b6246');fill(x,11,15,4,1,'#603b30');
-    // Cabelo e botas em outras faces; áreas externas permanecem transparentes para camadas opcionais.
-    fill(x,40,8,8,2,p.hair);fill(x,40,8,2,8,p.hair);fill(x,46,8,2,8,p.hair);
-    fill(x,4,29,4,3,p.shoe);fill(x,8,29,4,3,p.shoe);
+    // Topo e parte traseira do cabelo.
+    fill(x,8,0,8,8,p.hair);fill(x,24,8,8,8,p.hair);
+    // Camadas externas (chapéu, jaqueta, mangas e calças) permanecem transparentes.
     return c;
   };
+  let skinSource=makeDefaultSkin();
   const drawSkin=()=>{
     if(!skinContext)return;
     skinContext.clearRect(0,0,64,64);skinContext.imageSmoothingEnabled=false;
     skinContext.drawImage(skinSource,0,0,64,64);
-    skinContext.strokeStyle='rgba(0,0,0,.22)';skinContext.lineWidth=.035;
+    // Grade sutil: cada quadrado corresponde exatamente a um pixel editável.
+    skinContext.save();skinContext.strokeStyle='rgba(0,0,0,.38)';skinContext.lineWidth=.035;
     for(let n=0;n<=64;n++){skinContext.beginPath();skinContext.moveTo(n,0);skinContext.lineTo(n,64);skinContext.stroke();skinContext.beginPath();skinContext.moveTo(0,n);skinContext.lineTo(64,n);skinContext.stroke();}
+    skinContext.restore();
   };
-  let skinSource=makeDefaultSkin();
-  const emitSkin=save=>{
+  const saveSkin=()=>{
+    try{localStorage.setItem(SKIN_STORAGE_KEY,skinSource.toDataURL('image/png'));}
+    catch(error){console.warn('Não foi possível salvar a skin:',error);}
+  };
+  const emitSkin=()=>{
     drawSkin();
-    try{
-      const data=skinSource.toDataURL('image/png');
-      if(save)localStorage.setItem(SKIN_STORAGE_KEY,data);
-      window.dispatchEvent(new CustomEvent('blockcraft:skin-changed',{detail:data}));
-    }catch(error){console.warn('Não foi possível salvar a skin:',error);}
+    window.dispatchEvent(new CustomEvent('blockcraft:skin-changed',{detail:{canvas:skinSource}}));
   };
   const loadSkin=data=>{
     if(!data)return;
-    const image=new Image();image.onload=()=>{skinSource.width=64;skinSource.height=64;const c=skinSource.getContext('2d');c.clearRect(0,0,64,64);c.drawImage(image,0,0,64,64);emitSkin(false);};
+    const image=new Image();
+    image.onload=()=>{const ctx=skinSource.getContext('2d');ctx.clearRect(0,0,64,64);ctx.drawImage(image,0,0,64,64);emitSkin();};
+    image.onerror=()=>console.warn('A skin salva não pôde ser carregada.');
     image.src=data;
   };
-  try{const saved=localStorage.getItem(SKIN_STORAGE_KEY);if(saved)loadSkin(saved);else emitSkin(true);}catch{emitSkin(false);}
-  const paintAt=event=>{
-    const rect=skinCanvas.getBoundingClientRect(),x=Math.max(0,Math.min(63,Math.floor((event.clientX-rect.left)/rect.width*64))),y=Math.max(0,Math.min(63,Math.floor((event.clientY-rect.top)/rect.height*64)));
-    if(eyedropper){const pixel=skinSource.getContext('2d').getImageData(x,y,1,1).data;skinColor.value='#'+[...pixel].slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');eyedropper=false;return;}
-    const ctx=skinSource.getContext('2d');ctx.clearRect(x,y,1,1);if(!erasePixel)fill(ctx,x,y,1,1,skinColor.value);emitSkin(true);
+  try{const saved=localStorage.getItem(SKIN_STORAGE_KEY);if(saved)loadSkin(saved);else{emitSkin();saveSkin();}}catch{emitSkin();}
+  const setTool=mode=>{
+    toolMode=mode;
+    document.getElementById('skinEyedropper')?.classList.toggle('active',mode==='eyedropper');
+    document.getElementById('skinClearPixel')?.classList.toggle('active',mode==='eraser');
+    if(skinCanvas)skinCanvas.style.cursor=mode==='eyedropper'?'copy':mode==='eraser'?'cell':'crosshair';
   };
-  skinCanvas?.addEventListener('pointerdown',event=>{painting=true;skinCanvas.setPointerCapture(event.pointerId);paintAt(event);});
+  const paintAt=event=>{
+    const rect=skinCanvas.getBoundingClientRect();
+    const borderX=skinCanvas.clientLeft,borderY=skinCanvas.clientTop;
+    const width=skinCanvas.clientWidth,height=skinCanvas.clientHeight;
+    const px=event.clientX-rect.left-borderX,py=event.clientY-rect.top-borderY;
+    if(px<0||py<0||px>=width||py>=height)return;
+    const x=Math.floor(px/width*64),y=Math.floor(py/height*64);
+    const ctx=skinSource.getContext('2d');
+    if(toolMode==='eyedropper'){
+      const pixel=ctx.getImageData(x,y,1,1).data;
+      if(pixel[3])skinColor.value='#'+[...pixel].slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');
+      setTool('brush');return;
+    }
+    if(toolMode==='eraser')ctx.clearRect(x,y,1,1);
+    else fill(ctx,x,y,1,1,skinColor.value);
+    emitSkin();
+  };
+  skinCanvas?.addEventListener('contextmenu',event=>event.preventDefault());
+  skinCanvas?.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;
+    painting=true;skinCanvas.setPointerCapture(event.pointerId);paintAt(event);
+  });
   skinCanvas?.addEventListener('pointermove',event=>{if(painting)paintAt(event);});
-  skinCanvas?.addEventListener('pointerup',()=>painting=false);
-  skinCanvas?.addEventListener('pointercancel',()=>painting=false);
-  document.getElementById('skinEyedropper')?.addEventListener('click',()=>{eyedropper=true;erasePixel=false;});
-  document.getElementById('skinClearPixel')?.addEventListener('click',()=>{erasePixel=true;eyedropper=false;});
-  skinColor?.addEventListener('input',()=>{erasePixel=false;});
+  const finishPainting=()=>{if(!painting)return;painting=false;saveSkin();};
+  skinCanvas?.addEventListener('pointerup',finishPainting);
+  skinCanvas?.addEventListener('pointercancel',finishPainting);
+  skinCanvas?.addEventListener('lostpointercapture',finishPainting);
+  document.getElementById('skinEyedropper')?.addEventListener('click',()=>setTool('eyedropper'));
+  document.getElementById('skinClearPixel')?.addEventListener('click',()=>setTool('eraser'));
+  skinColor?.addEventListener('input',()=>setTool('brush'));
   document.getElementById('skinButton')?.addEventListener('click',()=>{drawSkin();open('skinScreen');});
-  document.getElementById('skinBackButton')?.addEventListener('click',()=>open('startScreen'));
-  const presetSkin=name=>{skinSource=makeDefaultSkin(name);emitSkin(true);};
+  document.getElementById('skinBackButton')?.addEventListener('click',()=>{saveSkin();open('startScreen');});
+  const presetSkin=name=>{skinSource=makeDefaultSkin(name);emitSkin();saveSkin();setTool('brush');};
   document.getElementById('skinStevePreset')?.addEventListener('click',()=>presetSkin('steve'));
   document.getElementById('skinAlexPreset')?.addEventListener('click',()=>presetSkin('alex'));
   document.getElementById('skinRandomPreset')?.addEventListener('click',()=>{
-    const c=makeDefaultSkin('steve'),ctx=c.getContext('2d'),colors=['#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'),'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0')];
-    for(let y=16;y<32;y++)for(let x=16;x<40;x++)if(ctx.getImageData(x,y,1,1).data[3])fill(ctx,x,y,1,1,colors[(x+y)%2]);
-    skinSource=c;emitSkin(true);
+    const c=makeDefaultSkin('steve'),ctx=c.getContext('2d');
+    const palette=Array.from({length:4},()=> '#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'));
+    for(let y=16;y<64;y++)for(let x=0;x<64;x++){const a=ctx.getImageData(x,y,1,1).data;if(a[3]&&Math.random()<.22)fill(ctx,x,y,1,1,palette[Math.floor(Math.random()*palette.length)]);}
+    skinSource=c;emitSkin();saveSkin();setTool('brush');
   });
   document.getElementById('skinResetButton')?.addEventListener('click',()=>presetSkin('steve'));
   window.addEventListener('storage',event=>{if(event.key===SKIN_STORAGE_KEY&&event.newValue)loadSkin(event.newValue);});
+  setTool('brush');
 
 })();
 </script>
@@ -3937,13 +3975,18 @@ const skinModelPreview=createSkinPreview(document.getElementById('skinModelPrevi
 const inventoryModelPreview=createSkinPreview(document.getElementById('inventoryPlayer3D'));
 const skinTextureCanvas=document.createElement('canvas');skinTextureCanvas.width=64;skinTextureCanvas.height=64;
 const skinTextureContext=skinTextureCanvas.getContext('2d');
-const applySkinTexture=data=>{
- if(!data)return;
- const image=new Image();image.onload=()=>{skinTextureContext.clearRect(0,0,64,64);skinTextureContext.drawImage(image,0,0,64,64);for(const preview of skinPreviewInstances)preview.updateTexture(skinTextureCanvas);};
- image.src=data;
+const applySkinTexture=source=>{
+ if(!source)return;
+ skinTextureContext.clearRect(0,0,64,64);
+ skinTextureContext.drawImage(source,0,0,64,64);
+ for(const preview of skinPreviewInstances)preview.updateTexture(skinTextureCanvas);
 };
-try{const savedSkin=localStorage.getItem('blockcraft-skin-pixels');if(savedSkin)applySkinTexture(savedSkin);else{const editor=document.getElementById('skinPreview');if(editor){skinTextureContext.drawImage(editor,0,0,64,64);for(const preview of skinPreviewInstances)preview.updateTexture(skinTextureCanvas);}}}catch{}
-window.addEventListener('blockcraft:skin-changed',event=>applySkinTexture(event.detail));
+try{
+ const savedSkin=localStorage.getItem('blockcraft-skin-pixels');
+ if(savedSkin){const image=new Image();image.onload=()=>applySkinTexture(image);image.src=savedSkin;}
+ else{const editor=document.getElementById('skinPreview');if(editor)applySkinTexture(editor);}
+}catch{}
+window.addEventListener('blockcraft:skin-changed',event=>applySkinTexture(event.detail?.canvas));
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min((now-last)/1000,.04);last=now;
@@ -4005,7 +4048,7 @@ function animate(now){
   camera.updateMatrixWorld(true);
  }
  renderer.render(scene,camera);
- for(const preview of skinPreviewInstances){const visible=preview.canvas.id==='skinModelPreview'?!document.getElementById('skinScreen')?.classList.contains('hidden'):!document.getElementById('inventoryScreen')?.classList.contains('hidden');if(visible){preview.model.rotation.y+=dt*.18;preview.renderer.render(preview.scene,preview.camera);}}
+ for(const preview of skinPreviewInstances){const visible=preview.canvas.id==='skinModelPreview'?!document.getElementById('skinScreen')?.classList.contains('hidden'):!document.getElementById('inventoryScreen')?.classList.contains('hidden');if(visible){preview.renderer.render(preview.scene,preview.camera);}}
 }
 // Inicialização adiada: todas as constantes, estados e funções já foram declarados.
 generateWorld();
