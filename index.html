@@ -2012,14 +2012,15 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
 }
 function getChunk(cx,cz){return chunks.get(chunkKey(cx,cz));}
 function addLoadedBlock(chunk,x,y,z,type){
- const id=key(x,y,z),owner=getChunk(chunkCoord(x),chunkCoord(z))||chunk;
- // O chunk definido pelas coordenadas é a única fonte de propriedade do bloco.
- // Nunca remova o registro global antes desta transferência.
- if(owner!==chunk)chunk.blockKeys.delete(id);
- for(const candidate of chunks.values())if(candidate!==owner&&candidate.blockKeys.has(id))candidate.blockKeys.delete(id);
+ const id=key(x,y,z),previous=blocks.get(id);
+ // Transfere a referência apenas entre os chunks que realmente possuem o bloco.
+ if(previous){
+  const previousChunk=getChunk(chunkCoord(previous.x),chunkCoord(previous.z));
+  if(previousChunk&&previousChunk!==chunk)previousChunk.blockKeys.delete(id);
+ }
  if((type==='water'||type==='lava')&&!fluidLevels.has(id))fluidLevels.set(id,0);
  blocks.set(id,{x,y,z,type});
- owner.blockKeys.add(id);
+ chunk.blockKeys.add(id);
 }
 function disposeChunkMesh(mesh){
  if(typeof mesh.dispose==='function'){mesh.dispose();return;}
@@ -2028,10 +2029,10 @@ function disposeChunkMesh(mesh){
 function rebuildChunk(chunk){
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunk.meshes=[];
- // O mapa global é a fonte da verdade: reindexa este chunk antes de renderizar.
- chunk.blockKeys.clear();
- for(const [id,block] of blocks){
-  if(chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)chunk.blockKeys.add(id);
+ // Descarta somente referências ausentes ou pertencentes a outro chunk.
+ for(const id of [...chunk.blockKeys]){
+  const block=blocks.get(id);
+  if(!block||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz)chunk.blockKeys.delete(id);
  }
  const grouped=Object.fromEntries(BLOCK_TYPES.map(type=>[type,[]]));
  const fireBlocks=[],redstoneGroups=new Map(),railBlocks=[];
@@ -2313,9 +2314,9 @@ function generateChunk(cx,cz){
  return chunk;
 }
 function unloadChunk(chunk){
- // Remove apenas blocos cuja propriedade ainda pertence exatamente a este chunk.
- for(const [id,block] of blocks){
-  if(chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)blocks.delete(id);
+ for(const id of chunk.blockKeys){
+  const block=blocks.get(id);
+  if(block&&chunkCoord(block.x)===chunk.cx&&chunkCoord(block.z)===chunk.cz)blocks.delete(id);
  }
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunks.delete(chunk.key);
