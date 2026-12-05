@@ -2820,9 +2820,12 @@ function renderInventoryGrid(){
  const grid=$(inventoryTab==="crafting"?"craftingMaterialsGrid":"inventoryGrid");if(!grid)return;grid.innerHTML="";
  const allItems=inventoryItems();
  const items=gameMode==="creative"&&inventoryTab==="inventory"?(CREATIVE_CATEGORIES[creativeCategory]?.items||CREATIVE_CATEGORIES.blocks.items):allItems;
+ const displayItems=inventoryTab==="inventory"&&gameMode==="survival"
+  ?[...items,...Array(Math.max(0,27-items.length)).fill(null)]
+  :items;
  if(inventoryTab==='inventory'){renderArmorSlots();renderCreativeCategoryTabs();grid.classList.toggle("creative-items",gameMode==="creative");}
- for(let index=0;index<items.length;index++){
-  const type=items[index]||null,slot=document.createElement("button");slot.type="button";slot.className="inventory-slot"+(type?"":" empty");
+ for(let index=0;index<displayItems.length;index++){
+  const type=displayItems[index]||null,slot=document.createElement("button");slot.type="button";slot.className="inventory-slot"+(type?"":" empty");
   slot.setAttribute("aria-label",type?BLOCK_LABELS[type]+(gameMode==="creative"?", quantidade infinita":", quantidade "+inventory[type]):"Espaço vazio");
   if(type){
    const swatch=document.createElement("span");swatch.className="swatch "+type;swatch.title=BLOCK_LABELS[type];
