@@ -2146,6 +2146,12 @@ function structurePlanForCell(cellX,cellZ){
  const z=cellZ*112+20+Math.floor((hash2(cellX-811,cellZ+419)+1)*36);
  if(Math.hypot(x,z)<34)return null;
  const biome=biomeAt(x,z),surface=terrainHeight(x,z);
+ if(villagePlanAt(x,z)||riverProfileAt(x,z)||isNearRiverWater(x,z,5))return null;
+ let low=Infinity,high=-Infinity;
+ for(const [dx,dz] of [[-5,-5],[-5,5],[5,-5],[5,5],[0,0]]){
+  const h=terrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);
+ }
+ if(high-low>3)return null;
  const kinds={
   desert:["desert_ruins","desert_well","buried_temple"],
   badlands:["mesa_ruins","abandoned_mine"],
