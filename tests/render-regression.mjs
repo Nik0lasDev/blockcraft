@@ -37,6 +37,13 @@ try {
     throw new Error('A geração de teste não encontrou duas vilas distintas para inspeção.');
   }
 
+  const villagerDoorAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditVillagerDoor(x, z), selectedVillages[0]);
+  if (!villagerDoorAudit.opened) failures.push('O aldeão não abriu a porta ao se aproximar.');
+  if (!villagerDoorAudit.closedAfterPassage) failures.push('A porta não fechou depois que o aldeão passou.');
+  if (!villagerDoorAudit.doorPassageCleared) failures.push('O aldeão não liberou o controle da porta após atravessá-la.');
+  if (!villagerDoorAudit.removed) failures.push('A porta do teste de aldeão não foi removida corretamente.');
+  console.log('Villager door regression:', JSON.stringify(villagerDoorAudit));
+
   const doorAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditDoor(x, z), selectedVillages[0]);
   if (!doorAudit.opened) failures.push('A porta não mudou para o estado aberto.');
   if (!doorAudit.closedCollision) failures.push('A porta fechada não bloqueou a passagem.');
