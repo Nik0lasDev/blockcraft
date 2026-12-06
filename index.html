@@ -2043,27 +2043,22 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
 }
 function getChunk(cx,cz){return chunks.get(chunkKey(cx,cz));}
 function addLoadedBlock(chunk,x,y,z,type){
- const id=key(x,y,z),owner=getChunk(chunkCoord(x),chunkCoord(z))||chunk,previous=blocks.get(id);
- // A coordenada determina o chunk proprietário; nunca deixe a mesma chave
- // registrada em dois chunks, pois o descarregamento de um deles apagaria o bloco.
- if(previous){
-  const previousChunk=previous.chunkKey?chunks.get(previous.chunkKey):getChunk(chunkCoord(previous.x),chunkCoord(previous.z));
-  if(previousChunk&&previousChunk!==owner){
-   previousChunk.blockKeys.delete(id);
-   if(previousChunk.meshes.length)rebuildChunk(previousChunk);
-  }
- }
+ if(!chunk||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||!BLOCK_TYPES.includes(type))return false;
+ const id=key(x,y,z),owner=chunks.get(chunkKey(chunkCoord(x),chunkCoord(z)))||chunk,previous=blocks.get(id);
+ if(previous){const oldOwner=chunks.get(previous.chunkKey)||chunks.get(chunkKey(chunkCoord(previous.x),chunkCoord(previous.z)));if(oldOwner&&oldOwner!==owner){oldOwner.blockKeys.delete(id);oldOwner.revision=(oldOwner.revision||0)+1;oldOwner.needsRebuild=true;}}
  if((type==='water'||type==='lava')&&!fluidLevels.has(id))fluidLevels.set(id,0);
- blocks.set(id,{x,y,z,type,chunkKey:owner.key});
- owner.blockKeys.add(id);
- // Escritas originadas por outro chunk podem atingir um chunk já renderizado.
- // Adia a reconstrução para o início do próximo frame e agrupa todas as alterações.
- if(owner!==chunk&&owner.meshes.length)owner.needsRebuild=true;
+ blocks.set(id,{x,y,z,type,chunkKey:owner.key});owner.blockKeys.add(id);owner.revision=(owner.revision||0)+1;
+ if(owner!==chunk)owner.needsRebuild=true;
+ return true;
 }
-function disposeChunkMesh(mesh){
- if(typeof mesh.dispose==='function'){mesh.dispose();return;}
- mesh.traverse?.(node=>{if(node.userData?.ownsGeometry&&node.geometry)node.geometry.dispose();});
+
+function disposeChunkMesh(node){
+ if(!node)return;
+ if(node.isGroup){node.traverse(child=>{if(child.userData?.ownsGeometry&&child.geometry)child.geometry.dispose();});return;}
+ if(typeof node.dispose==='function'){node.dispose();return;}
+ if(node.userData?.ownsGeometry&&node.geometry)node.geometry.dispose();
 }
+
 function rebuildChunk(chunk){
  chunk.needsRebuild=false;
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
@@ -2093,13 +2088,13 @@ function rebuildChunk(chunk){
    mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
    mesh.castShadow=false;mesh.receiveShadow=false;mesh.userData.ownsGeometry=true;
    for(let i=0;i<list.length;i++){
-    const b=list[i];blockMatrix.makeTranslation(b.x+.5,b.y,b.z+.5);
+    const b=list[i];blockMatrix.makeTranslation(b.x-originX+.5,b.y,b.z-originZ+.5);
     instanceMatrix.multiplyMatrices(blockMatrix,part.matrix);
     mesh.setMatrixAt(i,instanceMatrix);
    }
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
    mesh.userData.chunkKey=chunk.key;mesh.userData.blockList=list;
-   scene.add(mesh);chunk.meshes.push(mesh);
+   addMesh(mesh)
   }
  }
 
@@ -2123,20 +2118,20 @@ function rebuildChunk(chunk){
    const points=railPath(block.type),sample=(t)=>{const p=t*(points.length-1),i=Math.min(points.length-2,Math.floor(p)),f=p-i,a=points[i],b=points[i+1];return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,dx:b.x-a.x,dz:b.z-a.z};};
    for(let i=0;i<tieCount;i++){
     const p=sample(i/(tieCount-1)),yaw=Math.atan2(p.dx,p.dz)+Math.PI/2;
-    dummyRail.position.set(block.x+p.x,block.y+.045,block.z+p.z);dummyRail.rotation.set(0,yaw,0);dummyRail.scale.set(1,1,1);dummyRail.updateMatrix();tieMesh.setMatrixAt(ti++,dummyRail.matrix);ties.push(block);
+    dummyRail.position.set(block.x-originX+p.x,block.y+.045,block.z-originZ+p.z);dummyRail.rotation.set(0,yaw,0);dummyRail.scale.set(1,1,1);dummyRail.updateMatrix();tieMesh.setMatrixAt(ti++,dummyRail.matrix);ties.push(block);
    }
    for(let i=0;i<segmentCount;i++){
     const a=sample(i/segmentCount),b=sample((i+1)/segmentCount),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
     for(const side of [-1,1]){
      const nx=Math.cos(yaw)*side*.34,nz=-Math.sin(yaw)*side*.34;
-     dummyRail.position.set(block.x+mx+nx,block.y+.13,block.z+mz+nz);dummyRail.rotation.set(0,yaw,0);dummyRail.scale.set(1,1,length/.96);dummyRail.updateMatrix();railMesh.setMatrixAt(ri++,dummyRail.matrix);rails.push(block);
+     dummyRail.position.set(block.x-originX+mx+nx,block.y+.13,block.z-originZ+mz+nz);dummyRail.rotation.set(0,yaw,0);dummyRail.scale.set(1,1,length/.96);dummyRail.updateMatrix();railMesh.setMatrixAt(ri++,dummyRail.matrix);rails.push(block);
     }
    }
   }
   tieMesh.instanceMatrix.needsUpdate=true;railMesh.instanceMatrix.needsUpdate=true;
   tieMesh.computeBoundingSphere();railMesh.computeBoundingSphere();
   tieMesh.userData.blockList=ties;railMesh.userData.blockList=rails;tieMesh.userData.chunkKey=chunk.key;railMesh.userData.chunkKey=chunk.key;
-  scene.add(tieMesh,railMesh);chunk.meshes.push(tieMesh,railMesh);
+  addMesh(tieMesh);addMesh(railMesh)
  }
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
@@ -2151,7 +2146,7 @@ function rebuildChunk(chunk){
    const thinHeight=b.type==='redstone_wire'?.055:['stone_pressure_plate','stone_button'].includes(b.type)?.12:1;
    const isCrop=b.type==='wheat_crop',height=isFluid?fluidHeight:isCrop?.78:snowHeight*thinHeight;
    dummy.scale.set(isCrop?.42:1,height,isCrop?.42:1);
-   dummy.position.set(b.x+.5,b.y+height/2,b.z+.5);
+   dummy.position.set(b.x-originX+.5,b.y+height/2,b.z-originZ+.5);
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   }
   dummy.scale.set(1,1,1);
@@ -2162,7 +2157,7 @@ function rebuildChunk(chunk){
   mesh.userData.blockList=list;mesh.userData.chunkKey=chunk.key;
   // Registra se o Three.js realmente submete esta malha ao pipeline de desenho.
   mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
-  scene.add(mesh);chunk.meshes.push(mesh);
+  addMesh(mesh)
  }
  if(fireBlocks.length){
   const front=new THREE.InstancedMesh(fireFlameGeometry,fireVisualMaterial,fireBlocks.length);
@@ -2171,15 +2166,21 @@ function rebuildChunk(chunk){
   const rotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3(1,1,1);
   for(let i=0;i<fireBlocks.length;i++){
    const b=fireBlocks[i];
-   position.set(b.x+.5,b.y+.56,b.z+.5);rotation.setFromAxisAngle(new THREE.Vector3(0,1,0),0);dummy.position.copy(position);dummy.quaternion.copy(rotation);dummy.scale.copy(scale);dummy.updateMatrix();front.setMatrixAt(i,dummy.matrix);
+   position.set(b.x-originX+.5,b.y+.56,b.z-originZ+.5);rotation.setFromAxisAngle(new THREE.Vector3(0,1,0),0);dummy.position.copy(position);dummy.quaternion.copy(rotation);dummy.scale.copy(scale);dummy.updateMatrix();front.setMatrixAt(i,dummy.matrix);
    rotation.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);dummy.quaternion.copy(rotation);dummy.updateMatrix();cross.setMatrixAt(i,dummy.matrix);
   }
   front.instanceMatrix.needsUpdate=true;cross.instanceMatrix.needsUpdate=true;
   front.computeBoundingSphere();cross.computeBoundingSphere();
   front.userData.chunkKey=chunk.key;cross.userData.chunkKey=chunk.key;
   front.userData.blockList=fireBlocks;cross.userData.blockList=fireBlocks;
-  scene.add(front,cross);chunk.meshes.push(front,cross);
+  addMesh(front);addMesh(cross)
  }
+ scene.add(root);
+ const previousRoot=chunk.renderRoot;
+ chunk.renderRoot=root;chunk.meshes=nextMeshes;chunk.renderedRevision=sourceRevision;
+ chunk.needsRebuild=(chunk.revision||0)!==sourceRevision;
+ if(previousRoot){scene.remove(previousRoot);disposeChunkMesh(previousRoot);}
+ return true;
 }
 
 function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.z),radius=1){
@@ -2213,9 +2214,9 @@ function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.
     const samples=list.map((block,index)=>({block,index})).filter(item=>item.block?.type===type).slice(0,3).map(({block,index})=>{
      mesh.getMatrixAt(index,matrixProbe);
      const e=matrixProbe.elements;
-     return {x:block.x,y:block.y,z:block.z,matrixPosition:[+e[12].toFixed(2),+e[13].toFixed(2),+e[14].toFixed(2)],matrixScale:[+Math.hypot(e[0],e[1],e[2]).toFixed(2),+Math.hypot(e[4],e[5],e[6]).toFixed(2),+Math.hypot(e[8],e[9],e[10]).toFixed(2)]};
+     return {x:block.x,y:block.y,z:block.z,matrixPosition:[+(e[12]+(mesh.parent?.position.x||0)).toFixed(2),+e[13].toFixed(2),+(e[14]+(mesh.parent?.position.z||0)).toFixed(2)],matrixScale:[+Math.hypot(e[0],e[1],e[2]).toFixed(2),+Math.hypot(e[4],e[5],e[6]).toFixed(2),+Math.hypot(e[8],e[9],e[10]).toFixed(2)]};
     });
-    meshDetails.push({type,count:mesh.count,blockRefs:list.filter(b=>b?.type===type).length,visible:mesh.visible,frustumCulled:mesh.frustumCulled,renderOrder:mesh.renderOrder,layers:mesh.layers?.mask,parentIsScene:mesh.parent===scene,cameraLayerMatch:mesh.layers.test(camera.layers),renderCalls:mesh.userData.renderCalls||0,lastRenderedMs:lastRenderedAt===null?null:Math.max(0,performance.now()-lastRenderedAt),positionCount:mesh.geometry?.attributes?.position?.count??0,geometryRadius:geometrySphere?.radius??null,boundsRadius:instanceSphere?.radius??null,meshPosition:[mesh.position.x,mesh.position.y,mesh.position.z],meshScale:[mesh.scale.x,mesh.scale.y,mesh.scale.z],samples,instanceMatrixVersion:mesh.instanceMatrix?.version??null,materials:materialInfo});
+    meshDetails.push({type,count:mesh.count,blockRefs:list.filter(b=>b?.type===type).length,visible:mesh.visible,frustumCulled:mesh.frustumCulled,renderOrder:mesh.renderOrder,layers:mesh.layers?.mask,parentIsChunkRoot:mesh.parent===chunk.renderRoot,rootIsScene:chunk.renderRoot?.parent===scene,rootVisible:chunk.renderRoot?.visible??false,cameraLayerMatch:mesh.layers.test(camera.layers),renderCalls:mesh.userData.renderCalls||0,lastRenderedMs:lastRenderedAt===null?null:Math.max(0,performance.now()-lastRenderedAt),positionCount:mesh.geometry?.attributes?.position?.count??0,geometryRadius:geometrySphere?.radius??null,boundsRadius:instanceSphere?.radius??null,meshPosition:[mesh.position.x,mesh.position.y,mesh.position.z],meshScale:[mesh.scale.x,mesh.scale.y,mesh.scale.z],samples,instanceMatrixVersion:mesh.instanceMatrix?.version??null,materials:materialInfo});
    }
   }
   const rendered=new Map([...renderedIds].map(([type,ids])=>[type,ids.size]));
@@ -2239,21 +2240,14 @@ window.blockcraftRenderDiagnostics=()=>{
 };
 
 function createStructureBuilder(chunk){
- const minX=chunk.cx*CHUNK_SIZE,minZ=chunk.cz*CHUNK_SIZE,maxX=minX+CHUNK_SIZE-1,maxZ=minZ+CHUNK_SIZE-1;
- const put=(x,y,z,type)=>{
-  if(x<minX||x>maxX||z<minZ||z>maxZ||y<1)return false;
-  const id=key(x,y,z);if(blockOverrides.has(id))return false;
-  addLoadedBlock(chunk,x,y,z,type);return true;
- };
- const box=(x1,y1,z1,x2,y2,z2,type,filter=null)=>{
-  for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)
-   for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)
-    for(let z=Math.min(z1,z2);z<=Math.max(z1,z2);z++)
-     if(!filter||filter(x,y,z))put(x,y,z,type);
- };
+ const minX=chunk.cx*CHUNK_SIZE,minZ=chunk.cz*CHUNK_SIZE,maxX=minX+CHUNK_SIZE-1,maxZ=minZ+CHUNK_SIZE-1,writes=new Map();
+ const put=(x,y,z,type)=>{if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||x<minX||x>maxX||z<minZ||z>maxZ||y<1||!BLOCK_TYPES.includes(type))return false;const id=key(x,y,z);if(blockOverrides.has(id))return false;writes.set(id,{x,y,z,type});return true;};
+ const box=(x1,y1,z1,x2,y2,z2,type,filter=null)=>{for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)for(let z=Math.min(z1,z2);z<=Math.max(z1,z2);z++)if(!filter||filter(x,y,z))put(x,y,z,type);};
  const pillar=(x,y,z,height,type)=>box(x,y,z,x,y+height-1,z,type);
- return {put,box,pillar};
+ const commit=()=>{const ordered=[...writes.values()].sort((a,b)=>a.y-b.y||a.z-b.z||a.x-b.x);for(const b of ordered)addLoadedBlock(chunk,b.x,b.y,b.z,b.type);writes.clear();return ordered.length;};
+ return {put,box,pillar,commit};
 }
+
 function structurePlanForCell(cellX,cellZ){
  const id=cellX+","+cellZ,roll=(hash2(cellX+2711,cellZ-1607)+1)*.5;
  if(roll>.34)return null;
@@ -2348,6 +2342,7 @@ function generateBiomeStructures(chunk){
    }
   }
  }
+ b.commit();
 }
 function generateStructureBlocks(chunk){
  const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=128,margin=52,b=createStructureBuilder(chunk);
@@ -2405,12 +2400,14 @@ function generateStructureBlocks(chunk){
    put(28,2,27,"wood_crate");put(32,2,27,"wood_crate");
   }
  }
+ b.commit();
 }
 function generateChunk(cx,cz){
  const id=chunkKey(cx,cz);
  if(chunks.has(id))return chunks.get(id);
- const chunk={key:id,cx,cz,blockKeys:new Set(),meshes:[]};
+ const chunk={key:id,cx,cz,state:'generating',revision:0,renderedRevision:-1,blockKeys:new Set(),meshes:[],renderRoot:null,needsRebuild:false};
  chunks.set(id,chunk);
+ try{
  const startX=cx*CHUNK_SIZE,startZ=cz*CHUNK_SIZE;
  for(let x=startX;x<startX+CHUNK_SIZE;x++){
   for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
@@ -2466,30 +2463,33 @@ function generateChunk(cx,cz){
   const [x,y,z]=blockId.split(',').map(Number);
   if(chunkCoord(x)!==cx||chunkCoord(z)!==cz)continue;
   if(type!==null)addLoadedBlock(chunk,x,y,z,type);
+  else{const previous=blocks.get(blockId);if(previous?.chunkKey===chunk.key){blocks.delete(blockId);chunk.blockKeys.delete(blockId);}}
  }
  rebuildChunk(chunk);
  return chunk;
+ }catch(error){for(const blockId of chunk.blockKeys){const block=blocks.get(blockId);if(block?.chunkKey===chunk.key)blocks.delete(blockId);}chunk.blockKeys.clear();if(chunk.renderRoot){scene.remove(chunk.renderRoot);disposeChunkMesh(chunk.renderRoot);}chunks.delete(id);console.error('Falha ao gerar chunk '+id,error);throw error;}
 }
+
 function unloadChunk(chunk){
- for(const id of chunk.blockKeys){
-  const block=blocks.get(id);
-  if(block&&block.chunkKey===chunk.key)blocks.delete(id);
- }
- for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
- chunks.delete(chunk.key);
+ if(!chunk||chunks.get(chunk.key)!==chunk)return;
+ chunk.state='unloading';
+ if(chunk.renderRoot){scene.remove(chunk.renderRoot);disposeChunkMesh(chunk.renderRoot);chunk.renderRoot=null;}
+ for(const id of chunk.blockKeys){const b=blocks.get(id);if(b?.chunkKey===chunk.key)blocks.delete(id);}
+ chunk.blockKeys.clear();chunk.meshes.length=0;chunks.delete(chunk.key);
 }
 function updateChunkWindow(force=false){
  const centerX=chunkCoord(player.x),centerZ=chunkCoord(player.z);
  if(!force&&centerX===lastChunkX&&centerZ===lastChunkZ)return;
  lastChunkX=centerX;lastChunkZ=centerZ;
- for(let x=centerX-RENDER_DISTANCE;x<=centerX+RENDER_DISTANCE;x++){
-  for(let z=centerZ-RENDER_DISTANCE;z<=centerZ+RENDER_DISTANCE;z++)generateChunk(x,z);
- }
- for(const chunk of [...chunks.values()]){
-  if(Math.abs(chunk.cx-centerX)>RENDER_DISTANCE||Math.abs(chunk.cz-centerZ)>RENDER_DISTANCE)unloadChunk(chunk);
- }
+ const desired=[];
+ for(let cx=centerX-RENDER_DISTANCE;cx<=centerX+RENDER_DISTANCE;cx++)for(let cz=centerZ-RENDER_DISTANCE;cz<=centerZ+RENDER_DISTANCE;cz++)desired.push({cx,cz,distance:(cx-centerX)**2+(cz-centerZ)**2});
+ desired.sort((a,b)=>a.distance-b.distance||a.cx-b.cx||a.cz-b.cz);
+ for(const p of desired)if(!chunks.has(chunkKey(p.cx,p.cz)))generateChunk(p.cx,p.cz);
+ const keep=new Set(desired.map(p=>chunkKey(p.cx,p.cz)));
+ for(const chunk of [...chunks.values()])if(!keep.has(chunk.key))unloadChunk(chunk);
  if(villagePopulationReady)spawnVillagePopulation();
 }
+
 function putBlock(x,y,z,type,save=true){
  if(y<0||!PLACEABLE_BLOCK_TYPES.includes(type))return;
  notifyAdjacentObservers(x,y,z);
