@@ -4434,7 +4434,7 @@ camera.position.set(player.x,player.y+eyeHeight,player.z);
 requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
-  findVillages(radius=18){
+  findVillages(radius=12){
    const plans=[];
    for(let cx=-radius;cx<=radius;cx++)for(let cz=-radius;cz<=radius;cz++){
     const plan=villagePlanForCell(cx,cz);
@@ -4442,11 +4442,11 @@ if(new URLSearchParams(location.search).has('test')){
    }
    return plans.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
   },
-  findBiome(biome,radius=1536,step=16){
+  findBiome(biome,radius=1024,step=32){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
    return null;
   },
-  findRiver(radius=1536,step=4){
+  findRiver(radius=1024,step=8){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
     const base=baseTerrainHeight(x,z),profile=riverProfileAt(x,z,base);
     if(profile?.channel)return {x,z,biome:biomeAt(x,z),waterLevel:profile.waterLevel};
