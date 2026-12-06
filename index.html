@@ -2179,6 +2179,44 @@ function rebuildChunk(chunk){
   scene.add(front,cross);chunk.meshes.push(front,cross);
  }
 }
+
+function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.z),radius=1){
+ const report=[];
+ for(const chunk of chunks.values()){
+  if(Math.abs(chunk.cx-cx)>radius||Math.abs(chunk.cz-cz)>radius)continue;
+  const expected=new Map(),rendered=new Map(),invalid=[];
+  for(const id of chunk.blockKeys){
+   const block=blocks.get(id);
+   if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz){invalid.push(id);continue;}
+   expected.set(block.type,(expected.get(block.type)||0)+1);
+  }
+  for(const mesh of chunk.meshes){
+   const list=mesh.userData?.blockList;
+   if(!Array.isArray(list))continue;
+   const seen=new Set();
+   for(const block of list){
+    if(!block)continue;
+    const id=key(block.x,block.y,block.z);
+    if(seen.has(id))continue;
+    seen.add(id);
+    rendered.set(block.type,(rendered.get(block.type)||0)+1);
+   }
+  }
+  const types=[...new Set([...expected.keys(),...rendered.keys()])];
+  const differences=types.map(type=>({type,blocks:expected.get(type)||0,instances:rendered.get(type)||0,material:!!materials[type]})).filter(row=>row.blocks!==row.instances||!row.material);
+  report.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length,invalidReferences:invalid.length,differences});
+ }
+ return report;
+}
+window.blockcraftRenderDiagnostics=()=>{
+ const report=getChunkRenderDiagnostics();
+ console.group("BLOCKCRAFT — diagnóstico de renderização");
+ console.table(report.map(({chunk,blocks,meshes,invalidReferences,differences})=>({chunk,blocks,meshes,invalidReferences,typesWithDifferences:differences.length})));
+ for(const row of report)if(row.differences.length){console.group("Chunk "+row.chunk);console.table(row.differences);console.groupEnd();}
+ console.groupEnd();
+ return report;
+};
+
 function createStructureBuilder(chunk){
  const minX=chunk.cx*CHUNK_SIZE,minZ=chunk.cz*CHUNK_SIZE,maxX=minX+CHUNK_SIZE-1,maxZ=minZ+CHUNK_SIZE-1;
  const put=(x,y,z,type)=>{
@@ -3328,6 +3366,7 @@ document.addEventListener('mousemove',e=>{
  camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
 });
 document.addEventListener('keydown',e=>{
+ if(e.key==='F3'){e.preventDefault();window.blockcraftRenderDiagnostics();return;}
  const k=e.key.toLowerCase();
  if(furnaceOpen&&k==='escape'){e.preventDefault();e.stopPropagation();closeFurnace();return;}
  if(furnaceOpen&&k==='escape'){e.preventDefault();e.stopPropagation();closeFurnace();return;}
