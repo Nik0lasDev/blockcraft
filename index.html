@@ -3487,7 +3487,7 @@ function doorCollidesAt(block,x,y,z){
  return Math.hypot(localX-nearestX,localZ-nearestZ)<radius;
 }
 function collidesAt(x,y,z){
- const minX=Math.floor(x-radius),maxX=Math.floor(x+radius),minZ=Math.floor(z-radius),maxZ=Math.floor(z+radius),minY=Math.floor(y+.05),maxY=Math.floor(y+1.72);
+ const minX=Math.floor(x-radius),maxX=Math.floor(x+radius),minZ=Math.floor(z-radius),maxZ=Math.floor(z+radius),minY=Math.floor(y+.05)-1,maxY=Math.floor(y+1.72);
  for(let bx=minX;bx<=maxX;bx++)for(let bz=minZ;bz<=maxZ;bz++)for(let by=minY;by<=maxY;by++){
   const block=blocks.get(key(bx,by,bz));if(block?.type==='door_bottom'&&doorCollidesAt(block,x,y,z))return true;
   const height=blockCollisionHeight(block);if(height!==null){const top=by+height;if(y+1.72>by&&y+.05<top)return true;}
@@ -4498,7 +4498,7 @@ if(new URLSearchParams(location.search).has('test')){
    for(let dz=0;dz<10;dz++)for(let dx=0;dx<10;dx++){const tx=Math.floor(x)+3+dx,tz=Math.floor(z)+3+dz;generateChunk(chunkCoord(tx),chunkCoord(tz));const ty=terrainHeight(tx,tz)+1;if(!blocks.has(key(tx,ty,tz))&&!blocks.has(key(tx,ty+1,tz))&&blocks.has(key(tx,ty-1,tz))){px=tx;pz=tz;baseY=ty;dx=10;dz=10;}}
    const doorChunk=getChunk(chunkCoord(px),chunkCoord(pz)),bottomId=key(px,baseY,pz),topId=key(px,baseY+1,pz);
    doorStates.set(bottomId,{facing:0,open:false,hinge:-1});putBlock(px,baseY,pz,'door_bottom',false);putBlock(px,baseY+1,pz,'door_top',false);
-   const closedCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.43);
+   const closedCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.93);
    toggleDoor(blocks.get(bottomId));const opened=doorStates.get(bottomId).open,openCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.43);
    const meshes=[...(doorChunk?.meshes||[])].filter(mesh=>mesh.userData.blockList?.some(block=>block.type==='door_bottom'||block.type==='door_top'));
    const validMeshes=meshes.length>0&&meshes.every(mesh=>mesh.isInstancedMesh&&mesh.count===mesh.userData.blockList.length);
