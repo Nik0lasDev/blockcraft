@@ -2433,11 +2433,16 @@ function generateStructureBlocks(chunk){
     box(ox-3,1,oz-3,ox+3,1,oz+3,"cobblestone");
     box(ox-2,1,oz-2,ox+2,1,oz+2,"planks");
     for(let h=2;h<=4;h++)for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)===3||Math.abs(dz)===3){
-     const front=oz<0?dz===3:dz===-3,door=front&&dx===0&&h<=3,window=(Math.abs(dx)===3&&Math.abs(dz)===1);
-     put(ox+dx,h,oz+dz,door?(h===2?"door_bottom":"door_top"):(window&&h<=3?"glass":"planks"));
+     const front=oz<0?dz===3:dz===-3,door=front&&dx===0&&h<=3,window=(Math.abs(dx)===3&&Math.abs(dz)===1&&h===3);
+     put(ox+dx,h,oz+dz,door?(h===2?"door_bottom":"door_top"):(window?"glass":"planks"));
     }
-    for(const side of [-1,1])for(let level=0;level<=1;level++)for(let dx=-2+level;dx<=2-level;dx++)put(ox+dx,5+level,oz+side*3,"planks");
-    for(let dz=-4;dz<=4;dz++){const roofY=5+(4-Math.abs(dz));for(let dx=-4;dx<=4;dx++)put(ox+dx,roofY,oz+dz,roof);}
+    // Gable ends: complete triangular wall sections beneath both roof slopes.
+    for(const side of [-1,1])for(let level=0;level<=4;level++)for(let dz=-4+level;dz<=4-level;dz++)put(ox+side*3,5+level,oz+dz,"planks");
+    // Continuous pitched roof, generated from the ridge out to both eaves.
+    for(let depth=0;depth<=4;depth++)for(const side of [-1,1]){
+     const roofY=9-depth,z=oz+side*depth;
+     for(let dx=-4;dx<=4;dx++)put(ox+dx,roofY,z,roof);
+    }
     for(let h=5;h<=7;h++)put(ox+2,h,oz-2,"cobblestone");
     put(ox+2,8,oz-2,"glowstone");
     put(ox,2,oz,stations[role]||"furnace");
