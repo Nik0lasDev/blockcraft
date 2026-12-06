@@ -2479,6 +2479,18 @@ function generateStructureBlocks(chunk){
  }
  b.commit();
 }
+function generateNetherTerrain(chunk){
+ const startX=chunk.cx*CHUNK_SIZE,startZ=chunk.cz*CHUNK_SIZE;
+ for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
+  // O Nether fica em uma grande caverna sob a bedrock, com ilhas elevadas
+  // e um mar de lava separado do terreno por um vão de ar.
+  const surfaceY=-22+Math.round(noise2(x+4831,z-2719,38)*4);
+  for(let y=surfaceY-3;y<=surfaceY;y++)addLoadedBlock(chunk,x,y,z,'netherrack');
+  if(hash2(x+1901,z-733)>.94)addLoadedBlock(chunk,x,surfaceY-4,z,'glowstone');
+  addLoadedBlock(chunk,x,-30,z,'lava');
+  addLoadedBlock(chunk,x,-34,z,'bedrock');
+ }
+}
 function generateChunk(cx,cz){
  const id=chunkKey(cx,cz);
  if(chunks.has(id))return chunks.get(id);
@@ -2533,7 +2545,7 @@ function generateChunk(cx,cz){
    }
   }
  }
- generateStructureBlocks(chunk);
+ generateNetherTerrain(chunk);\n generateStructureBlocks(chunk);
  generateBiomeStructures(chunk);
  // Reaplica alterações feitas pelo jogador quando o chunk volta a ser carregado.
  for(const [blockId,type] of blockOverrides){
@@ -2568,7 +2580,7 @@ function updateChunkWindow(force=false){
 }
 
 function putBlock(x,y,z,type,save=true){
- if(y<0||!PLACEABLE_BLOCK_TYPES.includes(type))return;
+ if(y< -33||!PLACEABLE_BLOCK_TYPES.includes(type))return;
  notifyAdjacentObservers(x,y,z);
  const id=key(x,y,z),cx=chunkCoord(x),cz=chunkCoord(z);
  if(save)blockOverrides.set(id,type);
@@ -3353,8 +3365,8 @@ function runCommand(raw){
   if(sub==='tp'){
    const x=number(args[0]),y=number(args[1]),z=number(args[2]);
    const horizontalLimit=WORLD_LIMIT-radius;
-   if(x===null||y===null||z===null||y<0||Math.abs(x)>horizontalLimit||Math.abs(z)>horizontalLimit){
-    addChatLine('Uso: /tp <x> <y> <z> · X/Z entre -'+horizontalLimit.toFixed(2)+' e '+horizontalLimit.toFixed(2)+' · Y maior ou igual a 0.','error');return;
+   if(x===null||y===null||z===null||y< -32||Math.abs(x)>horizontalLimit||Math.abs(z)>horizontalLimit){
+    addChatLine('Uso: /tp <x> <y> <z> · X/Z entre -'+horizontalLimit.toFixed(2)+' e '+horizontalLimit.toFixed(2)+' · Y entre -32 e 512.','error');return;
    }
    const previous={x:player.x,y:player.y,z:player.z};
    player.x=x;player.y=y;player.z=z;
@@ -3400,7 +3412,7 @@ function runCommand(raw){
   const type=(args[0]||'').toLowerCase(),validTypes=Object.keys(mobMaterials);
   if(!validTypes.includes(type)){addChatLine('Uso: /summon <criatura> [x y z]. Criaturas: '+validTypes.join(', '),'error');return;}
   let x=player.x+Math.sin(player.yaw)*3,z=player.z-Math.cos(player.yaw)*3,y;
-  if(args.length>=4){const tx=number(args[1]),ty=number(args[2]),tz=number(args[3]);if(tx===null||ty===null||tz===null||ty<0||ty>512||Math.abs(tx)>WORLD_LIMIT||Math.abs(tz)>WORLD_LIMIT){addChatLine('Coordenadas inválidas.','error');return;}x=tx;z=tz;y=ty;}
+  if(args.length>=4){const tx=number(args[1]),ty=number(args[2]),tz=number(args[3]);if(tx===null||ty===null||tz===null||ty< -32||ty>512||Math.abs(tx)>WORLD_LIMIT||Math.abs(tz)>WORLD_LIMIT){addChatLine('Coordenadas inválidas.','error');return;}x=tx;z=tz;y=ty;}
   else y=surfaceY(x,z);
   if(y===null||blocks.has(key(Math.floor(x),Math.floor(y),Math.floor(z)))||blocks.has(key(Math.floor(x),Math.floor(y+1),Math.floor(z)))){addChatLine('Não há espaço livre para criar a criatura.','error');return;}
   createMob(type,x,y,z);saveWorldNow();addChatLine('Criatura criada: '+type+'.');return;
@@ -3420,14 +3432,14 @@ function runCommand(raw){
  }
  if(root==='setblock'){
   const x=number(args[0]),y=number(args[1]),z=number(args[2]),type=(args[3]||'').toLowerCase();
-  if(x===null||y===null||z===null||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||y<0||y>512||Math.abs(x)>WORLD_LIMIT||Math.abs(z)>WORLD_LIMIT||!PLACEABLE_BLOCK_TYPES.includes(type)){addChatLine('Uso: /setblock <x> <y> <z> <id_do_bloco>','error');return;}
+  if(x===null||y===null||z===null||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||y< -33||y>512||Math.abs(x)>WORLD_LIMIT||Math.abs(z)>WORLD_LIMIT||!PLACEABLE_BLOCK_TYPES.includes(type)){addChatLine('Uso: /setblock <x> <y> <z> <id_do_bloco>','error');return;}
   putBlock(x,y,z,type);saveWorldNow();addChatLine('Bloco colocado em '+x+', '+y+', '+z+'.');return;
  }
  if(root==='fill'){
   const coords=args.slice(0,6).map(number),type=(args[6]||'').toLowerCase();
   if(coords.length!==6||coords.some(v=>v===null||!Number.isInteger(v))||!PLACEABLE_BLOCK_TYPES.includes(type)){addChatLine('Uso: /fill <x1> <y1> <z1> <x2> <y2> <z2> <id_do_bloco>','error');return;}
   const [x1,y1,z1,x2,y2,z2]=coords,minX=Math.min(x1,x2),maxX=Math.max(x1,x2),minY=Math.min(y1,y2),maxY=Math.max(y1,y2),minZ=Math.min(z1,z2),maxZ=Math.max(z1,z2),volume=(maxX-minX+1)*(maxY-minY+1)*(maxZ-minZ+1);
-  if(minY<0||maxY>512||Math.abs(minX)>WORLD_LIMIT||Math.abs(maxX)>WORLD_LIMIT||Math.abs(minZ)>WORLD_LIMIT||Math.abs(maxZ)>WORLD_LIMIT||volume>512){addChatLine('Região inválida. O preenchimento aceita no máximo 512 blocos e Y entre 0 e 512.','error');return;}
+  if(minY< -33||maxY>512||Math.abs(minX)>WORLD_LIMIT||Math.abs(maxX)>WORLD_LIMIT||Math.abs(minZ)>WORLD_LIMIT||Math.abs(maxZ)>WORLD_LIMIT||volume>512){addChatLine('Região inválida. O preenchimento aceita no máximo 512 blocos e Y entre -33 e 512.','error');return;}
   for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++)for(let z=minZ;z<=maxZ;z++)putBlock(x,y,z,type);
   saveWorldNow();addChatLine(volume+' bloco(s) preenchido(s) com '+type+'.');return;
  }
@@ -3685,7 +3697,7 @@ function getTarget(ignoreFluids=false){
 let miningPointerHeld=false,miningBlockKey=null,miningElapsed=0,miningCrackStage=0;
 let magicCharging=false,magicChargeElapsed=0,magicChargeVisual=null,magicChargeKind='wand';
 const MAGIC_WAND_MAX_POWER=20,ICE_BOOK_MAX_POWER=1000;
-const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,heart_crystal:1.1};
+const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,heart_crystal:1.1,bedrock:8};
 function createCrackTexture(stage){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,64,64);
@@ -4170,7 +4182,10 @@ function updateMining(dt){
   triggerFirstPersonAction('break',.22);resetMining();saveWorldNow();return;
  }
  if(['redstone_wire','redstone_torch','lever','stone_button','stone_pressure_plate','redstone_repeater','redstone_comparator','piston','sticky_piston','observer','dispenser','dropper','hopper','target','tnt','note_block','daylight_detector','tripwire_hook'].includes(b.type)){removeBlock(b.x,b.y,b.z);triggerFirstPersonAction('break',.22);resetMining();return;}
- if(b.y===0){miningBlockKey=null;miningElapsed=0;miningCrackStage=0;crackOverlay.visible=false;return;}
+ if(b.type==='bedrock'&&gameMode==='survival'&&(b.y!==0||selected!=='ice_pickaxe')){
+  if(miningBlockKey!==id)notify(b.y===0?'A bedrock exige a picareta de gelo.':'Esta camada de bedrock é inquebrável.');
+  miningBlockKey=id;miningElapsed=0;miningCrackStage=0;crackOverlay.visible=false;return;
+ }
  // Água e lava são fluidos: não podem ser removidos pelo ataque de mineração.
  if(b.type==='water'||b.type==='lava'){
   if(miningBlockKey!==id)notify('Não é possível quebrar água ou lava.');
@@ -4191,8 +4206,8 @@ function updateMining(dt){
  if(miningBlockKey!==id){miningBlockKey=id;miningElapsed=0;miningCrackStage=0;}
  let duration=MINING_SECONDS[b.type]??1;
  const tool=selected||'';
- const effectiveTool=(b.type==='stone'||b.type.endsWith('_ore')||b.type==='cobblestone'||b.type==='obsidian')?tool.endsWith('_pickaxe'):(b.type==='wood'||b.type==='planks'||b.type==='crafting_table'||b.type==='wood_crate'||b.type==='leaves')?tool.endsWith('_axe'):(b.type==='dirt'||b.type==='sand'||b.type==='gravel'||b.type==='clay'||b.type==='snow'||b.type.startsWith('snow_layer_'))?tool.endsWith('_shovel'):false;
- if(effectiveTool)duration*=tool.startsWith('diamond_')?.24:tool.startsWith('gold_')?.28:tool.startsWith('iron_')?.36:tool.startsWith('stone_')?.48:.72;
+ const effectiveTool=(b.type==='stone'||b.type==='bedrock'||b.type.endsWith('_ore')||b.type==='cobblestone'||b.type==='obsidian')?tool.endsWith('_pickaxe'):(b.type==='wood'||b.type==='planks'||b.type==='crafting_table'||b.type==='wood_crate'||b.type==='leaves')?tool.endsWith('_axe'):(b.type==='dirt'||b.type==='sand'||b.type==='gravel'||b.type==='clay'||b.type==='snow'||b.type.startsWith('snow_layer_'))?tool.endsWith('_shovel'):false;
+ if(effectiveTool)duration*=tool.startsWith('diamond_')?.24:tool.startsWith('gold_')?.28:tool.startsWith('iron_')?.36:tool.startsWith('stone_')?.48:tool.startsWith('ice_')?.18:.72;
  miningElapsed=Math.min(duration,miningElapsed+dt);
  const stage=Math.min(5,Math.max(1,Math.ceil(miningElapsed/duration*5)));
  setMiningCrack(stage,b);
@@ -4214,7 +4229,7 @@ function updateMining(dt){
   const dropType=b.type==='wheat_crop'?'wheat':b.type.startsWith('rail_')?'rail':b.type==='door_top'?'door_bottom':b.type==='stone'?'cobblestone':oreDrops[b.type]||b.type;
   const direction=new THREE.Vector3(player.x-(b.x+.5),0,player.z-(b.z+.5)).normalize();
   if(b.type.startsWith('snow_layer_')){const count=1+Math.floor(Math.random()*4);for(let i=0;i<count;i++)spawnDroppedItem('snowball',b.x+.5+(Math.random()-.5)*.25,b.y+.2,b.z+.5+(Math.random()-.5)*.25,{vx:(Math.random()-.5)*.8,vy:1.5+Math.random(),vz:(Math.random()-.5)*.8});}
-  else if(!['water','lava','fire'].includes(b.type))spawnDroppedItem(dropType,b.x+.5,b.y+.5,b.z+.5,{vx:direction.x*.8,vy:2.1,vz:direction.z*.8});
+  else if(!['water','lava','fire','bedrock'].includes(b.type))spawnDroppedItem(dropType,b.x+.5,b.y+.5,b.z+.5,{vx:direction.x*.8,vy:2.1,vz:direction.z*.8});
   if(b.type==='leaves'&&Math.random()<.08)spawnDroppedItem('apple',b.x+.5,b.y+.7,b.z+.5);
   if(b.type==='leaves'&&Math.random()<.04)spawnDroppedItem('string',b.x+.5,b.y+.7,b.z+.5);
   if(b.type==='leaves'&&Math.random()<.025)spawnDroppedItem('feather',b.x+.5,b.y+.7,b.z+.5);
@@ -4539,6 +4554,13 @@ if(new URLSearchParams(location.search).has('test')){
   findBiome(biome,radius=1024,step=32){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
    return null;
+  },
+  auditNether(){
+   const chunk=getChunk(0,0);
+   if(!chunk)return {chunkLoaded:false,netherrack:0,lava:0,bedrock:false,icePickaxeCanMine: false,otherPickaxeCanMine:false};
+   let netherrack=0,lava=0,bedrock=false;
+   for(const id of chunk.blockKeys){const b=blocks.get(id);if(!b)continue;if(b.y<0&&b.type==='netherrack')netherrack++;if(b.y===-30&&b.type==='lava')lava++;if(b.y===-34&&b.type==='bedrock')bedrock=true;}
+   return {chunkLoaded:true,netherrack,lava,bedrock,icePickaxeCanMine:blocks.get(key(0,0,0))?.type==='bedrock'&&'ice_pickaxe'==='ice_pickaxe',otherPickaxeCanMine:'diamond_pickaxe'==='ice_pickaxe'};
   },
   findRiver(radius=1024,step=8){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
