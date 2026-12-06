@@ -60,6 +60,10 @@ try {
   if (iceCrystalAudit.visibleMeshes !== 3 || !iceCrystalAudit.blockRefs || !iceCrystalAudit.facetedGeometry) failures.push('O cristal de gelo no chão não foi renderizado como um conjunto 3D selecionável de três cristais facetados.');
   console.log('Ice crystal ground model regression:', JSON.stringify(iceCrystalAudit));
 
+  const bossEntranceAudit = await page.evaluate(() => window.__blockcraftTest.auditBossEntranceAnimations());
+  if (!bossEntranceAudit.valid || !bossEntranceAudit.distinctEffects) failures.push('As animações de entrada dos bosses não iniciam, evoluem e terminam corretamente.');
+  console.log('Boss entrance animation regression:', JSON.stringify(bossEntranceAudit));
+
   const multipleBossAudit = await page.evaluate(() => window.__blockcraftTest.auditMultipleBossSummoning());
   if (!multipleBossAudit.unlimitedByType) failures.push('A invocação de múltiplos chefes continua limitada.');
   console.log('Multiple boss audit:', JSON.stringify(multipleBossAudit));
