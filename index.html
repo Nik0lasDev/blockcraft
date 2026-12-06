@@ -2545,7 +2545,8 @@ function generateChunk(cx,cz){
    }
   }
  }
- generateNetherTerrain(chunk);\n generateStructureBlocks(chunk);
+ generateNetherTerrain(chunk);
+ generateStructureBlocks(chunk);
  generateBiomeStructures(chunk);
  // Reaplica alterações feitas pelo jogador quando o chunk volta a ser carregado.
  for(const [blockId,type] of blockOverrides){
