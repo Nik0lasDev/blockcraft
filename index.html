@@ -2344,7 +2344,7 @@ window.blockcraftRenderDiagnostics=()=>{
 
 function createStructureBuilder(chunk){
  const minX=chunk.cx*CHUNK_SIZE,minZ=chunk.cz*CHUNK_SIZE,maxX=minX+CHUNK_SIZE-1,maxZ=minZ+CHUNK_SIZE-1,writes=new Map();
- const put=(x,y,z,type)=>{if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||x<minX||x>maxX||z<minZ||z>maxZ||y<1||!BLOCK_TYPES.includes(type))return false;const id=key(x,y,z);if(blockOverrides.has(id))return false;writes.set(id,{x,y,z,type});return true;};
+ const put=(x,y,z,type)=>{if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||x<minX||x>maxX||z<minZ||z>maxZ||y<1||!BLOCK_TYPES.includes(type)||(type==='glowstone'&&y>=0))return false;const id=key(x,y,z);if(blockOverrides.has(id))return false;writes.set(id,{x,y,z,type});return true;};
  const box=(x1,y1,z1,x2,y2,z2,type,filter=null)=>{for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)for(let z=Math.min(z1,z2);z<=Math.max(z1,z2);z++)if(!filter||filter(x,y,z))put(x,y,z,type);};
  const pillar=(x,y,z,height,type)=>box(x,y,z,x,y+height-1,z,type);
  const commit=()=>{const ordered=[...writes.values()].sort((a,b)=>a.y-b.y||a.z-b.z||a.x-b.x);for(const b of ordered)addLoadedBlock(chunk,b.x,b.y,b.z,b.type);writes.clear();return ordered.length;};
@@ -4594,6 +4594,12 @@ if(new URLSearchParams(location.search).has('test')){
   auditNetherMobSpawning(){
    const surfaceY=getNetherSurfaceY(0,0);
    return {netherTypes:[...NETHER_MOBS],overworldTypes:[...OVERWORLD_HOSTILE_MOBS],poolsSeparated:NETHER_MOBS.every(type=>!OVERWORLD_HOSTILE_MOBS.includes(type)),netherSurfaceY:surfaceY,spawnSurfaceBelowBedrock:surfaceY!==null&&surfaceY<0,dimensionDetection:mobSpawnDimensionAt(-16)==='nether'&&mobSpawnDimensionAt(1)==='overworld'};
+  },
+  auditGlowstoneGeneration(){
+   const chunk=getChunk(0,0)||generateChunk(0,0),x=chunk.cx*CHUNK_SIZE,z=chunk.cz*CHUNK_SIZE,builder=createStructureBuilder(chunk);
+   const overworldBlocked=builder.put(x,1000,z,'glowstone')===false;builder.commit();
+   let netherCount=0;for(const block of blocks.values())if(block.y<0&&block.type==='glowstone')netherCount++;
+   return {overworldBlocked,netherGlowstoneGenerated:netherCount>0,netherGlowstoneCount:netherCount};
   },
   auditNether(){
    const chunk=getChunk(0,0);
