@@ -1660,6 +1660,52 @@ function openNearbyVillagerTrade(){let target=null,nearest=4.2;for(const mob of 
 function renderVillagerTrade(){const mob=activeTradingVillager;if(!mob||mob.dead){closeVillagerTrade();return;}const role=mob.profession||'farmer',offers=VILLAGER_TRADES[role]||VILLAGER_TRADES.farmer,root=$('villagerTradeOffers');$('villagerTradeRole').textContent=VILLAGER_ROLES[role]||'ALDEÃO';$('villagerTradeName').textContent='Aldeão';$('villagerTradeDescription').textContent='Trocas disponíveis · Ofertas realizadas: '+mob.tradeUses+'/16';root.replaceChildren();for(const offer of offers){const row=document.createElement('div'),info=document.createElement('div'),cost=document.createElement('strong'),reward=document.createElement('div'),stock=document.createElement('div'),button=document.createElement('button');row.className='trade-row';cost.textContent=offer.amount+' × '+(BLOCK_LABELS[offer.cost]||offer.cost);reward.textContent='Recebe '+offer.rewardAmount+' × '+(BLOCK_LABELS[offer.reward]||offer.reward);stock.className='trade-stock';stock.textContent='Disponível: '+(inventory[offer.cost]||0);info.append(cost,reward,stock);button.type='button';button.textContent='TROCAR';button.disabled=(inventory[offer.cost]||0)<offer.amount||mob.tradeUses>=16;button.addEventListener('click',()=>{if(mob.dead||(inventory[offer.cost]||0)<offer.amount||mob.tradeUses>=16)return;consumeInventoryItem(offer.cost,offer.amount);acquireInventoryItem(offer.reward,offer.rewardAmount);mob.tradeUses++;updateInventoryHud();saveWorldNow();renderVillagerTrade();});row.append(info,button);root.append(row);} $('villagerTrade').classList.remove('hidden');}
 function closeVillagerTrade(){tradingOpen=false;activeTradingVillager=null;$('villagerTrade').classList.add('hidden');if(started&&!dead)lock();}
 $('villagerTradeClose').addEventListener('click',closeVillagerTrade);
+function setDoorOpenForMob(block,open){
+ const bottomY=block.type==='door_top'?block.y-1:block.y,id=key(block.x,bottomY,block.z),state=doorStates.get(id)||{facing:0,open:false,hinge:-1};
+ if(state.open===open)return false;
+ state.open=open;doorStates.set(id,state);
+ const chunk=getChunk(chunkCoord(block.x),chunkCoord(block.z));if(chunk)rebuildChunk(chunk);
+ if(started)saveWorldNow();
+ return true;
+}
+function mobDoorAt(x,z,y){
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+  const bx=Math.floor(x)+dx,bz=Math.floor(z)+dz;
+  const block=blocks.get(key(bx,Math.floor(y),bz))||blocks.get(key(bx,Math.floor(y)+1,bz));
+  if(block?.type==='door_top'||block?.type==='door_bottom')return block.type==='door_top'?blocks.get(key(block.x,block.y-1,block.z)):block;
+ }
+ return null;
+}
+function updateVillagerDoorInteraction(mob){
+ if(mob.type!=='villager')return;
+ const p=mob.mesh.position,fx=Math.sin(mob.dir),fz=Math.cos(mob.dir);
+ const candidate=mobDoorAt(p.x+fx*.72,p.z+fz*.72,p.y+.35);
+ if(candidate){
+  const state=doorStates.get(key(candidate.x,candidate.y,candidate.z))||{facing:0,open:false,hinge:-1};
+  const dx=candidate.x+.5-p.x,dz=candidate.z+.5-p.z,distance=Math.hypot(dx,dz),dot=distance>0?(dx*fx+dz*fz)/distance:1;
+  if(!state.open&&distance<1.65&&dot>.25){
+   setDoorOpenForMob(candidate,true);mob.doorPassageId=key(candidate.x,candidate.y,candidate.z);
+  }else if(state.open&&distance<1.5&&!mob.doorPassageId)mob.doorPassageId=key(candidate.x,candidate.y,candidate.z);
+ }
+ if(!mob.doorPassageId)return;
+ const [x,y,z]=mob.doorPassageId.split(',').map(Number),door=blocks.get(mob.doorPassageId);
+ if(!door){mob.doorPassageId=null;return;}
+ const distance=Math.hypot(p.x-(x+.5),p.z-(z+.5));
+ if(distance<1.65)return;
+ const playerNear=Math.hypot(player.x-(x+.5),player.z-(z+.5))<1.55;
+ const anotherMobNear=mobs.some(other=>other!==mob&&!other.dead&&Math.hypot(other.mesh.position.x-(x+.5),other.mesh.position.z-(z+.5))<1.55);
+ if(!playerNear&&!anotherMobNear)setDoorOpenForMob(door,false);
+ mob.doorPassageId=null;
+}
+function mobMovementBlocked(x,y,z){
+ const bx=Math.floor(x),by=Math.floor(y)+1,bz=Math.floor(z),block=blocks.get(key(bx,by,bz));
+ if(!block)return false;
+ if(block.type==='door_bottom'||block.type==='door_top'){
+  const bottom=block.type==='door_top'?blocks.get(key(bx,by-1,bz)):block;
+  return !(bottom&&doorStates.get(key(bx,bottom.y,bz))?.open);
+ }
+ return true;
+}
 function updateMobs(dt){
  ensureFrozenIceBoss();
  if(isHostileNight()){
@@ -1763,8 +1809,9 @@ function updateMobs(dt){
     if(mob.type==='ghast')mob.legs.forEach((tentacle,index)=>{tentacle.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;tentacle.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;});
     if(mob.type==='gloom')mob.legs.forEach((wisp,index)=>{wisp.rotation.x=Math.sin(mob.age*2.8+index)*.24;wisp.rotation.z=Math.cos(mob.age*2.1+index*.7)*.18;});
   }else if(moving){
+   if(mob.type==='villager')updateVillagerDoorInteraction(mob);
    const nx=p.x+Math.sin(mob.dir)*mob.speed*dt,nz=p.z+Math.cos(mob.dir)*mob.speed*dt,ny=surfaceY(nx,nz);
-   if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!blocks.has(key(Math.floor(nx),ny+1,Math.floor(nz)))){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);}
+   if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!mobMovementBlocked(nx,ny,nz)){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);}
    else if(mob.turnCooldown<=0){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}
   }
   mob.mesh.rotation.y=mob.dir+Math.PI;mob.mesh.rotation.z=mob.hitTimer>0?Math.sin(mob.hitTimer*42)*.13:0;const hitScale=1+(mob.hitTimer>0?Math.sin((.22-mob.hitTimer)/.22*Math.PI)*.09:0);mob.mesh.scale.set(hitScale,1-hitScale*.12,hitScale);
@@ -4492,6 +4539,19 @@ if(new URLSearchParams(location.search).has('test')){
     if(profile?.channel)return {x,z,biome:biomeAt(x,z),waterLevel:profile.waterLevel};
    }
    return null;
+  },
+  auditVillagerDoor(x,z){
+   const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);
+   let px=Math.floor(x)+3,pz=Math.floor(z)+3,baseY=0;
+   for(let dz=0;dz<10;dz++)for(let dx=0;dx<10;dx++){const tx=Math.floor(x)+3+dx,tz=Math.floor(z)+3+dz;generateChunk(chunkCoord(tx),chunkCoord(tz));const ty=terrainHeight(tx,tz)+1;if(!blocks.has(key(tx,ty,tz))&&!blocks.has(key(tx,ty+1,tz))&&blocks.has(key(tx,ty-1,tz))){px=tx;pz=tz;baseY=ty;dx=10;dz=10;}}
+   const bottomId=key(px,baseY,pz);doorStates.set(bottomId,{facing:0,open:false,hinge:-1});
+   putBlock(px,baseY,pz,'door_bottom',false);putBlock(px,baseY+1,pz,'door_top',false);
+   const fake={type:'villager',mesh:{position:new THREE.Vector3(px+.5,baseY,pz-.7)},dir:0,doorPassageId:null};
+   updateVillagerDoorInteraction(fake);const opened=doorStates.get(bottomId)?.open===true;
+   fake.mesh.position.z=pz+2.2;updateVillagerDoorInteraction(fake);
+   const closedAfterPassage=doorStates.get(bottomId)?.open===false;
+   removeBlock(px,baseY,pz,false);
+   return {opened,closedAfterPassage,doorPassageCleared:fake.doorPassageId===null,removed:!blocks.has(bottomId)&&!blocks.has(key(px,baseY+1,pz))};
   },
   auditDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);let px=Math.floor(x)+3,pz=Math.floor(z)+3,baseY=0;
