@@ -73,7 +73,7 @@ try {
   if (!audits.some(a => (a.totals.snow || 0) + (a.totals.snow_layer_1 || 0) + (a.totals.snow_layer_2 || 0) + (a.totals.snow_layer_3 || 0) + (a.totals.snow_layer_4 || 0) + (a.totals.snow_layer_5 || 0) > 0)) failures.push('Nenhum bloco de neve foi auditado.');
 
   fs.writeFileSync('test-results/render-audit.json', JSON.stringify({ audits, pageErrors }, null, 2));
-  console.log(JSON.stringify({ audits: audits.map(a => ({ area: a.area, totals: a.totals, issues: a.issues.length, chunks: a.chunkCount, drawCalls: a.drawCalls })), pageErrors }, null, 2));
+  console.log(JSON.stringify({ audits: audits.map(a => ({ area: a.area, totals: a.totals, issues: a.issues.length, chunks: a.chunkCount, drawCalls: a.drawCalls, renderError: a.renderError, renderFailureObject: a.renderFailureObject, invalidTextureStates: a.invalidTextureStates?.slice(0,20) })), pageErrors }, null, 2));
 
   if (pageErrors.length) failures.push('Erros no navegador: ' + pageErrors.join(' | '));
   if (failures.length) throw new Error('Falha na auditoria visual: ' + failures.join('\n'));
