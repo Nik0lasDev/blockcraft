@@ -2079,7 +2079,9 @@ function buildMergedTerrainGeometry(list,originX,originZ){
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
- geometry.setIndex(totalVertices>65535?indices:new Uint16Array(indices));
+ const indexArray=totalVertices>65535?indices:new Uint16Array(indices);
+ // BufferGeometry.setIndex aceita Array ou BufferAttribute; TypedArray puro é tratado incorretamente pelo Three.js.
+ geometry.setIndex(new THREE.BufferAttribute(indexArray,1));
  if(list[0]?.type==='water')for(let blockIndex=0;blockIndex<list.length;blockIndex++)for(const group of cube.groups)geometry.addGroup(blockIndex*indicesPerBlock+group.start,group.count,group.materialIndex);
  geometry.computeBoundingSphere();return geometry;
 }
