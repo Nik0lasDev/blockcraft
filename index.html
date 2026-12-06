@@ -3224,7 +3224,7 @@ function renderCraftingSlots(){
  const hint=$("craftingHint");
  if(hint)hint.textContent=craftingCursor?"Na mão: "+BLOCK_LABELS[craftingCursor.type]+" × "+craftingCursor.count+". Clique esquerdo coloca tudo; direito coloca 1.":activeCraftingRecipe?"Receita encontrada: "+activeCraftingRecipe.label+". Clique no resultado para fabricar.":"Clique esquerdo pega/coloca tudo; clique direito pega/coloca apenas 1 item.";
 }
-const RECIPE_SYMBOLS={A:'ice_crystal',H:'sand',R:'sandstone',U:'gold_ingot',W:"wood",P:"planks",S:"stone",B:"stone_bricks",D:"dirt",T:"stick",Y:"magic_ore",I:"iron_ingot",G:"gold_ingot",M:"diamond",F:"flint",E:"feather",L:"string",C:"cobblestone",H:"wheat",N:"snowball",Q:"quartz",O:"obsidian",R:"rail",V:"minecart",X:"furnace",k:"coal",j:"iron_ingot",z:"gold_ingot",d:"redstone_dust",b:"lapis_lazuli",v:"emerald"};
+const RECIPE_SYMBOLS={A:'ice_crystal',H:'sand',R:'sandstone',U:'gold_ingot',W:"wood",P:"planks",S:"stone",B:"stone_bricks",D:"dirt",T:"stick",Y:"magic_ore",I:"iron_ingot",G:"gold_ingot",M:"diamond",F:"flint",E:"feather",L:"string",C:"cobblestone",H:"wheat",N:"snowball",Q:"quartz",O:"obsidian",R:"rail",V:"minecart",X:"furnace",k:"coal",j:"iron_ingot",z:"gold_ingot",x:"magic_ore",d:"redstone_dust",b:"lapis_lazuli",v:"emerald"};
 let selectedBookRecipe=0;
 function recipeRequirements(recipe){const required=Object.create(null);for(let y=0;y<recipe.size;y++)for(let x=0;x<recipe.size;x++){const type=RECIPE_SYMBOLS[recipe.pattern[y]?.[x]||"."];if(type)required[type]=(required[type]||0)+1;}return required;}
 function canCraftFromInventory(recipe){return gameMode==="creative"||Object.entries(recipeRequirements(recipe)).every(([type,count])=>(inventory[type]||0)>=count);}
@@ -4788,6 +4788,33 @@ if(new URLSearchParams(location.search).has('test')){
     return {category:tab?.textContent||'',categoryVisible:tabVisible,categoryClicked:creativeCategory==='desert',totemVisible:totem.visible,powderVisible:powder.visible,totemIcon:totem.icon,powderIcon:powder.icon};
    }finally{
     gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;
+    setInventoryTab(previous.inventoryTab);if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
+   }
+  },
+  auditOreBows(){
+   const bowTypes=Object.keys(BOW_STATS).filter(type=>type!=='bow');
+   const previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,craftingGridSize,craftingItems:[...craftingItems]};
+   const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
+   const recipeChecks=[];
+   try{
+    craftingGridSize=3;
+    for(const type of bowTypes){
+     const recipe=CRAFTING_RECIPES.find(item=>item.output===type);
+     craftingItems.fill(null);
+     if(recipe)for(let y=0;y<3;y++)for(let x=0;x<3;x++){const symbol=recipe.pattern[y]?.[x]||'.';if(symbol!=='.')craftingItems[y*3+x]=RECIPE_SYMBOLS[symbol]||null;}
+     recipeChecks.push(!!recipe&&findCraftingRecipe()===recipe&&Object.values(recipeRequirements(recipe)).reduce((sum,count)=>sum+count,0)===6);
+    }
+    gameMode='creative';inventoryOpen=true;creativeCategory='combat';screen.classList.remove('hidden');setInventoryTab('inventory');
+    const root=$('creativeCategoryTabs'),tab=[...root.querySelectorAll('.creative-category-tab')].find(button=>button.textContent.startsWith('Combate'));
+    const tabRect=tab?.getBoundingClientRect(),categoryVisible=!!tab&&!root.hidden&&tabRect.width>0&&tabRect.height>0;
+    tab?.click();
+    const slots=[...$('inventoryGrid').querySelectorAll('.inventory-slot')];
+    const visibleTypes=bowTypes.filter(type=>{const slot=slots.find(item=>item.querySelector('.swatch')?.classList.contains(type));return !!slot&&!!slot.querySelector('.swatch')?.style.backgroundImage;});
+    const models=bowTypes.map(type=>{const model=createItemModel(type);let meshes=0;model.traverse(node=>{if(node.isMesh){meshes++;node.geometry?.dispose();}});return meshes>=3;});
+    return {count:bowTypes.length,allRecipesCraftable:recipeChecks.every(Boolean),recipeChecks,categoryVisible,categoryClicked:creativeCategory==='combat',visibleTypes,allCreativeItemsVisible:visibleTypes.length===bowTypes.length,allModelsValid:models.every(Boolean),noIceBow:!bowTypes.some(type=>type.includes('ice'))};
+   }finally{
+    gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;craftingGridSize=previous.craftingGridSize;
+    for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previous.craftingItems[i];
     setInventoryTab(previous.inventoryTab);if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
    }
   },
