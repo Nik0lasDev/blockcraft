@@ -2206,9 +2206,13 @@ function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.
      const map=mat?.map,image=map?.image;
      return {index,exists:!!mat,map:!!map,textureSize:image?((image.width||image.videoWidth||0)+'x'+(image.height||image.videoHeight||0)):'n/a',textureReady:!!image&&((image.width||image.videoWidth||0)>0),transparent:!!mat?.transparent,opacity:mat?.opacity??1,depthWrite:mat?.depthWrite??null,side:mat?.side??null,visible:mat?.visible??true};
     });
-    const geometrySphere=mesh.geometry?.boundingSphere,instanceSphere=mesh.boundingSphere;
-    const samples=list.filter(b=>b?.type===type).slice(0,3).map(b=>({x:b.x,y:b.y,z:b.z}));
-    meshDetails.push({type,count:mesh.count,blockRefs:list.filter(b=>b?.type===type).length,visible:mesh.visible,frustumCulled:mesh.frustumCulled,renderOrder:mesh.renderOrder,layers:mesh.layers?.mask,positionCount:mesh.geometry?.attributes?.position?.count??0,geometryRadius:geometrySphere?.radius??null,boundsRadius:instanceSphere?.radius??null,samples,instanceMatrixVersion:mesh.instanceMatrix?.version??null,materials:materialInfo});
+    const geometrySphere=mesh.geometry?.boundingSphere,instanceSphere=mesh.boundingSphere,matrixProbe=new THREE.Matrix4();
+    const samples=list.map((block,index)=>({block,index})).filter(item=>item.block?.type===type).slice(0,3).map(({block,index})=>{
+     mesh.getMatrixAt(index,matrixProbe);
+     const e=matrixProbe.elements;
+     return {x:block.x,y:block.y,z:block.z,matrixPosition:[+e[12].toFixed(2),+e[13].toFixed(2),+e[14].toFixed(2)],matrixScale:[+Math.hypot(e[0],e[1],e[2]).toFixed(2),+Math.hypot(e[4],e[5],e[6]).toFixed(2),+Math.hypot(e[8],e[9],e[10]).toFixed(2)]};
+    });
+    meshDetails.push({type,count:mesh.count,blockRefs:list.filter(b=>b?.type===type).length,visible:mesh.visible,frustumCulled:mesh.frustumCulled,renderOrder:mesh.renderOrder,layers:mesh.layers?.mask,positionCount:mesh.geometry?.attributes?.position?.count??0,geometryRadius:geometrySphere?.radius??null,boundsRadius:instanceSphere?.radius??null,meshPosition:[mesh.position.x,mesh.position.y,mesh.position.z],meshScale:[mesh.scale.x,mesh.scale.y,mesh.scale.z],samples,instanceMatrixVersion:mesh.instanceMatrix?.version??null,materials:materialInfo});
    }
   }
   const rendered=new Map([...renderedIds].map(([type,ids])=>[type,ids.size]));
@@ -3225,7 +3229,7 @@ function runCommand(raw){
    for(const m of d.meshes.slice(0,2)){
     const maps=m.materials.filter(x=>x.map),ready=maps.filter(x=>x.textureReady);
     addChatLine('  malha '+m.count+' instâncias · visível '+m.visible+' · frustum '+m.frustumCulled+' · geometria '+m.positionCount+' vértices · raio instanciado '+(m.boundsRadius===null?'?':m.boundsRadius.toFixed(1)),'info');
-    addChatLine('  blocos: '+m.samples.map(b=>b.x+','+b.y+','+b.z).join(' | '),'info');
+    addChatLine('  blocos/matrizes: '+m.samples.map(b=>b.x+','+b.y+','+b.z+' → '+b.matrixPosition.join(',')+' escala '+b.matrixScale.join(',')).join(' | '),'info');
     addChatLine('  materiais '+m.materials.length+' · texturas '+maps.length+' ('+ready.length+' carregadas) · opacidade '+m.materials.map(x=>x.opacity).join('/'),'info');
    }
   }
