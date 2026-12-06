@@ -4355,6 +4355,7 @@ try{
 window.addEventListener('blockcraft:skin-changed',event=>applySkinTexture(event.detail?.canvas));
 function animate(now){
  requestAnimationFrame(animate);
+ if(window.__blockcraftTest?.pauseAnimation)return;
  const dt=Math.min((now-last)/1000,.04);last=now;
  updateDayNight(dt);
  fireVisualMaterial.uniforms.uTime.value=now/1000;
@@ -4434,6 +4435,7 @@ camera.position.set(player.x,player.y+eyeHeight,player.z);
 requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
+  pauseAnimation:true,
   findVillages(radius=12){
    const plans=[];
    for(let cx=-radius;cx<=radius;cx++)for(let cz=-radius;cz<=radius;cz++){
