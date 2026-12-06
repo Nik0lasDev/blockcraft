@@ -1,0 +1,40 @@
+name: Browser render regression
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runtime
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start local game server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/blockcraft-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/blockcraft-http.log
+          exit 1
+      - name: Open game and audit village and biome rendering
+        run: node tests/render-regression.mjs
+      - name: Preserve browser screenshots and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blockcraft-render-regression
+          path: test-results/
+          if-no-files-found: warn
