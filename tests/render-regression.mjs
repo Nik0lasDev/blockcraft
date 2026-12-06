@@ -18,7 +18,7 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => !!window.__blockcraftTest, { timeout: 120000 });
+  await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
   const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(24));
   const selectedVillages = [];
@@ -48,12 +48,19 @@ try {
     await page.screenshot({ path: `test-results/${biome}.png` });
   }
 
+  const river = await page.evaluate(() => window.__blockcraftTest.findRiver(1536, 4));
+  if (!river) throw new Error('Não foi possível localizar um trecho de rio para auditoria.');
+  const riverAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 2), river);
+  audits.push({ area: 'river', ...riverAudit });
+  await page.screenshot({ path: 'test-results/river.png' });
+
   for (const audit of audits) {
     if (audit.contextLost) failures.push(audit.area + ': contexto WebGL perdido');
     if (!audit.drawCalls || audit.drawCalls <= 0) failures.push(audit.area + ': nenhum draw call foi enviado');
     if (!audit.chunkCount) failures.push(audit.area + ': nenhum chunk foi carregado');
     if (audit.issues.length) failures.push(audit.area + ': ' + JSON.stringify(audit.issues.slice(0, 20)));
   }
+  if (!audits.some(a => (a.totals.water || 0) > 0)) failures.push('Nenhum bloco de água foi auditado.');
   if (!audits.some(a => (a.totals.gravel || 0) > 0)) failures.push('Nenhum bloco de cascalho foi auditado.');
   if (!audits.some(a => (a.totals.sand || 0) > 0)) failures.push('Nenhum bloco de areia foi auditado.');
   if (!audits.some(a => (a.totals.snow || 0) + (a.totals.snow_layer_1 || 0) + (a.totals.snow_layer_2 || 0) + (a.totals.snow_layer_3 || 0) + (a.totals.snow_layer_4 || 0) + (a.totals.snow_layer_5 || 0) > 0)) failures.push('Nenhum bloco de neve foi auditado.');
