@@ -56,6 +56,10 @@ try {
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
   console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
+  const oreBowAudit = await page.evaluate(() => window.__blockcraftTest.auditOreBows());
+  if (oreBowAudit.count !== 8 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
+  console.log('Ore bows regression:', JSON.stringify(oreBowAudit));
+
   const iceCrystalAudit = await page.evaluate(() => window.__blockcraftTest.auditIceCrystalGroundModel());
   if (iceCrystalAudit.visibleMeshes !== 3 || !iceCrystalAudit.blockRefs || !iceCrystalAudit.facetedGeometry) failures.push('O cristal de gelo no chão não foi renderizado como um conjunto 3D selecionável de três cristais facetados.');
   console.log('Ice crystal ground model regression:', JSON.stringify(iceCrystalAudit));
