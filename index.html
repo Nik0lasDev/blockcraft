@@ -1310,7 +1310,68 @@ const mobMaterials={
 const mobPartsGeometry={body:new THREE.BoxGeometry(.72,.62,1.05),head:new THREE.BoxGeometry(.48,.48,.48),leg:new THREE.BoxGeometry(.19,.48,.2),arm:new THREE.BoxGeometry(.18,.52,.18)};
 function makeMobPart(group,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
 function villagerProfessionAt(x,z){const roles=['farmer','librarian','armorer','butcher','cleric'];return roles[Math.abs(Math.floor(hash2(Math.floor(x)+911,Math.floor(z)-337)*100000))%roles.length];}
-function createMob(type,x,y,z,professionOverride=null){
+function clearBossEntrance(mob){
+ const visual=mob?.bossEntrance?.visual;if(!visual)return;
+ scene.remove(visual);
+ const geometries=new Set(),materials=new Set();
+ visual.traverse(node=>{if(node.geometry)geometries.add(node.geometry);if(node.material)for(const material of Array.isArray(node.material)?node.material:[node.material])if(material)materials.add(material);});
+ for(const geometry of geometries)geometry.dispose();
+ for(const material of materials)material.dispose();
+ mob.bossEntrance.visual=null;mob.bossEntrance=null;
+}
+function startBossEntrance(mob){
+ if(!mob?.boss||mob.dead)return;
+ clearBossEntrance(mob);
+ const ice=mob.type==='ice_titan',duration=ice?3.25:3.05,visual=new THREE.Group(),ringMaterial=new THREE.MeshBasicMaterial({color:ice?0x62e8ff:0xffc05a,transparent:true,opacity:.9,depthWrite:false});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.075,6,36),ringMaterial);ring.rotation.x=-Math.PI/2;ring.position.y=.08;visual.add(ring);
+ const particles=[],particleMaterial=new THREE.MeshBasicMaterial({color:ice?0x9ceeff:0xe4a34c,transparent:true,opacity:.88,depthWrite:false});
+ if(ice){
+  const geometry=new THREE.ConeGeometry(.22,.95,5);
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4,shard=new THREE.Mesh(geometry,particleMaterial);
+   shard.position.set(Math.cos(angle)*1.65,-1.5,Math.sin(angle)*1.65);
+   shard.rotation.set(.12,angle,-.12);shard.scale.set(.8+((i%3)*.15),.8+(i%2)*.3,.8+((i%3)*.15));visual.add(shard);particles.push({mesh:shard,angle,delay:i*.055});
+  }
+ }else{
+  const geometry=new THREE.DodecahedronGeometry(.16,0);
+  for(let i=0;i<16;i++){
+   const angle=i*Math.PI*2/16,particle=new THREE.Mesh(geometry,particleMaterial);
+   particle.position.set(Math.cos(angle)*(.9+(i%3)*.24),-.15+(i%4)*.34,Math.sin(angle)*(.9+(i%3)*.24));
+   particle.rotation.set(angle*.7,angle,angle*.4);visual.add(particle);particles.push({mesh:particle,angle,delay:(i%4)*.045,radius:.9+(i%3)*.24,height:-.15+(i%4)*.34});
+  }
+ }
+ const light=new THREE.PointLight(ice?0x55dfff:0xffa43b,ice?3.2:2.8,ice?10:9);light.position.y=2.1;visual.add(light);
+ visual.position.set(mob.mesh.position.x,mob.mesh.position.y,mob.mesh.position.z);scene.add(visual);
+ const baseY=mob.mesh.position.y;
+ mob.bossEntrance={visual,ring,ringMaterial,particleMaterial,particles,light,elapsed:0,duration,baseY,startY:baseY-(ice?3.1:2.7),ice};
+ mob.mesh.position.y=mob.bossEntrance.startY;mob.mesh.scale.setScalar(.68);
+}
+function updateBossEntrance(mob,dt){
+ const entry=mob?.bossEntrance;if(!entry)return false;
+ entry.elapsed=Math.min(entry.duration,entry.elapsed+dt);
+ const t=entry.elapsed/entry.duration,ease=1-Math.pow(1-t,3),pulse=1+Math.sin(t*Math.PI*5)*.045*(1-t);
+ mob.mesh.position.y=entry.startY+(entry.baseY-entry.startY)*ease;
+ const scale=(.68+.32*ease)*pulse;mob.mesh.scale.set(scale,scale,scale);
+ entry.visual.rotation.y+=dt*(entry.ice?.65:1.15);
+ entry.ring.scale.setScalar(.55+ease*2.1);entry.ringMaterial.opacity=Math.max(0,.9*(1-t));
+ entry.particleMaterial.opacity=Math.max(0,.88*(1-t));
+ entry.light.intensity=(entry.ice?3.2:2.8)*(1-t);
+ for(const particle of entry.particles){
+  const localT=Math.max(0,Math.min(1,(t-particle.delay)/(1-particle.delay)));
+  if(entry.ice){
+   particle.mesh.position.y=-1.5+localT*2.05;
+   particle.mesh.scale.y=(.8+(particle.delay*2))*Math.max(.02,1-localT*.65);
+  }else{
+   const angle=particle.angle+entry.elapsed*(1.5+particle.delay),radius=particle.radius+localT*.85;
+   particle.mesh.position.set(Math.cos(angle)*radius,particle.height+localT*1.65,Math.sin(angle)*radius);
+   particle.mesh.rotation.x+=dt*2;particle.mesh.rotation.y+=dt*2.6;
+   particle.mesh.scale.setScalar(Math.max(.02,1-localT*.8));
+  }
+ }
+ if(entry.elapsed<entry.duration)return true;
+ mob.mesh.position.y=entry.baseY;mob.mesh.scale.set(1,1,1);clearBossEntrance(mob);return false;
+}
+function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
  const group=new THREE.Group(),hostile=['ice_titan','sand_colossus','zombie','skeleton','creeper','spider','cave_spider','enderman','slime','magma_cube','witch','blaze','ghast','phantom','silverfish','gloom'].includes(type),material=mobMaterials[type];
  const legs=[],arms=[],woolParts=[];let woolBody=null;const profession=type==='villager'?(professionOverride||villagerProfessionAt(x,z)):null;
  if(type==='villager'||type==='iron_golem'){
@@ -1483,10 +1544,10 @@ function createMob(type,x,y,z,professionOverride=null){
  const flying=['blaze','ghast','phantom','gloom'].includes(type),groundOffsets={zombie:.08,skeleton:.12,creeper:0,spider:0,cave_spider:0,enderman:.14,slime:0,magma_cube:0,witch:.06,silverfish:0,iron_golem:.12,villager:.04},groundOffset=groundOffsets[type]??0,flightHeight=flying?5+Math.random()*3:0;group.position.set(x,y+groundOffset+flightHeight,z);scene.add(group);
  const stats={ice_titan:[1600,1.35],sand_colossus:[1900,1.45],villager:[20,.48],iron_golem:[100,.9],creeper:[20,1.05],spider:[16,3.1],cave_spider:[12,3.4],enderman:[40,2.8],slime:[12,1.25],magma_cube:[18,1.5],witch:[26,1.0],blaze:[20,1.15],ghast:[10,.8],phantom:[20,2.6],silverfish:[8,2.8],gloom:[32,1.8]};
  const mob={type,dimension:mobSpawnDimensionAt(y),mesh:group,legs,arms,woolParts,woolBody,profession,homeX:x,homeZ:z,workX:x,workZ:z,tradeUses:0,woolSheared:false,woolRegrowTimer:0,groundOffset,flying,flightHeight,health:stats[type]?.[0]||(hostile?20:10),hostile,boss:type==='ice_titan'||type==='sand_colossus',frozen:false,attackAnim:0,abilityCooldown:2,iceStormCooldown:10,sandStormCooldown:9,speed:stats[type]?.[1]||(hostile?1.55:.65),dir:Math.random()*Math.PI*2,wander:1+Math.random()*3,attackCooldown:0,turnCooldown:0,shootCooldown:1+Math.random()*1.5,jumpVelocity:0,jumpCooldown:0,age:0,baby:false,growth:120,loveTimer:0,breedCooldown:0,hitTimer:0,hazardCooldown:0,dead:false};
- mobs.push(mob);return mob;
+ mobs.push(mob);if(mob.boss&&!skipBossEntrance)startBossEntrance(mob);return mob;
 }
-function disposeMobMesh(mesh){const shared=new Set(Object.values(mobMaterials)),geometries=new Set(),materials=new Set();mesh.traverse(node=>{if(node.geometry&&!geometries.has(node.geometry)){geometries.add(node.geometry);node.geometry.dispose();}if(node.material){for(const material of Array.isArray(node.material)?node.material:[node.material])if(material&&!shared.has(material))materials.add(material);}});for(const material of materials)material.dispose();}
-function clearMobs(){for(const mob of mobs){scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}mobs.length=0;}
+function disposeMobMesh(mesh){const mob=mobs.find(candidate=>candidate.mesh===mesh);if(mob)clearBossEntrance(mob);const shared=new Set(Object.values(mobMaterials)),geometries=new Set(),materials=new Set();mesh.traverse(node=>{if(node.geometry&&!geometries.has(node.geometry)){geometries.add(node.geometry);node.geometry.dispose();}if(node.material){for(const material of Array.isArray(node.material)?node.material:[node.material])if(material&&!shared.has(material))materials.add(material);}});for(const material of materials)material.dispose();}
+function clearMobs(){for(const mob of mobs){clearBossEntrance(mob);scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}mobs.length=0;}
 function surfaceY(x,z){
  const maxY=Math.max(...Object.values(WORLD_PRESETS).map(p=>p.max))+24;
  for(let y=maxY;y>=0;y--){const block=blocks.get(key(Math.floor(x),y,Math.floor(z))),height=blockCollisionHeight(block);if(height!==null)return y+height;}
@@ -1606,7 +1667,7 @@ function spawnFrozenIceBossAt(x,z){
   const bx=x+dx,by=floorY+dy,bz=z+dz,id=key(bx,by,bz);
   putBlock(bx,by,bz,'ice');iceBossCage.add(id);
  }
- iceBoss=createMob('ice_titan',x+.5,floorY+1,z+.5);
+ iceBoss=createMob('ice_titan',x+.5,floorY+1,z+.5,null,true);
  iceBoss.frozen=true;iceBossSpawned=true;iceBossPosition={x,z};saveWorldNow();return iceBoss;
 }
 function canSummonDesertBossOn(block){return block?.type==='sand';}
@@ -1663,7 +1724,7 @@ function spawnNetherWave(amount=1){
 function killMob(mob){
  if(!mob||mob.dead)return;mob.dead=true;scene.remove(mob.mesh);
  const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
- const x=mob.mesh.position.x,y=mob.mesh.position.y+.5,z=mob.mesh.position.z;disposeMobMesh(mob.mesh);
+ const x=mob.mesh.position.x,y=mob.mesh.position.y+.5,z=mob.mesh.position.z;clearBossEntrance(mob);disposeMobMesh(mob.mesh);
  const drop=type=>spawnDroppedItem(type,x+(Math.random()-.5)*.3,y,z+(Math.random()-.5)*.3);
  if(mob.type==='chicken'){drop('raw_chicken');drop('feather');}
  else if(mob.type==='sheep'){drop('raw_mutton');if(!mob.woolSheared)drop('wool');}
@@ -1780,6 +1841,7 @@ function updateMobs(dt){
  for(const mob of [...mobs]){
   if(mob.dimension!==dimension)continue;
   mob.age+=dt;
+  if(mob.bossEntrance){updateBossEntrance(mob,dt);continue;}
   if(mob.baby){mob.growth=Math.max(0,mob.growth-dt);const scale=.5+.5*(1-mob.growth/120);mob.mesh.scale.setScalar(scale);if(mob.growth===0){mob.baby=false;mob.speed=Math.max(.65,mob.speed/1.12);}}
   mob.loveTimer=Math.max(0,mob.loveTimer-dt);mob.breedCooldown=Math.max(0,mob.breedCooldown-dt);
   const p=mob.mesh.position;
@@ -3928,7 +3990,7 @@ function breakMagicArea(projectile){
  const p=projectile.mesh.position,range=projectile.radius*1.4,broken=[];
  if(iceBossCage.size&&projectile.power>=20&&[...iceBossCage].some(id=>{const b=blocks.get(id);return b&&Math.abs(b.x+.5-p.x)<=range&&Math.abs(b.y+.5-p.y)<=range&&Math.abs(b.z+.5-p.z)<=range;})){
   for(const id of [...iceBossCage]){const b=blocks.get(id);if(b)removeBlock(b.x,b.y,b.z);}
-  iceBossCage.clear();clearIceBossSealVisual();if(iceBoss){iceBoss.frozen=false;iceBoss.abilityCooldown=2;notify('O gelo ancestral se rompeu! O TITÃ GLACIAL despertou!');}
+  iceBossCage.clear();clearIceBossSealVisual();if(iceBoss){iceBoss.frozen=false;iceBoss.abilityCooldown=2;startBossEntrance(iceBoss);notify('O gelo ancestral se rompeu! O TITÃ GLACIAL despertou!');}
  }
  for(const block of blocks.values()){
   if(block.type==='bedrock'||(iceBossCage.has(key(block.x,block.y,block.z))&&projectile.power<20))continue;
