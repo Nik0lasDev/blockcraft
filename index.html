@@ -2181,7 +2181,7 @@ function rebuildChunk(chunk){
 }
 
 function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.z),radius=1){
- const report=[];
+ const report=[],watched=['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5'];
  for(const chunk of chunks.values()){
   if(Math.abs(chunk.cx-cx)>radius||Math.abs(chunk.cz-cz)>radius)continue;
   const expected=new Map(),rendered=new Map(),invalid=[];
@@ -2190,21 +2190,30 @@ function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.
    if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz){invalid.push(id);continue;}
    expected.set(block.type,(expected.get(block.type)||0)+1);
   }
+  // Modelos compostos possuem várias malhas por bloco. Conta cada coordenada uma única vez.
+  const renderedIds=new Map(),meshStats=new Map();
   for(const mesh of chunk.meshes){
-   const list=mesh.userData?.blockList;
-   if(!Array.isArray(list))continue;
-   const seen=new Set();
+   const list=mesh.userData?.blockList;if(!Array.isArray(list))continue;
+   const meshTypes=new Set();
    for(const block of list){
     if(!block)continue;
     const id=key(block.x,block.y,block.z);
-    if(seen.has(id))continue;
-    seen.add(id);
-    rendered.set(block.type,(rendered.get(block.type)||0)+1);
+    let ids=renderedIds.get(block.type);if(!ids){ids=new Set();renderedIds.set(block.type,ids);}
+    ids.add(id);meshTypes.add(block.type);
+   }
+   for(const type of meshTypes){
+    let stats=meshStats.get(type);if(!stats){stats={parts:0,visibleParts:0};meshStats.set(type,stats);}
+    stats.parts++;if(mesh.visible)stats.visibleParts++;
    }
   }
+  for(const [type,ids] of renderedIds)rendered.set(type,ids.size);
   const types=[...new Set([...expected.keys(),...rendered.keys()])];
   const differences=types.map(type=>({type,blocks:expected.get(type)||0,instances:rendered.get(type)||0,material:!!materials[type]})).filter(row=>row.blocks!==row.instances||!row.material);
-  report.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length,invalidReferences:invalid.length,differences});
+  const details=watched.filter(type=>(expected.get(type)||0)>0||(rendered.get(type)||0)>0).map(type=>{
+   const material=materials[type],map=material?.map,image=map?.image,stats=meshStats.get(type)||{parts:0,visibleParts:0};
+   return {type,blocks:expected.get(type)||0,instances:rendered.get(type)||0,meshParts:stats.parts,visibleParts:stats.visibleParts,material:!!material,map:!!map,textureSize:image?((image.width||image.videoWidth||0)+'x'+(image.height||image.videoHeight||0)):'n/a',transparent:!!material?.transparent,opacity:material?.opacity??1};
+  });
+  report.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length,invalidReferences:invalid.length,differences,details});
  }
  return report;
 }
@@ -3190,7 +3199,7 @@ function runCommand(raw){
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
  if(root==='diagnostics'||root==='diag'){
-  const report=window.blockcraftRenderDiagnostics(),totals=new Map();
+  const report=window.blockcraftRenderDiagnostics(),totals=new Map(),details=new Map();
   let invalid=0;
   for(const row of report){
    invalid+=row.invalidReferences;
@@ -3199,15 +3208,22 @@ function runCommand(raw){
     current.blocks+=diff.blocks;current.instances+=diff.instances;current.material=current.material&&diff.material;
     totals.set(diff.type,current);
    }
+   for(const item of row.details){
+    const current=details.get(item.type)||{blocks:0,instances:0,meshParts:0,visibleParts:0,map:true,textureSize:item.textureSize};
+    current.blocks+=item.blocks;current.instances+=item.instances;current.meshParts+=item.meshParts;current.visibleParts+=item.visibleParts;
+    current.map=current.map&&item.map;if(current.textureSize!==item.textureSize)current.textureSize='varia';
+    details.set(item.type,current);
+   }
   }
-  const entries=[...totals.entries()].sort((a,b)=>Math.abs((b[1].blocks-b[1].instances)) - Math.abs(a[1].blocks-a[1].instances));
-  addChatLine('Diagnóstico: '+report.length+' chunks analisados · '+invalid+' referências inválidas.');
-  if(!entries.length)addChatLine('Registros e instâncias coincidem; o defeito pode estar no desenho/material da GPU.');
-  else{
-   for(const [type,data] of entries.slice(0,4))addChatLine(type+': '+data.blocks+' blocos / '+data.instances+' instâncias · material '+(data.material?'OK':'AUSENTE'),'error');
-   if(entries.length>4)addChatLine('Mais '+(entries.length-4)+' tipos com diferenças.','error');
+  const entries=[...totals.entries()].sort((a,b)=>Math.abs(b[1].blocks-b[1].instances)-Math.abs(a[1].blocks-a[1].instances));
+  addChatLine('Diagnóstico: '+report.length+' chunks · '+invalid+' referências inválidas.');
+  for(const type of ['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']){
+   const d=details.get(type);if(!d)continue;
+   addChatLine(type+': '+d.blocks+'/'+d.instances+' blocos · malhas '+d.visibleParts+'/'+d.meshParts+' visíveis · mapa '+(d.map?d.textureSize:'ausente'));
   }
-  addChatLine('Relatório resumido exibido aqui no chat; não precisa abrir o console.');
+  if(entries.length)for(const [type,data] of entries.slice(0,2))addChatLine('Diferença: '+type+' '+data.blocks+'/'+data.instances+' · material '+(data.material?'OK':'ausente'),'error');
+  else addChatLine('Contagem de blocos e instâncias consistente.');
+  addChatLine('Relatório resumido exibido aqui no chat.');
   return;
  }
  if(root==='clear'){$('chatLog').replaceChildren();return;}
