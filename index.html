@@ -1473,7 +1473,21 @@ function surfaceY(x,z){
  for(let y=maxY;y>=0;y--){const block=blocks.get(key(Math.floor(x),y,Math.floor(z))),height=blockCollisionHeight(block);if(height!==null)return y+height;}
  return null;
 }
-let hostileSpawnClock=0;
+let hostileSpawnClock=0,mobSpawnDimension=null;
+const NETHER_MOBS=['blaze','ghast','magma_cube'];
+const OVERWORLD_HOSTILE_MOBS=['zombie','skeleton','creeper','spider','cave_spider','enderman','slime','witch','phantom','silverfish','gloom'];
+function mobSpawnDimensionAt(y){return y<0?'nether':'overworld';}
+function getNetherSurfaceY(x,z){
+ const chunk=getChunk(chunkCoord(x),chunkCoord(z));
+ if(!chunk)return null;
+ for(let y=-8;y>=-30;y--){
+  if(blocks.get(key(x,y,z))?.type!=='netherrack')continue;
+  let clear=true;
+  for(let headY=y+1;headY<=y+8;headY++)if(blocks.has(key(x,headY,z))){clear=false;break;}
+  if(clear)return y+1;
+ }
+ return null;
+}
 function isHostileNight(){return Math.sin(dayNightTime*Math.PI*2)<=.12;}
 function hasDirectSky(mob){
  const p=mob.mesh.position,x=Math.floor(p.x),z=Math.floor(p.z),start=Math.floor(p.y+1.8),maxY=Math.max(...Object.values(WORLD_PRESETS).map(preset=>preset.max))+24;
@@ -1481,7 +1495,7 @@ function hasDirectSky(mob){
  return true;
 }
 function spawnVillagePopulation(){
- if(!villagePopulationReady)return;
+ if(!villagePopulationReady||player.y<0)return;
  const reach=RENDER_DISTANCE*CHUNK_SIZE-24,cell=128;
  for(let cellX=Math.floor((player.x-reach-58)/cell);cellX<=Math.floor((player.x+reach+58)/cell);cellX++){
   for(let cellZ=Math.floor((player.z-reach-58)/cell);cellZ<=Math.floor((player.z+reach+58)/cell);cellZ++){
@@ -1505,6 +1519,8 @@ function spawnVillagePopulation(){
 }
 function spawnMobs(){
  clearMobs();iceBoss=null;iceBossSpawned=false;iceBossCage.clear();spawnedVillageIds.clear();villagePopulationReady=true;
+ mobSpawnDimension=mobSpawnDimensionAt(player.y);hostileSpawnClock=0;
+ if(mobSpawnDimension==='nether'){spawnNetherWave(10);return;}
  const passive=['sheep','pig','cow','chicken'];
  for(let i=0;i<7;i++){
   const angle=Math.random()*Math.PI*2,distance=9+Math.random()*19,x=player.x+Math.cos(angle)*distance,z=player.z+Math.sin(angle)*distance,y=surfaceY(x,z);
@@ -1575,7 +1591,7 @@ function spawnFrozenIceBossAt(x,z){
  iceBoss.frozen=true;iceBossSpawned=true;iceBossPosition={x,z};saveWorldNow();return iceBoss;
 }
 function ensureFrozenIceBoss(){
- if(iceBossSpawned||iceBossDefeated)return;
+ if(player.y<0||iceBossSpawned||iceBossDefeated)return;
  if(iceBossPosition){
   const cx=chunkCoord(iceBossPosition.x),cz=chunkCoord(iceBossPosition.z);
   if(!getChunk(cx,cz))generateChunk(cx,cz);
@@ -1592,13 +1608,22 @@ function ensureFrozenIceBoss(){
  }
 }
 function spawnHostileWave(amount=1){
- if(!isHostileNight())return 0;
- const hostile=['zombie','skeleton','creeper','spider','cave_spider','enderman','slime','magma_cube','witch','blaze','ghast','phantom','silverfish','gloom'];
+ if(player.y<0||!isHostileNight())return 0;
  const current=mobs.filter(mob=>mob.hostile&&!mob.dead).length,limit=10;let spawned=0;
  for(let i=0;i<Math.min(amount,limit-current);i++){
   const angle=Math.random()*Math.PI*2,distance=18+Math.random()*18,x=player.x+Math.cos(angle)*distance,z=player.z+Math.sin(angle)*distance,y=surfaceY(x,z);
   if(y===null)continue;
-  createMob(hostile[Math.floor(Math.random()*hostile.length)],x,y,z);spawned++;
+  createMob(OVERWORLD_HOSTILE_MOBS[Math.floor(Math.random()*OVERWORLD_HOSTILE_MOBS.length)],x,y,z);spawned++;
+ }
+ return spawned;
+}
+function spawnNetherWave(amount=1){
+ if(player.y>=0)return 0;
+ const current=mobs.filter(mob=>mob.hostile&&!mob.dead).length,limit=10;let spawned=0;
+ for(let attempt=0;attempt<amount*8&&spawned<Math.min(amount,limit-current);attempt++){
+  const angle=Math.random()*Math.PI*2,distance=18+Math.random()*18,x=Math.floor(player.x+Math.cos(angle)*distance),z=Math.floor(player.z+Math.sin(angle)*distance),y=getNetherSurfaceY(x,z);
+  if(y===null)continue;
+  createMob(NETHER_MOBS[Math.floor(Math.random()*NETHER_MOBS.length)],x,y,z);spawned++;
  }
  return spawned;
 }
@@ -1708,11 +1733,16 @@ function mobMovementBlocked(x,y,z){
  return true;
 }
 function updateMobs(dt){
- ensureFrozenIceBoss();
- if(isHostileNight()){
+ const dimension=mobSpawnDimensionAt(player.y);
+ if(mobSpawnDimension!==dimension){spawnMobs();return;}
+ if(dimension==='nether'){
+  hostileSpawnClock-=dt;
+  if(hostileSpawnClock<=0){spawnNetherWave(2);hostileSpawnClock=8;}
+ }else if(isHostileNight()){
   hostileSpawnClock-=dt;
   if(hostileSpawnClock<=0){spawnHostileWave(2);hostileSpawnClock=8;}
  }else hostileSpawnClock=0;
+ ensureFrozenIceBoss();
  for(const mob of [...mobs]){
   mob.age+=dt;
   if(mob.baby){mob.growth=Math.max(0,mob.growth-dt);const scale=.5+.5*(1-mob.growth/120);mob.mesh.scale.setScalar(scale);if(mob.growth===0){mob.baby=false;mob.speed=Math.max(.65,mob.speed/1.12);}}
@@ -4559,6 +4589,10 @@ if(new URLSearchParams(location.search).has('test')){
   findBiome(biome,radius=1024,step=32){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
    return null;
+  },
+  auditNetherMobSpawning(){
+   const surfaceY=getNetherSurfaceY(0,0);
+   return {netherTypes:[...NETHER_MOBS],overworldTypes:[...OVERWORLD_HOSTILE_MOBS],poolsSeparated:NETHER_MOBS.every(type=>!OVERWORLD_HOSTILE_MOBS.includes(type)),netherSurfaceY:surfaceY,spawnSurfaceBelowBedrock:surfaceY!==null&&surfaceY<0,dimensionDetection:mobSpawnDimensionAt(-16)==='nether'&&mobSpawnDimensionAt(1)==='overworld'};
   },
   auditNether(){
    const chunk=getChunk(0,0);
