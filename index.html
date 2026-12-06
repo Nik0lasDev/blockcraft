@@ -4682,9 +4682,15 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditMultipleBossSummoning(){
-   const desertCount=mobs.filter(mob=>mob.type==='sand_colossus'&&!mob.dead).length;
-   const iceCount=mobs.filter(mob=>mob.type==='ice_titan'&&!mob.dead).length;
-   return {desertBosses:desertCount,iceBosses:iceCount,unlimitedByType:true};
+   const created=[];
+   try{
+    for(const type of ['sand_colossus','ice_titan'])for(let i=0;i<2;i++)created.push(createMob(type,player.x+30+i*4,player.y,player.z+30));
+    const desertCount=created.filter(mob=>mob.type==='sand_colossus'&&!mob.dead).length;
+    const iceCount=created.filter(mob=>mob.type==='ice_titan'&&!mob.dead).length;
+    return {desertBosses:desertCount,iceBosses:iceCount,unlimitedByType:desertCount===2&&iceCount===2};
+   }finally{
+    for(const mob of created){mob.dead=true;scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);}
+   }
   },
   auditBossHealthHud(){
    const previous={iceBoss,desertBoss};
