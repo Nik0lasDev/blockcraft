@@ -4461,8 +4461,26 @@ if(new URLSearchParams(location.search).has('test')){
    started=true;magicMenuShowcase.visible=false;document.getElementById('startScreen')?.classList.add('hidden');
    const targetY=terrainHeight(x,z)+2;
    camera.position.set(x+18,targetY+13,z+22);camera.lookAt(x,targetY,z);camera.updateMatrixWorld(true);
-   let renderError=null;
+   let renderError=null,renderFailureObject=null;
+   const originalRenderBufferDirect=renderer.renderBufferDirect;
+   renderer.renderBufferDirect=function(activeCamera,activeScene,geometry,material,object,group){
+    try{return originalRenderBufferDirect.call(this,activeCamera,activeScene,geometry,material,object,group);}
+    catch(error){
+     const map=material?.map;
+     renderFailureObject={objectName:object?.name,objectType:object?.type,objectUuid:object?.uuid,isInstancedMesh:!!object?.isInstancedMesh,geometryType:geometry?.type,geometryAttributes:Object.keys(geometry?.attributes||{}),materialName:material?.name,materialType:material?.type,mapExists:!!map,mapIsTexture:!!map?.isTexture,mapType:map?.constructor?.name,mapChannel:map?.channel,mapMatrixExists:!!map?.matrix,mapMatrixAutoUpdate:map?.matrixAutoUpdate,mapImageSize:map?.image?[(map.image.width||0),(map.image.height||0)]:null,textureUuid:map?.uuid,error:error.message};
+     throw error;
+    }
+   };
    try{renderer.render(scene,camera);}catch(error){renderError={message:error.message,stack:error.stack};}
+   renderer.renderBufferDirect=originalRenderBufferDirect;
+   const invalidTextureStates=[];
+   scene.traverse(object=>{
+    if(!object.isMesh)return;
+    for(const material of Array.isArray(object.material)?object.material:[object.material]){
+     const map=material?.map;
+     if(map&&(!map.isTexture||!map.matrix||!Number.isFinite(map.channel)||!map.image||!(map.image.width||map.image.videoWidth)))invalidTextureStates.push({objectName:object.name,objectType:object.type,materialType:material?.type,mapIsTexture:!!map.isTexture,mapType:map.constructor?.name,channel:map.channel,matrix:!!map.matrix,image:!!map.image,imageWidth:map.image?.width});
+    }
+   });
    const invalidTransforms=[];
    scene.traverse(object=>{if((object.isMesh||object.isLine||object.isPoints||object.isSprite)&&(!object.normalMatrix||!object.modelViewMatrix))invalidTransforms.push({name:object.name,type:object.type,uuid:object.uuid,isInstancedMesh:!!object.isInstancedMesh,normalMatrix:!!object.normalMatrix,modelViewMatrix:!!object.modelViewMatrix});});
    const watched=new Set(['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
@@ -4503,7 +4521,7 @@ if(new URLSearchParams(location.search).has('test')){
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
    }
-   let canvasPng=null,canvasImageError=null;try{canvasPng=renderer.domElement.toDataURL('image/png');}catch(error){canvasImageError=error.message;}return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,invalidTransforms,renderError,canvasPng,canvasImageError,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
+   let canvasPng=null,canvasImageError=null;try{canvasPng=renderer.domElement.toDataURL('image/png');}catch(error){canvasImageError=error.message;}return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,invalidTransforms,invalidTextureStates,renderError,renderFailureObject,canvasPng,canvasImageError,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
   }
  };
 }
