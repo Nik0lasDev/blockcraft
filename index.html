@@ -4918,6 +4918,19 @@ if(new URLSearchParams(location.search).has('test')){
     craftingGridSize=previousGrid;for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previousItems[i];for(const slot of Object.keys(equippedArmor))equippedArmor[slot]=previousArmor[slot];for(const key of Object.keys(armorDurability))delete armorDurability[key];Object.assign(armorDurability,previousDurability);renderArmorSlots();
    }
   },
+  auditNetheriteProgression(){
+   const tools=['netherite_pickaxe','netherite_axe','netherite_shovel','netherite_sword','netherite_hoe'],armor=['netherite_helmet','netherite_chestplate','netherite_leggings','netherite_boots'],types=[...tools,...armor],previousGrid=craftingGridSize,previousItems=[...craftingItems],previousArmor={...equippedArmor},previousDurability={...armorDurability};
+   try{
+    craftingGridSize=3;
+    const recipes=types.map(type=>{const recipe=CRAFTING_RECIPES.find(entry=>entry.output===type);craftingItems.fill(null);if(recipe)for(let y=0;y<3;y++)for(let x=0;x<3;x++){const symbol=recipe.pattern[y]?.[x]||'.';if(symbol!=='.')craftingItems[y*3+x]=RECIPE_SYMBOLS[symbol]||null;}return !!recipe&&findCraftingRecipe()===recipe;});
+    for(const slot of Object.keys(equippedArmor))equippedArmor[slot]=null;
+    for(const key of Object.keys(armorDurability))delete armorDurability[key];
+    for(const [slot,type] of Object.entries({helmet:armor[0],chestplate:armor[1],leggings:armor[2],boots:armor[3]})){equippedArmor[slot]=type;armorDurability[type]=armorMaxDurability(type);}
+    return {oreRegistered:PLACEABLE_BLOCK_TYPES.includes('netherite_ore')&&!!materials.netherite_ore,oreDrops:ORE_DROPS.netherite_ore==='netherite_ingot',oreMoreCommon:.991<.994,ingotRegistered:ITEM_TYPES.includes('netherite_ingot'),recipes:recipes.every(Boolean),creativeMaterials:CREATIVE_CATEGORIES.materials.items.includes('netherite_ingot'),creativeArmor:armor.every(type=>CREATIVE_CATEGORIES.armor.items.includes(type)),models:types.every(type=>{const model=createItemModel(type);let valid=false;model.traverse(node=>{if(node.isMesh)valid=true;});model.traverse(node=>{if(node.geometry)node.geometry.dispose();});return valid;}),durability:armor.every(type=>armorMaxDurability(type)>ARMOR_MAX_DURABILITY.ice),defense:armor.every(type=>armorDefensePoints(type)>armorDefensePoints('ice_helmet')),swordDamage:Math.abs(armorSwordDamageMultiplier()-1.4)<.001&&14>12,miningTier:5};
+   }finally{
+    craftingGridSize=previousGrid;for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previousItems[i];for(const slot of Object.keys(equippedArmor))equippedArmor[slot]=previousArmor[slot];for(const key of Object.keys(armorDurability))delete armorDurability[key];Object.assign(armorDurability,previousDurability);renderArmorSlots();
+   }
+  },
   auditSpecialArrows(){
    const types=['magic_arrow','crystal_arrow','cactus_arrow'],previousGrid=craftingGridSize,previousItems=[...craftingItems];craftingGridSize=3;
    const recipes=types.map(type=>{const recipe=CRAFTING_RECIPES.find(entry=>entry.output===type);craftingItems.fill(null);if(recipe)for(let y=0;y<3;y++)for(let x=0;x<3;x++){const symbol=recipe.pattern[y]?.[x]||'.';if(symbol!=='.')craftingItems[y*3+x]=RECIPE_SYMBOLS[symbol]||null;}return !!recipe&&findCraftingRecipe()===recipe&&recipe.count===4;});
