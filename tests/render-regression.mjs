@@ -4,6 +4,11 @@ import fs from 'node:fs';
 const failures = [];
 const pageErrors = [];
 fs.mkdirSync('test-results', { recursive: true });
+const saveCanvas = (audit, path) => {
+  if (!audit.canvasPng) { failures.push(path + ': captura WebGL indisponível: ' + (audit.canvasImageError || 'sem imagem')); return; }
+  fs.writeFileSync(path, Buffer.from(audit.canvasPng.split(',')[1], 'base64'));
+  delete audit.canvasPng;
+};
 
 const browser = await chromium.launch({
   headless: true,
@@ -36,23 +41,23 @@ try {
   for (let i = 0; i < selectedVillages.length; i++) {
     const village = selectedVillages[i];
     const audit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 2), village);
+    saveCanvas(audit, `test-results/village-${i + 1}.png`);
     audits.push({ area: 'village-' + (i + 1), village: { x: village.x, z: village.z, biome: village.biome }, ...audit });
-    await page.screenshot({ path: `test-results/village-${i + 1}.png` });
   }
 
   for (const [biome, radius] of [['desert', 1], ['snowy', 1]]) {
     const location = await page.evaluate(b => window.__blockcraftTest.findBiome(b, 1024, 32), biome);
     if (!location) throw new Error('Não foi possível localizar uma região do bioma ' + biome + ' para auditoria.');
     const audit = await page.evaluate(({ x, z, radius }) => window.__blockcraftTest.loadAndAudit(x, z, radius), { ...location, radius });
+    saveCanvas(audit, `test-results/${biome}.png`);
     audits.push({ area: biome, ...audit });
-    await page.screenshot({ path: `test-results/${biome}.png` });
   }
 
   const river = await page.evaluate(() => window.__blockcraftTest.findRiver(1024, 8));
   if (!river) throw new Error('Não foi possível localizar um trecho de rio para auditoria.');
   const riverAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 1), river);
+  saveCanvas(riverAudit, 'test-results/river.png');
   audits.push({ area: 'river', ...riverAudit });
-  await page.screenshot({ path: 'test-results/river.png' });
 
   for (const audit of audits) {
     if (audit.contextLost) failures.push(audit.area + ': contexto WebGL perdido');
