@@ -51,6 +51,14 @@ try {
   if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
+  const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
+  if (!desertBossAudit.totemRegistered || !desertBossAudit.powderRegistered) failures.push('Os itens do chefe do deserto não foram registrados.');
+  if (!desertBossAudit.sandOnly) failures.push('O chefe do deserto pode ser invocado em um bloco que não seja areia.');
+  if (!desertBossAudit.recipe) failures.push('A receita do Ídolo das Dunas não foi registrada corretamente.');
+  if (!desertBossAudit.strongerThanIceBoss || !desertBossAudit.bossRegistered) failures.push('O Colosso das Dunas não possui registro de chefe ou não supera a vida do Titã Glacial.');
+  if (desertBossAudit.dropType !== 'hard_sandstone_powder') failures.push('O drop do chefe do deserto está incorreto.');
+  console.log('Desert boss regression:', JSON.stringify(desertBossAudit));
+
   const glowstoneAudit = await page.evaluate(() => window.__blockcraftTest.auditGlowstoneGeneration());
   if (!glowstoneAudit.overworldBlocked) failures.push('A geração de estruturas ainda permite pedra luminosa no mundo normal.');
   if (!glowstoneAudit.netherGlowstoneGenerated) failures.push('O Nether não gerou pedras luminosas.');
