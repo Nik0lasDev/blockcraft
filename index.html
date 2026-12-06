@@ -4779,6 +4779,25 @@ if(new URLSearchParams(location.search).has('test')){
     return {visibleMeshes:meshes.length,blockRefs:meshes.every(mesh=>mesh.userData.blockList.includes(targetBlock)),facetedGeometry:meshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),positions};
    }finally{removeBlock(x,y,z,false);}
   },
+  auditBossEntranceAnimations(){
+   const created=[];
+   try{
+    for(const type of ['ice_titan','sand_colossus']){
+     const mob=createMob(type,player.x+34,player.y,player.z+34);
+     created.push(mob);
+     const entry=mob.bossEntrance,baseY=entry?.baseY,startY=entry?.startY;
+     if(!entry||!(startY<baseY))return {valid:false,type,reason:'entrada não iniciada'};
+     updateBossEntrance(mob,entry.duration*.5);
+     const halfway=mob.mesh.position.y,animated=!!mob.bossEntrance&&halfway>startY&&halfway<baseY;
+     updateBossEntrance(mob,entry.duration);
+     const completed=!mob.bossEntrance&&Math.abs(mob.mesh.position.y-baseY)<.001&&Math.abs(mob.mesh.scale.x-1)<.001;
+     if(!animated||!completed)return {valid:false,type,animated,completed};
+    }
+    return {valid:true,bosses:created.map(mob=>mob.type),distinctEffects:created.every(mob=>!mob.bossEntrance)};
+   }finally{
+    for(const mob of created){mob.dead=true;clearBossEntrance(mob);scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);}
+   }
+  },
   auditMultipleBossSummoning(){
    const created=[];
    try{
@@ -4787,7 +4806,7 @@ if(new URLSearchParams(location.search).has('test')){
     const iceCount=created.filter(mob=>mob.type==='ice_titan'&&!mob.dead).length;
     return {desertBosses:desertCount,iceBosses:iceCount,unlimitedByType:desertCount===2&&iceCount===2};
    }finally{
-    for(const mob of created){mob.dead=true;scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);}
+    for(const mob of created){mob.dead=true;clearBossEntrance(mob);scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);}
    }
   },
   auditBossHealthHud(){
