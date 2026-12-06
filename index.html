@@ -2055,49 +2055,10 @@ function addLoadedBlock(chunk,x,y,z,type){
  return true;
 }
 
-const TERRAIN_FALLBACK_TYPES=new Set(['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
 function terrainBlockHeight(block){
  if(block.type==='water'){const level=fluidLevels.get(key(block.x,block.y,block.z))||0;return Math.max(.28,1-level*.18);}
  if(block.type.startsWith('snow_layer_'))return Number(block.type.slice(-1))/5;
  return 1;
-}
-function buildMergedTerrainGeometry(list,originX,originZ){
- const sourcePosition=cube.attributes.position,sourceNormal=cube.attributes.normal,sourceUv=cube.attributes.uv,sourceIndex=cube.index;
- const verticesPerBlock=sourcePosition.count,indicesPerBlock=sourceIndex.count,totalVertices=verticesPerBlock*list.length,totalIndices=indicesPerBlock*list.length;
- const positions=new Float32Array(totalVertices*3),normals=new Float32Array(totalVertices*3),uvs=new Float32Array(totalVertices*2),indices=new Uint32Array(totalIndices);
- const transform=new THREE.Object3D(),normalMatrix=new THREE.Matrix3(),position=new THREE.Vector3(),normal=new THREE.Vector3();
- for(let blockIndex=0;blockIndex<list.length;blockIndex++){
-  const block=list[blockIndex],height=terrainBlockHeight(block),vertexOffset=blockIndex*verticesPerBlock,indexOffset=blockIndex*indicesPerBlock;
-  transform.position.set(block.x-originX+.5,block.y+height/2,block.z-originZ+.5);
-  transform.scale.set(1,height,1);transform.quaternion.identity();transform.updateMatrix();normalMatrix.getNormalMatrix(transform.matrix);
-  for(let vertex=0;vertex<verticesPerBlock;vertex++){
-   position.fromBufferAttribute(sourcePosition,vertex).applyMatrix4(transform.matrix);
-   normal.fromBufferAttribute(sourceNormal,vertex).applyMatrix3(normalMatrix).normalize();
-   const p=(vertexOffset+vertex)*3,t=(vertexOffset+vertex)*2;
-   positions[p]=position.x;positions[p+1]=position.y;positions[p+2]=position.z;
-   normals[p]=normal.x;normals[p+1]=normal.y;normals[p+2]=normal.z;
-   uvs[t]=sourceUv.getX(vertex);uvs[t+1]=sourceUv.getY(vertex);
-  }
-  for(let index=0;index<indicesPerBlock;index++)indices[indexOffset+index]=sourceIndex.getX(index)+vertexOffset;
- }
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
- const indexArray=totalVertices>65535?indices:new Uint16Array(indices);
- // BufferGeometry.setIndex aceita Array ou BufferAttribute; TypedArray puro é tratado incorretamente pelo Three.js.
- geometry.setIndex(new THREE.BufferAttribute(indexArray,1));
- if(list[0]?.type==='water')for(let blockIndex=0;blockIndex<list.length;blockIndex++)for(const group of cube.groups)geometry.addGroup(blockIndex*indicesPerBlock+group.start,group.count,group.materialIndex);
- geometry.computeBoundingSphere();return geometry;
-}
-function createTerrainFallbackMaterial(type){
- if(type==='water')return [
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({map:waterSurfaceTexture,color:0xcceeff,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide})
- ];
- const source=materials[type];return new THREE.MeshBasicMaterial({map:source?.map||null,color:source?.color?.clone?.()||0xffffff,side:THREE.DoubleSide});
 }
 
 function disposeChunkMesh(node){
@@ -2120,7 +2081,6 @@ function rebuildChunk(chunk){
   if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz)chunk.blockKeys.delete(id);
  }
  const grouped=Object.fromEntries(BLOCK_TYPES.map(type=>[type,[]]));
- const terrainFallbackGroups=new Map();
  const fireBlocks=[],redstoneGroups=new Map(),railBlocks=[];
  for(const id of chunk.blockKeys){
   const block=blocks.get(id);
@@ -2128,9 +2088,6 @@ function rebuildChunk(chunk){
   if(block&&block.type.startsWith('rail_')){railBlocks.push(block);continue;}
   if(block&&REDSTONE_MODEL_TYPES.has(block.type)){
    let list=redstoneGroups.get(block.type);if(!list){list=[];redstoneGroups.set(block.type,list);}list.push(block);continue;
-  }
-  if(block&&TERRAIN_FALLBACK_TYPES.has(block.type)){
-   let list=terrainFallbackGroups.get(block.type);if(!list){list=[];terrainFallbackGroups.set(block.type,list);}list.push(block);continue;
   }
   if(block&&grouped[block.type])grouped[block.type].push(block);
  }
@@ -2188,14 +2145,7 @@ function rebuildChunk(chunk){
   tieMesh.userData.blockList=ties;railMesh.userData.blockList=rails;tieMesh.userData.chunkKey=chunk.key;railMesh.userData.chunkKey=chunk.key;
   addMesh(tieMesh);addMesh(railMesh)
  }
- // Caminho alternativo consolidado para blocos que estavam desaparecendo.
- for(const [type,list] of terrainFallbackGroups){
-  const geometry=buildMergedTerrainGeometry(list,originX,originZ),material=createTerrainFallbackMaterial(type),mesh=new THREE.Mesh(geometry,material);
-  mesh.frustumCulled=false;mesh.visible=true;mesh.castShadow=false;mesh.receiveShadow=false;
-  mesh.userData.chunkKey=chunk.key;mesh.userData.blockList=list;mesh.userData.ownsGeometry=true;mesh.userData.ownsMaterial=true;
-  mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
-  addMesh(mesh);
- }
+ // Todos os blocos de terreno usam o mesmo InstancedMesh e os materiais originais.
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
   const mesh=new THREE.InstancedMesh(cube,materials[type],list.length);mesh.frustumCulled=false;if(type==='water'){mesh.castShadow=false;mesh.receiveShadow=false;}
@@ -4482,6 +4432,69 @@ const magicRune=new THREE.Mesh(new THREE.TorusGeometry(.9,.025,6,32),new THREE.M
 magicMenuShowcase.position.set(5,terrainHeight(5,2)+.2,2);scene.add(magicMenuShowcase);
 camera.position.set(player.x,player.y+eyeHeight,player.z);
 requestAnimationFrame(animate);
+if(new URLSearchParams(location.search).has('test')){
+ window.__blockcraftTest={
+  findVillages(radius=18){
+   const plans=[];
+   for(let cx=-radius;cx<=radius;cx++)for(let cz=-radius;cz<=radius;cz++){
+    const plan=villagePlanForCell(cx,cz);
+    if(plan)plans.push(plan);
+   }
+   return plans.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
+  },
+  findBiome(biome,radius=1024,step=32){
+   for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
+   return null;
+  },
+  loadAndAudit(x,z,chunkRadius=4){
+   const cx=chunkCoord(x),cz=chunkCoord(z);
+   for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++)generateChunk(cx+dx,cz+dz);
+   started=true;magicMenuShowcase.visible=false;
+   const targetY=terrainHeight(x,z)+2;
+   camera.position.set(x+18,targetY+13,z+22);camera.lookAt(x,targetY,z);camera.updateMatrixWorld(true);
+   renderer.render(scene,camera);
+   const watched=new Set(['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
+   const totals={},issues=[],chunkReports=[];
+   for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++){
+    const chunk=chunks.get(chunkKey(cx+dx,cz+dz));if(!chunk)continue;
+    const expected=new Map(),actual=new Map();
+    for(const id of chunk.blockKeys){
+     const block=blocks.get(id);
+     if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz){issues.push({chunk:chunk.key,kind:'invalid-block-reference',id});continue;}
+     if(watched.has(block.type))expected.set(block.type,(expected.get(block.type)||0)+1);
+    }
+    for(const mesh of chunk.meshes){
+     const list=mesh.userData?.blockList;if(!Array.isArray(list))continue;
+     const types=new Set(list.map(block=>block?.type).filter(type=>watched.has(type)));
+     for(const type of types){
+      const refs=list.filter(block=>block?.type===type);
+      actual.set(type,(actual.get(type)||0)+refs.length);
+      if(!mesh.isInstancedMesh||mesh.count!==list.length)issues.push({chunk:chunk.key,type,kind:'wrong-mesh-type-or-count',instanced:!!mesh.isInstancedMesh,count:mesh.count,listLength:list.length});
+      if(!chunk.renderRoot||chunk.renderRoot.parent!==scene||!chunk.renderRoot.visible||!mesh.visible||!mesh.layers.test(camera.layers))issues.push({chunk:chunk.key,type,kind:'not-attached-or-visible'});
+      const materialList=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+      const visibleMaterials=type==='water'?[materialList[2]]:[materialList[0]];
+      for(const material of visibleMaterials)if(!material||material.visible===false||material.colorWrite===false||(material.opacity??1)<=0||(material.map&&!material.map.image?.width))issues.push({chunk:chunk.key,type,kind:'invalid-visible-material'});
+      const matrix=new THREE.Matrix4(),originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
+      for(let index=0;index<list.length;index++){
+       const block=list[index];if(block?.type!==type)continue;
+       mesh.getMatrixAt(index,matrix);const e=matrix.elements,height=terrainBlockHeight(block);
+       const actualPosition=[e[12]+originX,e[13],e[14]+originZ],expectedPosition=[block.x+.5,block.y+height/2,block.z+.5];
+       const actualScale=[Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10])];
+       if(actualPosition.some((v,i)=>Math.abs(v-expectedPosition[i])>.001)||Math.abs(actualScale[0]-1)>.001||Math.abs(actualScale[1]-height)>.001||Math.abs(actualScale[2]-1)>.001)issues.push({chunk:chunk.key,type,kind:'incorrect-instance-transform',block:[block.x,block.y,block.z],actualPosition,expectedPosition,actualScale});
+      }
+      if((mesh.userData.renderCalls||0)===0)issues.push({chunk:chunk.key,type,kind:'mesh-not-submitted-to-renderer'});
+     }
+    }
+    for(const type of watched){
+     const count=expected.get(type)||0;if(count)totals[type]=(totals[type]||0)+count;
+     if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
+    }
+    chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
+   }
+   return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
+  }
+ };
+}
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
