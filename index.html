@@ -2958,8 +2958,8 @@ function updateInventoryHud(){
  if(inventoryOpen)renderInventoryGrid();applyInventoryTextures();
 }
 let inventoryTab="inventory";
-let creativeCategory="blocks";
-const CREATIVE_CATEGORIES={blocks:{label:"Blocos",items:PLACEABLE_BLOCK_TYPES.filter(type=>!type.startsWith("rail_")).concat("rail")},tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod"].includes(type))},combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||["bow","arrow","shield","magic_wand","diamond_magic_wand"].includes(type))},armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type))},materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","lapis_lazuli","diamond","emerald"].includes(type)).concat("magic_ore")},food:{label:"Comida",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},other:{label:"Outros",items:ITEM_TYPES.filter(type=>["string","feather","flint","bucket","water_bucket","lava_bucket","minecart","ice_spellbook","ice_crystal"].includes(type))},desert:{label:"Deserto",items:["desert_totem","hard_sandstone_powder"]},spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))}};
+let creativeCategory="desert";
+const CREATIVE_CATEGORIES={desert:{label:"Deserto",items:["desert_totem","hard_sandstone_powder"]},blocks:{label:"Blocos",items:PLACEABLE_BLOCK_TYPES.filter(type=>!type.startsWith("rail_")).concat("rail")},tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod"].includes(type))},combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||["bow","arrow","shield","magic_wand","diamond_magic_wand"].includes(type))},armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type))},materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","lapis_lazuli","diamond","emerald"].includes(type)).concat("magic_ore")},food:{label:"Comida",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},other:{label:"Outros",items:ITEM_TYPES.filter(type=>["string","feather","flint","bucket","water_bucket","lava_bucket","minecart","ice_spellbook","ice_crystal"].includes(type))},spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))}};
 let craftingGridSize=2;
 const craftingItems=Array(9).fill(null);
 const craftingSlotCounts=Array(9).fill(0);
@@ -4647,13 +4647,21 @@ if(new URLSearchParams(location.search).has('test')){
    return null;
   },
   auditCreativeDesertItems(){
-   const previous={gameMode,inventoryTab,creativeCategory};
+   const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
+   const previous={gameMode,inventoryTab,creativeCategory,inventoryOpen};
    try{
-    gameMode='creative';inventoryTab='inventory';creativeCategory='desert';renderInventoryGrid();
-    const category=$('creativeCategoryTabs').querySelector('.creative-category-tab.active');
-    const rendered=[...$('inventoryGrid').querySelectorAll('.swatch')].map(item=>[...item.classList].find(name=>name!=='swatch'));
-    return {category:category?.textContent||'',totemVisible:rendered.includes('desert_totem'),powderVisible:rendered.includes('hard_sandstone_powder'),rendered};
-   }finally{gameMode=previous.gameMode;inventoryTab=previous.inventoryTab;creativeCategory=previous.creativeCategory;renderInventoryGrid();}
+    gameMode='creative';inventoryOpen=true;creativeCategory='desert';screen.classList.remove('hidden');setInventoryTab('inventory');
+    const root=$('creativeCategoryTabs'),tab=[...root.querySelectorAll('.creative-category-tab')].find(button=>button.textContent.startsWith('Deserto'));
+    const tabRect=tab?.getBoundingClientRect(),tabVisible=!!tab&&!root.hidden&&getComputedStyle(tab).display!=='none'&&tabRect.width>0&&tabRect.height>0;
+    tab?.click();
+    const rendered=[...$('inventoryGrid').querySelectorAll('.inventory-slot')];
+    const findItem=type=>{const slot=rendered.find(item=>item.querySelector('.swatch')?.classList.contains(type));const swatch=slot?.querySelector('.swatch');const rect=slot?.getBoundingClientRect();return {visible:!!slot&&rect.width>0&&rect.height>0,icon:!!swatch?.style.backgroundImage};};
+    const totem=findItem('desert_totem'),powder=findItem('hard_sandstone_powder');
+    return {category:tab?.textContent||'',categoryVisible:tabVisible,categoryClicked:creativeCategory==='desert',totemVisible:totem.visible,powderVisible:powder.visible,totemIcon:totem.icon,powderIcon:powder.icon};
+   }finally{
+    gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;
+    setInventoryTab(previous.inventoryTab);if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
+   }
   },
   auditDesertBossRules(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='desert_totem');
