@@ -650,7 +650,7 @@ function updateFirstPersonArmSkin(event){
 updateFirstPersonArmSkin();
 window.addEventListener('blockcraft:skin-changed',updateFirstPersonArmSkin);
 
-const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
+const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance',preserveDrawingBuffer:new URLSearchParams(location.search).has('test')});
 // Estatísticas do frame principal são capturadas explicitamente para diagnóstico.
 renderer.info.autoReset=false;
 window.__blockcraftLastRenderStats={calls:0,triangles:0,points:0,lines:0,frame:0};
@@ -4501,7 +4501,7 @@ if(new URLSearchParams(location.search).has('test')){
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
    }
-   return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,invalidTransforms,renderError,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
+   let canvasPng=null,canvasImageError=null;try{canvasPng=renderer.domElement.toDataURL('image/png');}catch(error){canvasImageError=error.message;}return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,invalidTransforms,renderError,canvasPng,canvasImageError,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
   }
  };
 }
