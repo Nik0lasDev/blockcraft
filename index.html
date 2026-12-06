@@ -4809,7 +4809,7 @@ if(new URLSearchParams(location.search).has('test')){
     const slots=[...$('inventoryGrid').querySelectorAll('.inventory-slot')];
     const visibleTypes=bowTypes.filter(type=>{const slot=slots.find(item=>item.querySelector('.swatch')?.classList.contains(type));return !!slot&&!!slot.querySelector('.swatch')?.style.backgroundImage;});
     const models=bowTypes.map(type=>{const model=createItemModel(type);let meshes=0;model.traverse(node=>{if(node.isMesh){meshes++;node.geometry?.dispose();}});return meshes>=3;});
-    return {count:bowTypes.length,allRecipesCraftable:recipeChecks.every(Boolean),recipeChecks,categoryVisible,categoryClicked:creativeCategory==='combat',visibleTypes,allCreativeItemsVisible:visibleTypes.length===bowTypes.length,allModelsValid:models.every(Boolean),noIceBow:!bowTypes.some(type=>type.includes('ice'))};
+    return {initialCategoryIsCombat:previous.creativeCategory==='combat',count:bowTypes.length,allRecipesCraftable:recipeChecks.every(Boolean),recipeChecks,categoryVisible,categoryClicked:creativeCategory==='combat',visibleTypes,allCreativeItemsVisible:visibleTypes.length===bowTypes.length,allModelsValid:models.every(Boolean),noIceBow:!bowTypes.some(type=>type.includes('ice'))};
    }finally{
     gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;craftingGridSize=previous.craftingGridSize;
     for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previous.craftingItems[i];
