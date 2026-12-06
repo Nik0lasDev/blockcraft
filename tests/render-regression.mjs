@@ -60,6 +60,10 @@ try {
   if (!oreBowAudit.initialCategoryIsCombat || oreBowAudit.count !== 8 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.strongerThanDiamond || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
   console.log('Ore bows regression:', JSON.stringify(oreBowAudit));
 
+  const specialArrowAudit = await page.evaluate(() => window.__blockcraftTest.auditSpecialArrows());
+  if (!specialArrowAudit.typesRegistered || !specialArrowAudit.recipes || !specialArrowAudit.creativeVisible || !specialArrowAudit.models || !specialArrowAudit.effects) failures.push('As flechas mágicas, de cristal e de cacto não possuem registro, receitas, modelos ou efeitos distintos.');
+  console.log('Special arrows regression:', JSON.stringify(specialArrowAudit));
+
   const iceCrystalAudit = await page.evaluate(() => window.__blockcraftTest.auditIceCrystalGroundModel());
   if (iceCrystalAudit.visibleMeshes !== 3 || !iceCrystalAudit.blockRefs || !iceCrystalAudit.facetedGeometry) failures.push('O cristal de gelo no chão não foi renderizado como um conjunto 3D selecionável de três cristais facetados.');
   console.log('Ice crystal ground model regression:', JSON.stringify(iceCrystalAudit));
