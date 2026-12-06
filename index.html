@@ -2052,11 +2052,55 @@ function addLoadedBlock(chunk,x,y,z,type){
  return true;
 }
 
+const TERRAIN_FALLBACK_TYPES=new Set(['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
+function terrainBlockHeight(block){
+ if(block.type==='water'){const level=fluidLevels.get(key(block.x,block.y,block.z))||0;return Math.max(.28,1-level*.18);}
+ if(block.type.startsWith('snow_layer_'))return Number(block.type.slice(-1))/5;
+ return 1;
+}
+function buildMergedTerrainGeometry(list,originX,originZ){
+ const sourcePosition=cube.attributes.position,sourceNormal=cube.attributes.normal,sourceUv=cube.attributes.uv,sourceIndex=cube.index;
+ const verticesPerBlock=sourcePosition.count,indicesPerBlock=sourceIndex.count,totalVertices=verticesPerBlock*list.length,totalIndices=indicesPerBlock*list.length;
+ const positions=new Float32Array(totalVertices*3),normals=new Float32Array(totalVertices*3),uvs=new Float32Array(totalVertices*2),indices=new Uint32Array(totalIndices);
+ const transform=new THREE.Object3D(),normalMatrix=new THREE.Matrix3(),position=new THREE.Vector3(),normal=new THREE.Vector3();
+ for(let blockIndex=0;blockIndex<list.length;blockIndex++){
+  const block=list[blockIndex],height=terrainBlockHeight(block),vertexOffset=blockIndex*verticesPerBlock,indexOffset=blockIndex*indicesPerBlock;
+  transform.position.set(block.x-originX+.5,block.y+height/2,block.z-originZ+.5);
+  transform.scale.set(1,height,1);transform.quaternion.identity();transform.updateMatrix();normalMatrix.getNormalMatrix(transform.matrix);
+  for(let vertex=0;vertex<verticesPerBlock;vertex++){
+   position.fromBufferAttribute(sourcePosition,vertex).applyMatrix4(transform.matrix);
+   normal.fromBufferAttribute(sourceNormal,vertex).applyMatrix3(normalMatrix).normalize();
+   const p=(vertexOffset+vertex)*3,t=(vertexOffset+vertex)*2;
+   positions[p]=position.x;positions[p+1]=position.y;positions[p+2]=position.z;
+   normals[p]=normal.x;normals[p+1]=normal.y;normals[p+2]=normal.z;
+   uvs[t]=sourceUv.getX(vertex);uvs[t+1]=sourceUv.getY(vertex);
+  }
+  for(let index=0;index<indicesPerBlock;index++)indices[indexOffset+index]=sourceIndex.getX(index)+vertexOffset;
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+ geometry.setIndex(totalVertices>65535?indices:new Uint16Array(indices));
+ if(list[0]?.type==='water')for(let blockIndex=0;blockIndex<list.length;blockIndex++)for(const group of cube.groups)geometry.addGroup(blockIndex*indicesPerBlock+group.start,group.count,group.materialIndex);
+ geometry.computeBoundingSphere();return geometry;
+}
+function createTerrainFallbackMaterial(type){
+ if(type==='water')return [
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
+  new THREE.MeshBasicMaterial({map:waterSurfaceTexture,color:0xcceeff,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide}),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide})
+ ];
+ const source=materials[type];return new THREE.MeshBasicMaterial({map:source?.map||null,color:source?.color?.clone?.()||0xffffff,side:THREE.DoubleSide});
+}
+
 function disposeChunkMesh(node){
  if(!node)return;
- if(node.isGroup){node.traverse(child=>{if(child.userData?.ownsGeometry&&child.geometry)child.geometry.dispose();});return;}
+ if(node.isGroup){node.traverse(child=>{if(child.userData?.ownsGeometry&&child.geometry)child.geometry.dispose();if(child.userData?.ownsMaterial&&child.material)for(const material of Array.isArray(child.material)?child.material:[child.material])material?.dispose();});return;}
  if(typeof node.dispose==='function'){node.dispose();return;}
  if(node.userData?.ownsGeometry&&node.geometry)node.geometry.dispose();
+ if(node.userData?.ownsMaterial&&node.material)for(const material of Array.isArray(node.material)?node.material:[node.material])material?.dispose();
 }
 
 function rebuildChunk(chunk){
@@ -2071,6 +2115,7 @@ function rebuildChunk(chunk){
   if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz)chunk.blockKeys.delete(id);
  }
  const grouped=Object.fromEntries(BLOCK_TYPES.map(type=>[type,[]]));
+ const terrainFallbackGroups=new Map();
  const fireBlocks=[],redstoneGroups=new Map(),railBlocks=[];
  for(const id of chunk.blockKeys){
   const block=blocks.get(id);
@@ -2078,6 +2123,9 @@ function rebuildChunk(chunk){
   if(block&&block.type.startsWith('rail_')){railBlocks.push(block);continue;}
   if(block&&REDSTONE_MODEL_TYPES.has(block.type)){
    let list=redstoneGroups.get(block.type);if(!list){list=[];redstoneGroups.set(block.type,list);}list.push(block);continue;
+  }
+  if(block&&TERRAIN_FALLBACK_TYPES.has(block.type)){
+   let list=terrainFallbackGroups.get(block.type);if(!list){list=[];terrainFallbackGroups.set(block.type,list);}list.push(block);continue;
   }
   if(block&&grouped[block.type])grouped[block.type].push(block);
  }
@@ -2134,6 +2182,14 @@ function rebuildChunk(chunk){
   tieMesh.computeBoundingSphere();railMesh.computeBoundingSphere();
   tieMesh.userData.blockList=ties;railMesh.userData.blockList=rails;tieMesh.userData.chunkKey=chunk.key;railMesh.userData.chunkKey=chunk.key;
   addMesh(tieMesh);addMesh(railMesh)
+ }
+ // Caminho alternativo consolidado para blocos que estavam desaparecendo.
+ for(const [type,list] of terrainFallbackGroups){
+  const geometry=buildMergedTerrainGeometry(list,originX,originZ),material=createTerrainFallbackMaterial(type),mesh=new THREE.Mesh(geometry,material);
+  mesh.frustumCulled=false;mesh.visible=true;mesh.castShadow=false;mesh.receiveShadow=false;
+  mesh.userData.chunkKey=chunk.key;mesh.userData.blockList=list;mesh.userData.ownsGeometry=true;mesh.userData.ownsMaterial=true;
+  mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
+  addMesh(mesh);
  }
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
@@ -2214,11 +2270,10 @@ function getChunkRenderDiagnostics(cx=chunkCoord(player.x),cz=chunkCoord(player.
     const geometrySphere=mesh.geometry?.boundingSphere,instanceSphere=mesh.boundingSphere,matrixProbe=new THREE.Matrix4();
     const lastRenderedAt=mesh.userData.lastRenderedAt??null;
     const samples=list.map((block,index)=>({block,index})).filter(item=>item.block?.type===type).slice(0,3).map(({block,index})=>{
-     mesh.getMatrixAt(index,matrixProbe);
-     const e=matrixProbe.elements;
-     return {x:block.x,y:block.y,z:block.z,matrixPosition:[+(e[12]+(mesh.parent?.position.x||0)).toFixed(2),+e[13].toFixed(2),+(e[14]+(mesh.parent?.position.z||0)).toFixed(2)],matrixScale:[+Math.hypot(e[0],e[1],e[2]).toFixed(2),+Math.hypot(e[4],e[5],e[6]).toFixed(2),+Math.hypot(e[8],e[9],e[10]).toFixed(2)]};
+     if(mesh.isInstancedMesh){mesh.getMatrixAt(index,matrixProbe);const e=matrixProbe.elements;return {x:block.x,y:block.y,z:block.z,matrixPosition:[+(e[12]+(mesh.parent?.position.x||0)).toFixed(2),+e[13].toFixed(2),+(e[14]+(mesh.parent?.position.z||0)).toFixed(2)],matrixScale:[+Math.hypot(e[0],e[1],e[2]).toFixed(2),+Math.hypot(e[4],e[5],e[6]).toFixed(2),+Math.hypot(e[8],e[9],e[10]).toFixed(2)]};}
+     const height=terrainBlockHeight(block);return {x:block.x,y:block.y,z:block.z,matrixPosition:[+(block.x+.5).toFixed(2),+(block.y+height/2).toFixed(2),+(block.z+.5).toFixed(2)],matrixScale:[1,+height.toFixed(2),1]};
     });
-    meshDetails.push({type,count:mesh.count,blockRefs:list.filter(b=>b?.type===type).length,visible:mesh.visible,frustumCulled:mesh.frustumCulled,renderOrder:mesh.renderOrder,layers:mesh.layers?.mask,parentIsChunkRoot:mesh.parent===chunk.renderRoot,rootIsScene:chunk.renderRoot?.parent===scene,rootVisible:chunk.renderRoot?.visible??false,cameraLayerMatch:mesh.layers.test(camera.layers),renderCalls:mesh.userData.renderCalls||0,lastRenderedMs:lastRenderedAt===null?null:Math.max(0,performance.now()-lastRenderedAt),positionCount:mesh.geometry?.attributes?.position?.count??0,geometryRadius:geometrySphere?.radius??null,boundsRadius:instanceSphere?.radius??null,meshPosition:[mesh.position.x,mesh.position.y,mesh.position.z],meshScale:[mesh.scale.x,mesh.scale.y,mesh.scale.z],samples,instanceMatrixVersion:mesh.instanceMatrix?.version??null,materials:materialInfo});
+    meshDetails.push({type,count:mesh.isInstancedMesh?mesh.count:list.length,rendererType:mesh.isInstancedMesh?'InstancedMesh':'MergedMesh',blockRefs:list.filter(b=>b?.type===type).length,visible:mesh.visible,frustumCulled:mesh.frustumCulled,renderOrder:mesh.renderOrder,layers:mesh.layers?.mask,parentIsChunkRoot:mesh.parent===chunk.renderRoot,rootIsScene:chunk.renderRoot?.parent===scene,rootVisible:chunk.renderRoot?.visible??false,cameraLayerMatch:mesh.layers.test(camera.layers),renderCalls:mesh.userData.renderCalls||0,lastRenderedMs:lastRenderedAt===null?null:Math.max(0,performance.now()-lastRenderedAt),positionCount:mesh.geometry?.attributes?.position?.count??0,geometryRadius:geometrySphere?.radius??null,boundsRadius:instanceSphere?.radius??null,meshPosition:[mesh.position.x,mesh.position.y,mesh.position.z],meshScale:[mesh.scale.x,mesh.scale.y,mesh.scale.z],samples,instanceMatrixVersion:mesh.instanceMatrix?.version??null,materials:materialInfo});
    }
   }
   const rendered=new Map([...renderedIds].map(([type,ids])=>[type,ids.size]));
@@ -3569,7 +3624,9 @@ function getTarget(ignoreFluids=false){
  const meshes=[...chunks.values()].flatMap(chunk=>chunk.meshes);
  const hits=raycaster.intersectObjects(meshes,false);
  for(const hit of hits){
-  const list=hit.object.userData.blockList,b=list?.[hit.instanceId];
+  const list=hit.object.userData.blockList;
+  const blockIndex=hit.object.isInstancedMesh?hit.instanceId:Math.floor((hit.faceIndex??0)/12);
+  const b=list?.[blockIndex];
   if(!b)continue;
   // Durante a mineração, água e lava não devem bloquear a seleção
   // dos blocos sólidos que estão submersos atrás delas.
