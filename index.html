@@ -4209,7 +4209,7 @@ function updateMining(dt){
    return;
   }
   const oreDrops={ice_crystal_ore:'ice_crystal',coal_ore:'coal',iron_ore:'raw_iron',magic_ore:'magic_ore',gold_ore:'raw_gold',lapis_ore:'lapis_lazuli',diamond_ore:'diamond',emerald_ore:'emerald'};
-  const dropType=b.type.startsWith('rail_')?'rail':b.type==='door_top'?'door_bottom':b.type==='stone'?'cobblestone':oreDrops[b.type]||b.type;
+  const dropType=b.type==='wheat_crop'?'wheat':b.type.startsWith('rail_')?'rail':b.type==='door_top'?'door_bottom':b.type==='stone'?'cobblestone':oreDrops[b.type]||b.type;
   const direction=new THREE.Vector3(player.x-(b.x+.5),0,player.z-(b.z+.5)).normalize();
   if(b.type.startsWith('snow_layer_')){const count=1+Math.floor(Math.random()*4);for(let i=0;i<count;i++)spawnDroppedItem('snowball',b.x+.5+(Math.random()-.5)*.25,b.y+.2,b.z+.5+(Math.random()-.5)*.25,{vx:(Math.random()-.5)*.8,vy:1.5+Math.random(),vz:(Math.random()-.5)*.8});}
   else if(!['water','lava','fire'].includes(b.type))spawnDroppedItem(dropType,b.x+.5,b.y+.5,b.z+.5,{vx:direction.x*.8,vy:2.1,vz:direction.z*.8});
