@@ -4494,13 +4494,13 @@ if(new URLSearchParams(location.search).has('test')){
    return null;
   },
   auditDoor(x,z){
-   const cx=chunkCoord(x),cz=chunkCoord(z),chunk=generateChunk(cx,cz);let px=Math.floor(x)+3,pz=Math.floor(z)+3,baseY=0;
-   for(let dz=0;dz<10;dz++)for(let dx=0;dx<10;dx++){const tx=Math.floor(x)+3+dx,tz=Math.floor(z)+3+dz,ty=terrainHeight(tx,tz)+1;if(!blocks.has(key(tx,ty,tz))&&!blocks.has(key(tx,ty+1,tz))&&blocks.has(key(tx,ty-1,tz))){px=tx;pz=tz;baseY=ty;dx=10;dz=10;}}
-   const bottomId=key(px,baseY,pz),topId=key(px,baseY+1,pz);
+   const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);let px=Math.floor(x)+3,pz=Math.floor(z)+3,baseY=0;
+   for(let dz=0;dz<10;dz++)for(let dx=0;dx<10;dx++){const tx=Math.floor(x)+3+dx,tz=Math.floor(z)+3+dz;generateChunk(chunkCoord(tx),chunkCoord(tz));const ty=terrainHeight(tx,tz)+1;if(!blocks.has(key(tx,ty,tz))&&!blocks.has(key(tx,ty+1,tz))&&blocks.has(key(tx,ty-1,tz))){px=tx;pz=tz;baseY=ty;dx=10;dz=10;}}
+   const doorChunk=getChunk(chunkCoord(px),chunkCoord(pz)),bottomId=key(px,baseY,pz),topId=key(px,baseY+1,pz);
    doorStates.set(bottomId,{facing:0,open:false,hinge:-1});putBlock(px,baseY,pz,'door_bottom',false);putBlock(px,baseY+1,pz,'door_top',false);
    const closedCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.43);
    toggleDoor(blocks.get(bottomId));const opened=doorStates.get(bottomId).open,openCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.43);
-   const meshes=[...chunk.meshes].filter(mesh=>mesh.userData.blockList?.some(block=>block.type==='door_bottom'||block.type==='door_top'));
+   const meshes=[...(doorChunk?.meshes||[])].filter(mesh=>mesh.userData.blockList?.some(block=>block.type==='door_bottom'||block.type==='door_top'));
    const validMeshes=meshes.length>0&&meshes.every(mesh=>mesh.isInstancedMesh&&mesh.count===mesh.userData.blockList.length);
    removeBlock(px,baseY,pz,false);return {opened,closedCollision,openCollision,validMeshes,removed:!blocks.has(bottomId)&&!blocks.has(topId)};
   },
