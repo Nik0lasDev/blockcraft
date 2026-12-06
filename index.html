@@ -3975,7 +3975,7 @@ function interact(e){
   if(blocks.has(bottomId)||blocks.has(topId)||!blocks.has(key(x,y-1,z))){notify('A porta precisa de dois espaços livres e um bloco de apoio.');return;}
   if(Math.abs(x+.5-player.x)<.8&&Math.abs(z+.5-player.z)<.8&&y<player.y+1.8&&y+2>player.y){notify('Não é possível colocar a porta dentro do jogador.');return;}
   const facing=Math.round(player.yaw/(Math.PI/2))*(Math.PI/2);doorStates.set(bottomId,{facing,open:false,hinge:-1});
-  putBlock(x,y,z,'door_bottom');putBlock(x,y+1,z,'door_top');triggerFirstPersonAction('place',.26);saveWorldNow();notify('Porta colocada. Clique com o botão direito para abrir ou fechar.');return;
+  putBlock(x,y,z,'door_bottom');putBlock(x,y+1,z,'door_top');if(gameMode==='survival'){consumeInventoryItem(selected,1);updateInventoryHud();}triggerFirstPersonAction('place',.26);saveWorldNow();notify('Porta colocada. Clique com o botão direito para abrir ou fechar.');return;
  }
  if(selected==='minecart'){
   if(!b.type.startsWith('rail_')){notify('Coloque o carrinho sobre um trilho.');return;}
