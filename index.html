@@ -4769,15 +4769,18 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditIceCrystalGroundModel(){
-   const x=Math.floor(player.x)+40,z=Math.floor(player.z)+40,y=terrainHeight(x,z)+1;
-   putBlock(x,y,z,'ice_crystal',false);
+   const x=Math.floor(player.x)+40,z=Math.floor(player.z)+40;
+   let y=terrainHeight(x,z)+1;
+   while(blocks.has(key(x,y,z))&&y<512)y++;
+   const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z));
+   const added=addLoadedBlock(chunk,x,y,z,'ice_crystal');
+   if(added)rebuildChunk(chunk);
    try{
-    const chunk=getChunk(chunkCoord(x),chunkCoord(z));
     const targetBlock=blocks.get(key(x,y,z));
-    const meshes=chunk?.meshes.filter(mesh=>mesh.userData.blockList?.includes(targetBlock))||[];
+    const meshes=chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(targetBlock));
     const positions=meshes.map(mesh=>{const matrix=new THREE.Matrix4(),index=mesh.userData.blockList.indexOf(targetBlock);mesh.getMatrixAt(index,matrix);const e=matrix.elements;return [+(e[12]+chunk.cx*CHUNK_SIZE).toFixed(2),+e[13].toFixed(2),+(e[14]+chunk.cz*CHUNK_SIZE).toFixed(2)];});
-    return {visibleMeshes:meshes.length,blockRefs:meshes.every(mesh=>mesh.userData.blockList.includes(targetBlock)),facetedGeometry:meshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),positions};
-   }finally{removeBlock(x,y,z,false);}
+    return {visibleMeshes:meshes.length,blockRefs:added&&meshes.every(mesh=>mesh.userData.blockList.includes(targetBlock)),facetedGeometry:meshes.length===3&&meshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),positions};
+   }finally{if(added)removeBlock(x,y,z,false);}
   },
   auditBossEntranceAnimations(){
    const created=[];
@@ -4810,16 +4813,20 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditBossHealthHud(){
-   const previous={iceBoss,desertBoss};
-   const makeBoss=(x,health)=>({dead:false,health,dimension:mobSpawnDimensionAt(player.y),mesh:{position:{x,y:player.y,z:player.z}}});
+   const created=[];
+   const makeBoss=(type,x,health)=>({type,dead:false,health,dimension:mobSpawnDimensionAt(player.y),mesh:{position:{x,y:player.y,z:player.z}}});
    try{
-    iceBoss=makeBoss(player.x+4,800);desertBoss=makeBoss(player.x+6,950);
+    created.push(makeBoss('ice_titan',player.x+4,800),makeBoss('sand_colossus',player.x+6,950));
+    mobs.push(...created);
     updateBossHealthHud();
     const iceVisible=!$('iceBossHealthPanel').classList.contains('hidden'),desertVisible=!$('desertBossHealthPanel').classList.contains('hidden');
     const iceWidth=$('iceBossHealthFill').style.width,desertWidth=$('desertBossHealthFill').style.width;
     const iceValue=$('iceBossHealthValue').textContent,desertValue=$('desertBossHealthValue').textContent;
     return {iceVisible,desertVisible,iceWidth,desertWidth,iceValue,desertValue,bothVisible:iceVisible&&desertVisible,correctRatios:iceWidth==='50%'&&desertWidth==='50%'};
-   }finally{iceBoss=previous.iceBoss;desertBoss=previous.desertBoss;updateBossHealthHud();}
+   }finally{
+    for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);}
+    updateBossHealthHud();
+   }
   },
   auditDesertBossRules(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='desert_totem');
