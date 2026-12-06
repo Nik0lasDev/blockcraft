@@ -2060,9 +2060,11 @@ function disposeChunkMesh(node){
 }
 
 function rebuildChunk(chunk){
- chunk.needsRebuild=false;
- for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
- chunk.meshes=[];
+ if(!chunk||chunks.get(chunk.key)!==chunk)return false;
+ const sourceRevision=chunk.revision||0,originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
+ const root=new THREE.Group();root.name='chunk:'+chunk.key;root.position.set(originX,0,originZ);root.userData={chunkKey:chunk.key,revision:sourceRevision};
+ const nextMeshes=[];
+ const addMesh=mesh=>{mesh.frustumCulled=false;mesh.visible=true;mesh.userData.chunkKey=chunk.key;root.add(mesh);nextMeshes.push(mesh);};
  // Descarta somente referências ausentes ou pertencentes a outro chunk.
  for(const id of [...chunk.blockKeys]){
   const block=blocks.get(id);
