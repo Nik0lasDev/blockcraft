@@ -4459,7 +4459,10 @@ if(new URLSearchParams(location.search).has('test')){
    started=true;magicMenuShowcase.visible=false;document.getElementById('startScreen')?.classList.add('hidden');
    const targetY=terrainHeight(x,z)+2;
    camera.position.set(x+18,targetY+13,z+22);camera.lookAt(x,targetY,z);camera.updateMatrixWorld(true);
-   renderer.render(scene,camera);
+   let renderError=null;
+   try{renderer.render(scene,camera);}catch(error){renderError={message:error.message,stack:error.stack};}
+   const invalidTransforms=[];
+   scene.traverse(object=>{if((object.isMesh||object.isLine||object.isPoints||object.isSprite)&&(!object.normalMatrix||!object.modelViewMatrix))invalidTransforms.push({name:object.name,type:object.type,uuid:object.uuid,isInstancedMesh:!!object.isInstancedMesh,normalMatrix:!!object.normalMatrix,modelViewMatrix:!!object.modelViewMatrix});});
    const watched=new Set(['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
    const totals={},issues=[],chunkReports=[];
    for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++){
@@ -4498,7 +4501,7 @@ if(new URLSearchParams(location.search).has('test')){
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
    }
-   return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
+   return {center:{x,z,chunkX:cx,chunkZ:cz},totals,issues,invalidTransforms,renderError,chunkCount:chunkReports.length,chunkReports,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,contextLost:renderer.getContext().isContextLost()};
   }
  };
 }
