@@ -52,9 +52,9 @@ try {
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
   const creativeDesertAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeDesertItems());
-  if (!creativeDesertAudit.category.startsWith('Deserto')) failures.push('A categoria Deserto não aparece selecionada no inventário criativo.');
-  if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible) failures.push('Os itens do chefe do deserto não aparecem na grade do inventário criativo.');
-  console.log('Creative desert items regression:', JSON.stringify(creativeDesertAudit));
+  if (!creativeDesertAudit.category.startsWith('Deserto') || !creativeDesertAudit.categoryVisible || !creativeDesertAudit.categoryClicked) failures.push('A categoria Deserto não está acessível por clique no inventário criativo.');
+  if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
+  console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
   const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
   if (!desertBossAudit.totemRegistered || !desertBossAudit.powderRegistered) failures.push('Os itens do chefe do deserto não foram registrados.');
