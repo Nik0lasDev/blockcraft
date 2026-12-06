@@ -4879,7 +4879,7 @@ if(new URLSearchParams(location.search).has('test')){
     for(const slot of Object.keys(equippedArmor))equippedArmor[slot]=null;
     renderArmorSlots();
     const cells=[...root.querySelectorAll('.armor-equipment-cell')],expected=['helmet','chestplate','leggings','boots'];
-    const emptySlots=cells.map((cell,index)=>{const button=cell.querySelector('button');return button?.dataset.armorSlot===expected[index]&&button.classList.contains('empty')&&!!button.querySelector('.armor-placeholder')&&cell.querySelector('span')?.textContent===({helmet:'CAPACETE',chestplate:'PEITORAL',leggings:'CALÇAS',boots:'BOTAS'}[expected[index]]);});
+    const emptySlots=cells.map((cell,index)=>{const button=cell.querySelector('button');return button?.dataset.armorSlot===expected[index]&&button.classList.contains('empty')&&!!button.querySelector('.armor-placeholder')&&cell.lastElementChild?.textContent===({helmet:'CAPACETE',chestplate:'PEITORAL',leggings:'CALÇAS',boots:'BOTAS'}[expected[index]]);});
     const dragTargets=cells.every(cell=>{const button=cell.querySelector('button');return !!button&&button.dataset.armorSlot&&button.dataset.dropTarget==='true';});
     equippedArmor.helmet='iron_helmet';armorDurability.iron_helmet=armorMaxDurability('iron_helmet');renderArmorSlots();
     const equipped=root.querySelector('[data-armor-slot="helmet"]'),equippedVisible=!!equipped&&!equipped.classList.contains('empty')&&!!equipped.querySelector('.swatch.iron_helmet')&&!!equipped.querySelector('.durability-bar');
