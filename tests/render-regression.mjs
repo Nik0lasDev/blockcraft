@@ -64,6 +64,10 @@ try {
   if (!armorSlotsAudit.fourSlots || !armorSlotsAudit.correctOrder || !armorSlotsAudit.dragDropTargets || !armorSlotsAudit.equippedArmorVisible || !armorSlotsAudit.accessibleNames) failures.push('Os espaços de armadura não estão completos, ordenados, acessíveis ou equipáveis por arraste.');
   console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
 
+  const netheriteAudit = await page.evaluate(() => window.__blockcraftTest.auditNetheriteProgression());
+  if (!netheriteAudit.oreRegistered || !netheriteAudit.oreDrops || !netheriteAudit.oreMoreCommon || !netheriteAudit.ingotRegistered || !netheriteAudit.recipes || !netheriteAudit.creativeMaterials || !netheriteAudit.creativeArmor || !netheriteAudit.models || !netheriteAudit.durability || !netheriteAudit.defense || !netheriteAudit.swordDamage || netheriteAudit.miningTier !== 5) failures.push('A progressão de netherita não possui minério, receitas, modelos, defesa ou bônus de espada corretos.');
+  console.log('Netherite progression regression:', JSON.stringify(netheriteAudit));
+
   const specialArrowAudit = await page.evaluate(() => window.__blockcraftTest.auditSpecialArrows());
   if (!specialArrowAudit.typesRegistered || !specialArrowAudit.recipes || !specialArrowAudit.creativeVisible || !specialArrowAudit.models || !specialArrowAudit.effects) failures.push('As flechas mágicas, de cristal e de cacto não possuem registro, receitas, modelos ou efeitos distintos.');
   console.log('Special arrows regression:', JSON.stringify(specialArrowAudit));
