@@ -65,7 +65,7 @@ try {
   console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
 
   const witchAudit = await page.evaluate(() => window.__blockcraftTest.auditWitchArmorAndGlowstone());
-  if (!witchAudit.glowstoneFuel || !witchAudit.betterThanCoal || !witchAudit.magicOreSmelts || !witchAudit.glowstoneRequired || !witchAudit.otherOresStillSmelt || !witchAudit.ingotRegistered || !witchAudit.recipes || !witchAudit.creativeArmor || !witchAudit.models || !witchAudit.durability || !witchAudit.defense) failures.push('A pedra luminosa não é o melhor combustível ou a armadura de bruxo não possui receitas, modelos e atributos corretos.');
+  if (!witchAudit.glowstoneFuel || !witchAudit.betterThanCoal || !witchAudit.magicOreSmelts || !witchAudit.glowstoneRequired || !witchAudit.otherOresStillSmelt || !witchAudit.ingotRegistered || !witchAudit.recipes || !witchAudit.creativeArmor || !witchAudit.models || !witchAudit.durability || !witchAudit.defense || !witchAudit.magicDamageBonus) failures.push('A pedra luminosa não é o melhor combustível ou a armadura de bruxo não possui receitas, modelos, defesa e bônus de dano mágico corretos.');
   console.log('Witch armor and glowstone fuel regression:', JSON.stringify(witchAudit));
 
   const netheriteAudit = await page.evaluate(() => window.__blockcraftTest.auditNetheriteProgression());
