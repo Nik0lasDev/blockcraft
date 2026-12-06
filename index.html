@@ -4711,9 +4711,10 @@ if(new URLSearchParams(location.search).has('test')){
    putBlock(x,y,z,'ice_crystal',false);
    try{
     const chunk=getChunk(chunkCoord(x),chunkCoord(z));
-    const meshes=chunk?.meshes.filter(mesh=>mesh.userData.blockList?.some(block=>block.x===x&&block.y===y&&block.z===z&&block.type==='ice_crystal'))||[];
-    const positions=meshes.map(mesh=>{const matrix=new THREE.Matrix4();mesh.getMatrixAt(0,matrix);const e=matrix.elements;return [+(e[12]+chunk.cx*CHUNK_SIZE).toFixed(2),+e[13].toFixed(2),+(e[14]+chunk.cz*CHUNK_SIZE).toFixed(2)];});
-    return {visibleMeshes:meshes.length,blockRefs:meshes.every(mesh=>mesh.userData.blockList.length===1),facetedGeometry:meshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),positions};
+    const targetBlock=blocks.get(key(x,y,z));
+    const meshes=chunk?.meshes.filter(mesh=>mesh.userData.blockList?.includes(targetBlock))||[];
+    const positions=meshes.map(mesh=>{const matrix=new THREE.Matrix4(),index=mesh.userData.blockList.indexOf(targetBlock);mesh.getMatrixAt(index,matrix);const e=matrix.elements;return [+(e[12]+chunk.cx*CHUNK_SIZE).toFixed(2),+e[13].toFixed(2),+(e[14]+chunk.cz*CHUNK_SIZE).toFixed(2)];});
+    return {visibleMeshes:meshes.length,blockRefs:meshes.every(mesh=>mesh.userData.blockList.includes(targetBlock)),facetedGeometry:meshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),positions};
    }finally{removeBlock(x,y,z,false);}
   },
   auditMultipleBossSummoning(){
