@@ -3189,7 +3189,27 @@ function runCommand(raw){
  const number=value=>value!==undefined&&value.trim()!==''&&Number.isFinite(Number(value))?Number(value):null;
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
- if(root==='diagnostics'||root==='diag'){window.blockcraftRenderDiagnostics();addChatLine('Diagnóstico de renderização enviado ao console do navegador. Abra o console com Ctrl+Shift+J.');return;}
+ if(root==='diagnostics'||root==='diag'){
+  const report=window.blockcraftRenderDiagnostics(),totals=new Map();
+  let invalid=0;
+  for(const row of report){
+   invalid+=row.invalidReferences;
+   for(const diff of row.differences){
+    const current=totals.get(diff.type)||{blocks:0,instances:0,material:diff.material};
+    current.blocks+=diff.blocks;current.instances+=diff.instances;current.material=current.material&&diff.material;
+    totals.set(diff.type,current);
+   }
+  }
+  const entries=[...totals.entries()].sort((a,b)=>Math.abs((b[1].blocks-b[1].instances)) - Math.abs(a[1].blocks-a[1].instances));
+  addChatLine('Diagnóstico: '+report.length+' chunks analisados · '+invalid+' referências inválidas.');
+  if(!entries.length)addChatLine('Registros e instâncias coincidem; o defeito pode estar no desenho/material da GPU.');
+  else{
+   for(const [type,data] of entries.slice(0,4))addChatLine(type+': '+data.blocks+' blocos / '+data.instances+' instâncias · material '+(data.material?'OK':'AUSENTE'),'error');
+   if(entries.length>4)addChatLine('Mais '+(entries.length-4)+' tipos com diferenças.','error');
+  }
+  addChatLine('Relatório resumido exibido aqui no chat; não precisa abrir o console.');
+  return;
+ }
  if(root==='clear'){$('chatLog').replaceChildren();return;}
  if(root==='seed'){addChatLine('Seed atual: '+worldSeed);return;}
  if(root==='gamemode'||root==='mode'){const mode=(args[0]||'').toLowerCase();if(!['survival','creative','sobrevivencia','criativo'].includes(mode)){addChatLine('Uso: /gamemode survival | creative','error');return;}setGameMode(['survival','sobrevivencia'].includes(mode)?'survival':'creative');saveWorldNow();addChatLine('Modo alterado para '+(gameMode==='survival'?'Sobrevivência':'Criativo')+'.');return;}
