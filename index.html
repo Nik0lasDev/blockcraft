@@ -997,7 +997,8 @@ function createRailItemModel(){
 function createItemModel(type){
  const group=new THREE.Group();
  if(type==='ice_spellbook'){const cover=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.09),new THREE.MeshStandardMaterial({color:0x294e78,roughness:.65}));group.add(cover);const pages=new THREE.Mesh(new THREE.BoxGeometry(.42,.56,.055),new THREE.MeshLambertMaterial({color:0xe6f7ff}));pages.position.z=.055;group.add(pages);const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.12),new THREE.MeshStandardMaterial({color:0x8deaff,emissive:0x269dca,emissiveIntensity:1.3}));rune.position.set(0,.03,.1);group.add(rune);return group;}
- if(type==='magic_ingot'){const ingot=new THREE.Mesh(new THREE.BoxGeometry(.58,.2,.4),new THREE.MeshStandardMaterial({color:0x57336f,metalness:.55,roughness:.3,emissive:0x32104b,emissiveIntensity:.3}));group.add(ingot);const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshStandardMaterial({color:0xc77aff,emissive:0x8b32ce,emissiveIntensity:1.2}));rune.position.y=.15;group.add(rune);return group;}\n if(type==='magic_ingot'){const ingot=new THREE.Mesh(new THREE.BoxGeometry(.58,.2,.4),new THREE.MeshStandardMaterial({color:0x57336f,metalness:.55,roughness:.3,emissive:0x32104b,emissiveIntensity:.3}));group.add(ingot);const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshStandardMaterial({color:0xc77aff,emissive:0x8b32ce,emissiveIntensity:1.2}));rune.position.y=.15;group.add(rune);return group;}
+ if(type==='magic_ingot'){const ingot=new THREE.Mesh(new THREE.BoxGeometry(.58,.2,.4),new THREE.MeshStandardMaterial({color:0x57336f,metalness:.55,roughness:.3,emissive:0x32104b,emissiveIntensity:.3}));group.add(ingot);const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshStandardMaterial({color:0xc77aff,emissive:0x8b32ce,emissiveIntensity:1.2}));rune.position.y=.15;group.add(rune);return group;}
+ if(type==='netherite_ingot'){const ingot=new THREE.Mesh(new THREE.BoxGeometry(.58,.2,.4),new THREE.MeshStandardMaterial({color:0x57336f,metalness:.55,roughness:.3,emissive:0x32104b,emissiveIntensity:.3}));group.add(ingot);const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshStandardMaterial({color:0xc77aff,emissive:0x8b32ce,emissiveIntensity:1.2}));rune.position.y=.15;group.add(rune);return group;}
  if(type==='netherite_ingot'){const ingot=new THREE.Mesh(new THREE.BoxGeometry(.62,.22,.42),new THREE.MeshStandardMaterial({color:0x9a705c,metalness:.82,roughness:.3}));group.add(ingot);const ridge=new THREE.Mesh(new THREE.BoxGeometry(.48,.055,.3),new THREE.MeshStandardMaterial({color:0xd2a080,metalness:.72,roughness:.26}));ridge.position.y=.12;group.add(ridge);return group;}
  if(type==='ice_crystal'){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.34,0),new THREE.MeshStandardMaterial({color:0x8deaff,emissive:0x268fbe,emissiveIntensity:1.1,roughness:.2,metalness:.15}));shard.scale.set(.72,1.45,.72);group.add(shard);return group;}
  
@@ -1024,7 +1025,7 @@ function createItemModel(type){
   if(type==='cactus'){itemBox(group,.12,.86,.12,itemIconMaterials.woodLight,0,0,0);}
   return group;
  }
- const tier=type.startsWith('wooden_')?'wood':type.startsWith('witch_')?'witch':type.startsWith('netherite_')?'netherite':type.startsWith('witch_')?'witch':type.startsWith('gold_')?'gold':type.startsWith('diamond_')?'diamond':type.startsWith('ice_')?'ice':'iron';
+ const tier=type.startsWith('wooden_')?'wood':type.startsWith('witch_')?'witch':type.startsWith('netherite_')?'netherite':type.startsWith('gold_')?'gold':type.startsWith('diamond_')?'diamond':type.startsWith('ice_')?'ice':'iron';
  const metal=itemIconMaterials[tier]||itemIconMaterials.iron;
  const wood=itemIconMaterials.wood,woodLight=itemIconMaterials.woodLight;
  if(/_(pickaxe|axe|shovel|hoe|sword)$/.test(type)){
@@ -1169,7 +1170,8 @@ function createItemTexture(type){
   if(type==='ice_spellbook'){ctx.fillStyle='#294e78';ctx.fillRect(2,2,12,12);ctx.fillStyle='#a7eaff';ctx.fillRect(4,3,8,10);ctx.fillStyle='#e9fbff';ctx.fillRect(6,5,4,2);ctx.fillStyle='#438db9';ctx.fillRect(3,2,2,12);return;}
   if(type==='desert_totem'){ctx.fillStyle='#80502d';ctx.fillRect(5,4,6,9);ctx.fillStyle='#d7a44e';ctx.fillRect(3,2,10,5);ctx.fillRect(6,0,4,3);ctx.fillStyle='#fff0b0';ctx.fillRect(7,3,2,3);return;}
   if(type==='hard_sandstone_powder'){ctx.fillStyle='#d7b36d';ctx.fillRect(2,3,4,3);ctx.fillRect(8,2,5,4);ctx.fillRect(5,9,6,4);ctx.fillRect(1,12,3,2);ctx.fillStyle='#f4d89b';ctx.fillRect(8,9,3,2);return;}
-  if(type==='magic_ingot'){ctx.fillStyle='#321d48';ctx.fillRect(2,5,12,7);ctx.fillStyle='#8e54b5';ctx.fillRect(3,4,10,2);ctx.fillRect(4,7,8,3);ctx.fillStyle='#e0a4ff';ctx.fillRect(7,5,2,5);return;}\n  if(type==='magic_ingot'){ctx.fillStyle='#321d48';ctx.fillRect(2,5,12,7);ctx.fillStyle='#8e54b5';ctx.fillRect(3,4,10,2);ctx.fillRect(4,7,8,3);ctx.fillStyle='#e0a4ff';ctx.fillRect(7,5,2,5);return;}
+  if(type==='magic_ingot'){ctx.fillStyle='#321d48';ctx.fillRect(2,5,12,7);ctx.fillStyle='#8e54b5';ctx.fillRect(3,4,10,2);ctx.fillRect(4,7,8,3);ctx.fillStyle='#e0a4ff';ctx.fillRect(7,5,2,5);return;}
+  if(type==='netherite_ingot'){ctx.fillStyle='#321d48';ctx.fillRect(2,5,12,7);ctx.fillStyle='#8e54b5';ctx.fillRect(3,4,10,2);ctx.fillRect(4,7,8,3);ctx.fillStyle='#e0a4ff';ctx.fillRect(7,5,2,5);return;}
   if(type==='netherite_ingot'){ctx.fillStyle='#493b39';ctx.fillRect(2,5,12,7);ctx.fillStyle='#a87962';ctx.fillRect(3,4,10,2);ctx.fillRect(4,7,8,3);ctx.fillStyle='#d4a080';ctx.fillRect(5,6,3,1);return;}
   if(type==='ice_crystal'){ctx.fillStyle='#8deaff';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(14,6);ctx.lineTo(11,15);ctx.lineTo(5,15);ctx.lineTo(2,6);ctx.closePath();ctx.fill();ctx.fillStyle='#efffff';ctx.fillRect(7,3,2,8);return;}
   if(type==='diamond_magic_wand'){ctx.strokeStyle='#80502d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(12,14);ctx.lineTo(5,3);ctx.stroke();ctx.fillStyle='#38c9e8';ctx.fillRect(1,1,7,7);ctx.fillStyle='#d9ffff';ctx.fillRect(3,2,3,3);ctx.fillStyle='#b46cff';ctx.fillRect(7,8,3,3);ctx.fillStyle='#e1b84a';ctx.fillRect(9,10,2,2);return;}
@@ -3197,7 +3199,8 @@ const CRAFTING_RECIPES=[
  {size:3,pattern:["JJJ","J.J","..."],output:"witch_helmet",count:1,label:"1 capuz de bruxo"},
  {size:3,pattern:["J.J","JJJ","JJJ"],output:"witch_chestplate",count:1,label:"1 túnica de bruxo"},
  {size:3,pattern:["JJJ","J.J","J.J"],output:"witch_leggings",count:1,label:"1 calças de bruxo"},
- {size:3,pattern:["...","J.J","J.J"],output:"witch_boots",count:1,label:"1 botas de bruxo"},\n {size:3,pattern:["JJJ","J.J","..."],output:"witch_helmet",count:1,label:"1 capuz de bruxo"},\n {size:3,pattern:["J.J","JJJ","JJJ"],output:"witch_chestplate",count:1,label:"1 túnica de bruxo"},\n {size:3,pattern:["JJJ","J.J","J.J"],output:"witch_leggings",count:1,label:"1 calças de bruxo"},\n {size:3,pattern:["...","J.J","J.J"],output:"witch_boots",count:1,label:"1 botas de bruxo"},
+ {size:3,pattern:["...","J.J","J.J"],output:"witch_boots",count:1,label:"1 botas de bruxo"},
+ {size:3,pattern:["JJJ","J.J","..."],output:"witch_helmet",count:1,label:"1 capuz de bruxo"},\n {size:3,pattern:["J.J","JJJ","JJJ"],output:"witch_chestplate",count:1,label:"1 túnica de bruxo"},\n {size:3,pattern:["JJJ","J.J","J.J"],output:"witch_leggings",count:1,label:"1 calças de bruxo"},\n {size:3,pattern:["...","J.J","J.J"],output:"witch_boots",count:1,label:"1 botas de bruxo"},
  {size:3,pattern:["HHH","...","..."],output:"bread",count:1,label:"1 pão"},
  {size:3,pattern:[".TL","T.L",".TL"],output:"bow",count:1,label:"1 arco"},
  {size:3,pattern:[".kL","k.L",".kL"],output:"coal_bow",count:1,label:"1 arco de carvão"},
