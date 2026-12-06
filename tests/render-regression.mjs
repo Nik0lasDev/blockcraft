@@ -44,6 +44,13 @@ try {
   if (!villagerDoorAudit.removed) failures.push('A porta do teste de aldeão não foi removida corretamente.');
   console.log('Villager door regression:', JSON.stringify(villagerDoorAudit));
 
+  const creativeTradeAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeVillagerTrade());
+  if (!creativeTradeAudit.offerEnabled) failures.push('As ofertas de aldeão ficaram desabilitadas no criativo sem exigir pagamento.');
+  if (!creativeTradeAudit.tradeCompleted) failures.push('A troca de aldeão não foi concluída no criativo.');
+  if (!creativeTradeAudit.rewardGranted) failures.push('A recompensa da troca não foi concedida no criativo.');
+  if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
+  console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
+
   const doorAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditDoor(x, z), selectedVillages[0]);
   if (!doorAudit.opened) failures.push('A porta não mudou para o estado aberto.');
   if (!doorAudit.closedCollision) failures.push('A porta fechada não bloqueou a passagem.');
