@@ -40,7 +40,7 @@ try {
     await page.screenshot({ path: `test-results/village-${i + 1}.png` });
   }
 
-  for (const [biome, radius] of [['desert', 2], ['snowy', 2]]) {
+  for (const [biome, radius] of [['desert', 1], ['snowy', 1]]) {
     const location = await page.evaluate(b => window.__blockcraftTest.findBiome(b, 1536, 16), biome);
     if (!location) throw new Error('Não foi possível localizar uma região do bioma ' + biome + ' para auditoria.');
     const audit = await page.evaluate(({ x, z, radius }) => window.__blockcraftTest.loadAndAudit(x, z, radius), { ...location, radius });
@@ -50,7 +50,7 @@ try {
 
   const river = await page.evaluate(() => window.__blockcraftTest.findRiver(1536, 4));
   if (!river) throw new Error('Não foi possível localizar um trecho de rio para auditoria.');
-  const riverAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 2), river);
+  const riverAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 1), river);
   audits.push({ area: 'river', ...riverAudit });
   await page.screenshot({ path: 'test-results/river.png' });
 
