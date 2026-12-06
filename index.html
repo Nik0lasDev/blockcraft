@@ -2959,7 +2959,7 @@ function updateInventoryHud(){
 }
 let inventoryTab="inventory";
 let creativeCategory="blocks";
-const CREATIVE_CATEGORIES={blocks:{label:"Blocos",items:PLACEABLE_BLOCK_TYPES.filter(type=>!type.startsWith("rail_")).concat("rail")},tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod"].includes(type))},combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||["bow","arrow","shield","magic_wand","diamond_magic_wand"].includes(type))},armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type))},materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","lapis_lazuli","diamond","emerald"].includes(type)).concat("magic_ore")},food:{label:"Comida",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},other:{label:"Outros",items:ITEM_TYPES.filter(type=>["string","feather","flint","bucket","water_bucket","lava_bucket","minecart","ice_spellbook","ice_crystal","desert_totem","hard_sandstone_powder"].includes(type))},spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))}};
+const CREATIVE_CATEGORIES={blocks:{label:"Blocos",items:PLACEABLE_BLOCK_TYPES.filter(type=>!type.startsWith("rail_")).concat("rail")},tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod"].includes(type))},combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||["bow","arrow","shield","magic_wand","diamond_magic_wand"].includes(type))},armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type))},materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","lapis_lazuli","diamond","emerald"].includes(type)).concat("magic_ore")},food:{label:"Comida",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},other:{label:"Outros",items:ITEM_TYPES.filter(type=>["string","feather","flint","bucket","water_bucket","lava_bucket","minecart","ice_spellbook","ice_crystal"].includes(type))},desert:{label:"Deserto",items:["desert_totem","hard_sandstone_powder"]},spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))}};
 let craftingGridSize=2;
 const craftingItems=Array(9).fill(null);
 const craftingSlotCounts=Array(9).fill(0);
@@ -4645,6 +4645,15 @@ if(new URLSearchParams(location.search).has('test')){
   findBiome(biome,radius=1024,step=32){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
    return null;
+  },
+  auditCreativeDesertItems(){
+   const previous={gameMode,inventoryTab,creativeCategory};
+   try{
+    gameMode='creative';inventoryTab='inventory';creativeCategory='desert';renderInventoryGrid();
+    const category=$('creativeCategoryTabs').querySelector('.creative-category-tab.active');
+    const rendered=[...$('inventoryGrid').querySelectorAll('.swatch')].map(item=>[...item.classList].find(name=>name!=='swatch'));
+    return {category:category?.textContent||'',totemVisible:rendered.includes('desert_totem'),powderVisible:rendered.includes('hard_sandstone_powder'),rendered};
+   }finally{gameMode=previous.gameMode;inventoryTab=previous.inventoryTab;creativeCategory=previous.creativeCategory;renderInventoryGrid();}
   },
   auditDesertBossRules(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='desert_totem');
