@@ -2484,7 +2484,7 @@ function generateNetherTerrain(chunk){
  for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
   // O Nether fica em uma grande caverna sob a bedrock, com ilhas elevadas
   // e um mar de lava separado do terreno por um vão de ar.
-  const surfaceY=-22+Math.round(noise2(x+4831,z-2719,38)*4);
+  const surfaceY=-16+Math.round(noise2(x+4831,z-2719,38)*2);
   for(let y=surfaceY-3;y<=surfaceY;y++)addLoadedBlock(chunk,x,y,z,'netherrack');
   if(hash2(x+1901,z-733)>.94)addLoadedBlock(chunk,x,surfaceY-4,z,'glowstone');
   addLoadedBlock(chunk,x,-30,z,'lava');
