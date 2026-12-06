@@ -3136,7 +3136,7 @@ const CRAFTING_RECIPES=[
  {size:3,pattern:[".zL","z.L",".zL"],output:"gold_bow",count:1,label:"1 arco de ouro"},
  {size:3,pattern:[".dL","d.L",".dL"],output:"redstone_bow",count:1,label:"1 arco de redstone"},
  {size:3,pattern:[".bL","b.L",".bL"],output:"lapis_bow",count:1,label:"1 arco de lápis-lazúli"},
- {size:3,pattern:[".cL","c.L",".cL"],output:"diamond_bow",count:1,label:"1 arco de diamante"},
+ {size:3,pattern:[".mL","m.L",".mL"],output:"diamond_bow",count:1,label:"1 arco de diamante"},
  {size:3,pattern:[".vL","v.L",".vL"],output:"emerald_bow",count:1,label:"1 arco de esmeralda"},
  {size:3,pattern:["F..","T..","E.."],output:"arrow",count:4,label:"4 flechas"},
  {size:3,pattern:["I.I","ISI","I.I"],output:"rail",count:16,label:"16 trilhos"},
@@ -3222,7 +3222,7 @@ function renderCraftingSlots(){
  const hint=$("craftingHint");
  if(hint)hint.textContent=craftingCursor?"Na mão: "+BLOCK_LABELS[craftingCursor.type]+" × "+craftingCursor.count+". Clique esquerdo coloca tudo; direito coloca 1.":activeCraftingRecipe?"Receita encontrada: "+activeCraftingRecipe.label+". Clique no resultado para fabricar.":"Clique esquerdo pega/coloca tudo; clique direito pega/coloca apenas 1 item.";
 }
-const RECIPE_SYMBOLS={A:'ice_crystal',H:'sand',R:'sandstone',U:'gold_ingot',W:"wood",P:"planks",S:"stone",B:"stone_bricks",D:"dirt",T:"stick",Y:"magic_ore",I:"iron_ingot",G:"gold_ingot",M:"diamond",F:"flint",E:"feather",L:"string",C:"cobblestone",H:"wheat",N:"snowball",Q:"quartz",O:"obsidian",R:"rail",V:"minecart",X:"furnace",k:"coal",j:"iron_ingot",z:"gold_ingot",x:"magic_ore",d:"redstone_dust",b:"lapis_lazuli",v:"emerald"};
+const RECIPE_SYMBOLS={A:'ice_crystal',H:'sand',R:'sandstone',U:'gold_ingot',W:"wood",P:"planks",S:"stone",B:"stone_bricks",D:"dirt",T:"stick",Y:"magic_ore",I:"iron_ingot",G:"gold_ingot",M:"diamond",F:"flint",E:"feather",L:"string",C:"cobblestone",H:"wheat",N:"snowball",Q:"quartz",O:"obsidian",R:"rail",V:"minecart",X:"furnace",k:"coal",j:"iron_ingot",z:"gold_ingot",x:"magic_ore",d:"redstone_dust",b:"lapis_lazuli",v:"emerald",m:"diamond"};
 let selectedBookRecipe=0;
 function recipeRequirements(recipe){const required=Object.create(null);for(let y=0;y<recipe.size;y++)for(let x=0;x<recipe.size;x++){const type=RECIPE_SYMBOLS[recipe.pattern[y]?.[x]||"."];if(type)required[type]=(required[type]||0)+1;}return required;}
 function canCraftFromInventory(recipe){return gameMode==="creative"||Object.entries(recipeRequirements(recipe)).every(([type,count])=>(inventory[type]||0)>=count);}
