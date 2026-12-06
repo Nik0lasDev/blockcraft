@@ -64,6 +64,10 @@ try {
   if (!armorSlotsAudit.fourSlots || !armorSlotsAudit.correctOrder || !armorSlotsAudit.dragDropTargets || !armorSlotsAudit.equippedArmorVisible || !armorSlotsAudit.accessibleNames) failures.push('Os espaços de armadura não estão completos, ordenados, acessíveis ou equipáveis por arraste.');
   console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
 
+  const witchAudit = await page.evaluate(() => window.__blockcraftTest.auditWitchArmorAndGlowstone());
+  if (!witchAudit.glowstoneFuel || !witchAudit.betterThanCoal || !witchAudit.magicOreSmelts || !witchAudit.glowstoneRequired || !witchAudit.otherOresStillSmelt || !witchAudit.ingotRegistered || !witchAudit.recipes || !witchAudit.creativeArmor || !witchAudit.models || !witchAudit.durability || !witchAudit.defense) failures.push('A pedra luminosa não é o melhor combustível ou a armadura de bruxo não possui receitas, modelos e atributos corretos.');
+  console.log('Witch armor and glowstone fuel regression:', JSON.stringify(witchAudit));
+
   const netheriteAudit = await page.evaluate(() => window.__blockcraftTest.auditNetheriteProgression());
   if (!netheriteAudit.oreRegistered || !netheriteAudit.oreDrops || !netheriteAudit.oreMoreCommon || !netheriteAudit.ingotRegistered || !netheriteAudit.recipes || !netheriteAudit.creativeMaterials || !netheriteAudit.creativeArmor || !netheriteAudit.models || !netheriteAudit.durability || !netheriteAudit.defense || !netheriteAudit.swordDamage || netheriteAudit.miningTier !== 5) failures.push('A progressão de netherita não possui minério, receitas, modelos, defesa ou bônus de espada corretos.');
   console.log('Netherite progression regression:', JSON.stringify(netheriteAudit));
