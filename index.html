@@ -4157,7 +4157,7 @@ function updateMining(dt){
    return;
   }
   const oreDrops={ice_crystal_ore:'ice_crystal',coal_ore:'coal',iron_ore:'raw_iron',magic_ore:'magic_ore',gold_ore:'raw_gold',lapis_ore:'lapis_lazuli',diamond_ore:'diamond',emerald_ore:'emerald'};
-  const dropType=b.type.startsWith('rail_')?'rail':b.type==='stone'?'cobblestone':oreDrops[b.type]||b.type;
+  const dropType=b.type.startsWith('rail_')?'rail':b.type==='door_top'?'door_bottom':b.type==='stone'?'cobblestone':oreDrops[b.type]||b.type;
   const direction=new THREE.Vector3(player.x-(b.x+.5),0,player.z-(b.z+.5)).normalize();
   if(b.type.startsWith('snow_layer_')){const count=1+Math.floor(Math.random()*4);for(let i=0;i<count;i++)spawnDroppedItem('snowball',b.x+.5+(Math.random()-.5)*.25,b.y+.2,b.z+.5+(Math.random()-.5)*.25,{vx:(Math.random()-.5)*.8,vy:1.5+Math.random(),vz:(Math.random()-.5)*.8});}
   else if(!['water','lava','fire'].includes(b.type))spawnDroppedItem(dropType,b.x+.5,b.y+.5,b.z+.5,{vx:direction.x*.8,vy:2.1,vz:direction.z*.8});
@@ -4494,8 +4494,10 @@ if(new URLSearchParams(location.search).has('test')){
    return null;
   },
   auditDoor(x,z){
-   const cx=chunkCoord(x),cz=chunkCoord(z),chunk=generateChunk(cx,cz),px=Math.floor(x)+2,pz=Math.floor(z)+2,baseY=Math.max(2,terrainHeight(x,z)),bottomId=key(px,baseY,pz),topId=key(px,baseY+1,pz);
-   doorStates.set(bottomId,{facing:0,open:false,hinge:-1});putBlock(px,baseY,pz,'door_bottom');putBlock(px,baseY+1,pz,'door_top');
+   const cx=chunkCoord(x),cz=chunkCoord(z),chunk=generateChunk(cx,cz);let px=Math.floor(x)+3,pz=Math.floor(z)+3,baseY=0;
+   for(let dz=0;dz<10;dz++)for(let dx=0;dx<10;dx++){const tx=Math.floor(x)+3+dx,tz=Math.floor(z)+3+dz,ty=terrainHeight(tx,tz)+1;if(!blocks.has(key(tx,ty,tz))&&!blocks.has(key(tx,ty+1,tz))&&blocks.has(key(tx,ty-1,tz))){px=tx;pz=tz;baseY=ty;dx=10;dz=10;}}
+   const bottomId=key(px,baseY,pz),topId=key(px,baseY+1,pz);
+   doorStates.set(bottomId,{facing:0,open:false,hinge:-1});putBlock(px,baseY,pz,'door_bottom',false);putBlock(px,baseY+1,pz,'door_top',false);
    const closedCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.43);
    toggleDoor(blocks.get(bottomId));const opened=doorStates.get(bottomId).open,openCollision=doorCollidesAt(blocks.get(bottomId),px+.5,baseY,pz+.43);
    const meshes=[...chunk.meshes].filter(mesh=>mesh.userData.blockList?.some(block=>block.type==='door_bottom'||block.type==='door_top'));
