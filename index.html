@@ -2857,7 +2857,7 @@ async function generateWorldForCreation(seed,preset,onProgress=()=>{}){
  for(const chunk of [...chunks.values()])unloadChunk(chunk);
  blocks.clear();chunks.clear();clearMinecarts();blockOverrides.clear();fluidLevels.clear();fireTimers.clear();offhandItem=null;offhandBlocking=false;clearDroppedItems();clearMobs();
  worldSeed=String(seed||'BLOCKCRAFT').trim().slice(0,32)||'BLOCKCRAFT';
- iceBoss=null;iceBossSpawned=false;iceBossDefeated=false;iceBossPosition=null;iceBossCage.clear();
+ iceBoss=null;iceBossSpawned=false;iceBossDefeated=false;iceBossPosition=null;iceBossCage.clear();desertBoss=null;desertBossDefeated=false;desertBossPosition=null;
  worldSeedHash=seedToNumber(worldSeed);
  worldPreset=WORLD_PRESETS[preset]?preset:'classic';
  villagePlanCache.clear();spawnedVillageIds.clear();villagePopulationReady=false;
