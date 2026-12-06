@@ -56,6 +56,8 @@ try {
 
   for (const audit of audits) {
     if (audit.contextLost) failures.push(audit.area + ': contexto WebGL perdido');
+    if (audit.renderError) failures.push(audit.area + ': erro de renderização ' + JSON.stringify(audit.renderError));
+    if (audit.invalidTransforms?.length) failures.push(audit.area + ': objetos sem matrizes ' + JSON.stringify(audit.invalidTransforms.slice(0, 10)));
     if (!audit.drawCalls || audit.drawCalls <= 0) failures.push(audit.area + ': nenhum draw call foi enviado');
     if (!audit.chunkCount) failures.push(audit.area + ': nenhum chunk foi carregado');
     if (audit.issues.length) failures.push(audit.area + ': ' + JSON.stringify(audit.issues.slice(0, 20)));
