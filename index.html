@@ -3189,6 +3189,7 @@ function runCommand(raw){
  const number=value=>value!==undefined&&value.trim()!==''&&Number.isFinite(Number(value))?Number(value):null;
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
+ if(root==='diagnostics'||root==='diag'){window.blockcraftRenderDiagnostics();addChatLine('Diagnóstico de renderização enviado ao console do navegador. Abra o console com Ctrl+Shift+J.');return;}
  if(root==='clear'){$('chatLog').replaceChildren();return;}
  if(root==='seed'){addChatLine('Seed atual: '+worldSeed);return;}
  if(root==='gamemode'||root==='mode'){const mode=(args[0]||'').toLowerCase();if(!['survival','creative','sobrevivencia','criativo'].includes(mode)){addChatLine('Uso: /gamemode survival | creative','error');return;}setGameMode(['survival','sobrevivencia'].includes(mode)?'survival':'creative');saveWorldNow();addChatLine('Modo alterado para '+(gameMode==='survival'?'Sobrevivência':'Criativo')+'.');return;}
