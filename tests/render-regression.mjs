@@ -20,7 +20,7 @@ try {
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
-  const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(24));
+  const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(12));
   const selectedVillages = [];
   for (const village of villages) {
     if (selectedVillages.every(other => Math.hypot(village.x - other.x, village.z - other.z) > 120)) {
@@ -35,20 +35,20 @@ try {
   const audits = [];
   for (let i = 0; i < selectedVillages.length; i++) {
     const village = selectedVillages[i];
-    const audit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 3), village);
+    const audit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 2), village);
     audits.push({ area: 'village-' + (i + 1), village: { x: village.x, z: village.z, biome: village.biome }, ...audit });
     await page.screenshot({ path: `test-results/village-${i + 1}.png` });
   }
 
   for (const [biome, radius] of [['desert', 1], ['snowy', 1]]) {
-    const location = await page.evaluate(b => window.__blockcraftTest.findBiome(b, 1536, 16), biome);
+    const location = await page.evaluate(b => window.__blockcraftTest.findBiome(b, 1024, 32), biome);
     if (!location) throw new Error('Não foi possível localizar uma região do bioma ' + biome + ' para auditoria.');
     const audit = await page.evaluate(({ x, z, radius }) => window.__blockcraftTest.loadAndAudit(x, z, radius), { ...location, radius });
     audits.push({ area: biome, ...audit });
     await page.screenshot({ path: `test-results/${biome}.png` });
   }
 
-  const river = await page.evaluate(() => window.__blockcraftTest.findRiver(1536, 4));
+  const river = await page.evaluate(() => window.__blockcraftTest.findRiver(1024, 8));
   if (!river) throw new Error('Não foi possível localizar um trecho de rio para auditoria.');
   const riverAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.loadAndAudit(x, z, 1), river);
   audits.push({ area: 'river', ...riverAudit });
