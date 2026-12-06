@@ -37,6 +37,14 @@ try {
     throw new Error('A geração de teste não encontrou duas vilas distintas para inspeção.');
   }
 
+  const doorAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditDoor(x, z), selectedVillages[0]);
+  if (!doorAudit.opened) failures.push('A porta não mudou para o estado aberto.');
+  if (!doorAudit.closedCollision) failures.push('A porta fechada não bloqueou a passagem.');
+  if (doorAudit.openCollision) failures.push('A porta aberta continuou bloqueando a passagem.');
+  if (!doorAudit.validMeshes) failures.push('O modelo da porta não foi criado corretamente nos chunks.');
+  if (!doorAudit.removed) failures.push('A remoção da porta não removeu as duas metades.');
+  console.log('Door regression:', JSON.stringify(doorAudit));
+
   const audits = [];
   for (let i = 0; i < selectedVillages.length; i++) {
     const village = selectedVillages[i];
