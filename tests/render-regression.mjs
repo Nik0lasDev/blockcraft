@@ -60,6 +60,10 @@ try {
   if (!oreBowAudit.initialCategoryIsCombat || oreBowAudit.count !== 8 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.strongerThanDiamond || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
   console.log('Ore bows regression:', JSON.stringify(oreBowAudit));
 
+  const armorSlotsAudit = await page.evaluate(() => window.__blockcraftTest.auditArmorEquipmentSlots());
+  if (!armorSlotsAudit.fourSlots || !armorSlotsAudit.correctOrder || !armorSlotsAudit.dragDropTargets || !armorSlotsAudit.equippedArmorVisible || !armorSlotsAudit.accessibleNames) failures.push('Os espaços de armadura não estão completos, ordenados, acessíveis ou equipáveis por arraste.');
+  console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
+
   const specialArrowAudit = await page.evaluate(() => window.__blockcraftTest.auditSpecialArrows());
   if (!specialArrowAudit.typesRegistered || !specialArrowAudit.recipes || !specialArrowAudit.creativeVisible || !specialArrowAudit.models || !specialArrowAudit.effects) failures.push('As flechas mágicas, de cristal e de cacto não possuem registro, receitas, modelos ou efeitos distintos.');
   console.log('Special arrows regression:', JSON.stringify(specialArrowAudit));
