@@ -2056,12 +2056,16 @@ function addLoadedBlock(chunk,x,y,z,type){
  if((type==='water'||type==='lava')&&!fluidLevels.has(id))fluidLevels.set(id,0);
  blocks.set(id,{x,y,z,type,chunkKey:owner.key});
  owner.blockKeys.add(id);
+ // Escritas originadas por outro chunk podem atingir um chunk já renderizado.
+ // Adia a reconstrução para o início do próximo frame e agrupa todas as alterações.
+ if(owner!==chunk&&owner.meshes.length)owner.needsRebuild=true;
 }
 function disposeChunkMesh(mesh){
  if(typeof mesh.dispose==='function'){mesh.dispose();return;}
  mesh.traverse?.(node=>{if(node.userData?.ownsGeometry&&node.geometry)node.geometry.dispose();});
 }
 function rebuildChunk(chunk){
+ chunk.needsRebuild=false;
  for(const mesh of chunk.meshes){scene.remove(mesh);disposeChunkMesh(mesh);}
  chunk.meshes=[];
  // Descarta somente referências ausentes ou pertencentes a outro chunk.
@@ -4302,6 +4306,8 @@ function animate(now){
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   camera.updateMatrixWorld(true);
  }
+ // Reconstrói uma única vez cada chunk que recebeu blocos de uma geração vizinha.
+ for(const chunk of chunks.values())if(chunk.needsRebuild)rebuildChunk(chunk);
  renderer.render(scene,camera);
  for(const preview of skinPreviewInstances){const visible=preview.canvas.id==='skinModelPreview'?!document.getElementById('skinScreen')?.classList.contains('hidden'):!document.getElementById('inventoryScreen')?.classList.contains('hidden');if(visible){preview.renderer.render(preview.scene,preview.camera);}}
 }
