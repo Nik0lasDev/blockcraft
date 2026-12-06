@@ -2482,11 +2482,14 @@ function generateStructureBlocks(chunk){
 function generateNetherTerrain(chunk){
  const startX=chunk.cx*CHUNK_SIZE,startZ=chunk.cz*CHUNK_SIZE;
  for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
-  // O Nether fica em uma grande caverna sob a bedrock, com ilhas elevadas
-  // e um mar de lava separado do terreno por um vão de ar.
-  const surfaceY=-16+Math.round(noise2(x+4831,z-2719,38)*2);
-  for(let y=surfaceY-3;y<=surfaceY;y++)addLoadedBlock(chunk,x,y,z,'netherrack');
-  if(hash2(x+1901,z-733)>.94)addLoadedBlock(chunk,x,surfaceY-4,z,'glowstone');
+  // Ilhas de netherrack cercadas por um mar de lava; a ilha central
+  // garante uma chegada segura ao atravessar a bedrock no ponto inicial.
+  const islandNoise=noise2(x+4831,z-2719,52),isSpawnIsland=Math.abs(x)<=8&&Math.abs(z)<=8;
+  if(islandNoise>-.18||isSpawnIsland){
+   const surfaceY=-16+Math.round(noise2(x+4831,z-2719,38)*2);
+   for(let y=surfaceY-3;y<=surfaceY;y++)addLoadedBlock(chunk,x,y,z,'netherrack');
+   if(hash2(x+1901,z-733)>.94)addLoadedBlock(chunk,x,surfaceY-4,z,'glowstone');
+  }
   addLoadedBlock(chunk,x,-30,z,'lava');
   addLoadedBlock(chunk,x,-34,z,'bedrock');
  }
