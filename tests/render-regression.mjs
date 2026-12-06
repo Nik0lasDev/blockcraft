@@ -51,6 +51,11 @@ try {
   if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
+  const creativeDesertAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeDesertItems());
+  if (!creativeDesertAudit.category.startsWith('Deserto')) failures.push('A categoria Deserto não aparece selecionada no inventário criativo.');
+  if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible) failures.push('Os itens do chefe do deserto não aparecem na grade do inventário criativo.');
+  console.log('Creative desert items regression:', JSON.stringify(creativeDesertAudit));
+
   const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
   if (!desertBossAudit.totemRegistered || !desertBossAudit.powderRegistered) failures.push('Os itens do chefe do deserto não foram registrados.');
   if (!desertBossAudit.sandOnly) failures.push('O chefe do deserto pode ser invocado em um bloco que não seja areia.');
