@@ -57,7 +57,7 @@ try {
   console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
   const oreBowAudit = await page.evaluate(() => window.__blockcraftTest.auditOreBows());
-  if (oreBowAudit.count !== 7 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
+  if (!oreBowAudit.initialCategoryIsCombat || oreBowAudit.count !== 7 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
   console.log('Ore bows regression:', JSON.stringify(oreBowAudit));
 
   const iceCrystalAudit = await page.evaluate(() => window.__blockcraftTest.auditIceCrystalGroundModel());
