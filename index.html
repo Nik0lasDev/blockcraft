@@ -1202,7 +1202,7 @@ function createItemTexture(type){
   if(type==='string'){ctx.strokeStyle='#e5dfce';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(3,4);ctx.bezierCurveTo(14,0,2,12,13,12);ctx.stroke();ctx.fillStyle='#a99e89';ctx.fillRect(2,3,2,2);ctx.fillRect(12,11,2,2);return;}
   if(type==='feather'){ctx.fillStyle='#e8e5d8';ctx.beginPath();ctx.moveTo(3,14);ctx.lineTo(6,3);ctx.lineTo(13,1);ctx.lineTo(10,10);ctx.closePath();ctx.fill();ctx.strokeStyle='#aaa99f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(3,14);ctx.lineTo(11,3);ctx.stroke();for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(6+i*2,7-i);ctx.lineTo(10+i,8-i);ctx.stroke();}return;}
   if(type==='flint'){ctx.fillStyle='#34383b';ctx.beginPath();ctx.moveTo(3,12);ctx.lineTo(5,5);ctx.lineTo(9,2);ctx.lineTo(14,6);ctx.lineTo(12,13);ctx.closePath();ctx.fill();ctx.fillStyle='#858b8e';ctx.fillRect(6,5,4,2);ctx.fillRect(5,8,2,2);return;}
-  if(type==='arrow'){ctx.fillStyle='#80502d';ctx.fillRect(7,3,2,10);ctx.fillStyle='#d6dcdf';ctx.fillRect(6,1,4,3);ctx.fillRect(5,2,2,2);ctx.fillRect(9,2,2,2);ctx.fillStyle='#ddd8c7';ctx.fillRect(5,12,2,3);ctx.fillRect(9,12,2,3);return;}
+  if(type==='arrow'||type.endsWith('_arrow')){const color=type==='magic_arrow'?'#c66aff':type==='crystal_arrow'?'#79eaff':type==='cactus_arrow'?'#6dbb43':'#d6dcdf';ctx.fillStyle='#80502d';ctx.fillRect(7,3,2,10);ctx.fillStyle=color;ctx.fillRect(6,1,4,3);ctx.fillRect(5,2,2,2);ctx.fillRect(9,2,2,2);ctx.fillStyle='#ddd8c7';ctx.fillRect(5,12,2,3);ctx.fillRect(9,12,2,3);return;}
   const gems={coal:['#17191a','#45494b'],raw_iron:['#9b8170','#d0b6a3'],raw_gold:['#b28a2e','#f3d45c'],iron_ingot:['#858f94','#d8e0e2'],gold_ingot:['#b28a2e','#ffe16b'],redstone_dust:['#8c1717','#f04b3f'],lapis_lazuli:['#183d91','#4c80df'],diamond:['#39bfc0','#b4ffff'],emerald:['#168b49','#6ce89a']};
   if(gems[type]){
    const [dark,light]=gems[type];ctx.fillStyle=dark;
@@ -4847,8 +4847,9 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditSpecialArrows(){
-   const types=['magic_arrow','crystal_arrow','cactus_arrow'];
+   const types=['magic_arrow','crystal_arrow','cactus_arrow'],previousGrid=craftingGridSize,previousItems=[...craftingItems];craftingGridSize=3;
    const recipes=types.map(type=>{const recipe=CRAFTING_RECIPES.find(entry=>entry.output===type);craftingItems.fill(null);if(recipe)for(let y=0;y<3;y++)for(let x=0;x<3;x++){const symbol=recipe.pattern[y]?.[x]||'.';if(symbol!=='.')craftingItems[y*3+x]=RECIPE_SYMBOLS[symbol]||null;}return !!recipe&&findCraftingRecipe()===recipe&&recipe.count===4;});
+   craftingGridSize=previousGrid;for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previousItems[i];
    const creativeVisible=types.every(type=>CREATIVE_CATEGORIES.combat.items.includes(type));
    const models=types.map(type=>{const model=createItemModel(type);let count=0;model.traverse(node=>{if(node.isMesh)count++;});model.traverse(node=>node.geometry?.dispose());return count>0;});
    return {typesRegistered:types.every(type=>ITEM_TYPES.includes(type)),recipes:recipes.every(Boolean),creativeVisible,models:models.every(Boolean),effects:Object.keys(ARROW_EFFECTS).length===3&&ARROW_EFFECTS.magic_arrow==='explosion'&&ARROW_EFFECTS.crystal_arrow==='freeze'&&ARROW_EFFECTS.cactus_arrow==='poison'};
