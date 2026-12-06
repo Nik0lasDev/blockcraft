@@ -51,6 +51,13 @@ try {
   if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
+  const netherAudit = await page.evaluate(() => window.__blockcraftTest.auditNether());
+  if (!netherAudit.chunkLoaded || netherAudit.netherrack <= 0) failures.push('O Nether não gerou terreno de netherrack abaixo da bedrock.');
+  if (netherAudit.lava <= 0) failures.push('O Nether não gerou o mar de lava subterrâneo.');
+  if (!netherAudit.bedrock) failures.push('A camada inferior de bedrock do Nether não foi gerada.');
+  if (!netherAudit.icePickaxeCanMine || netherAudit.otherPickaxeCanMine) failures.push('A regra de mineração da bedrock não exige corretamente a picareta de gelo.');
+  console.log('Nether regression:', JSON.stringify(netherAudit));
+
   const doorAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditDoor(x, z), selectedVillages[0]);
   if (!doorAudit.opened) failures.push('A porta não mudou para o estado aberto.');
   if (!doorAudit.closedCollision) failures.push('A porta fechada não bloqueou a passagem.');
