@@ -1958,20 +1958,20 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  if(y>2&&y<height-3){
   // Galerias naturais conectadas, com variações próprias para cada bioma.
   const tunnelA=noise2(x+y*1.35,z-y*1.1,19),tunnelB=noise2(x-y*1.1,z+y*1.4,23);
-  if(Math.abs(tunnelA)<.075&&Math.abs(tunnelB)<.14)return null;
+  if(Math.abs(tunnelA)<.11&&Math.abs(tunnelB)<.19)return null;
   const chamberNoise=noise2(x+y*2.7,z-y*1.9,13);
-  if(Math.abs(chamberNoise)>.89&&hash2(x+Math.floor(y*13),z-Math.floor(y*7))>.15)return null;
+  if(Math.abs(chamberNoise)>.85&&hash2(x+Math.floor(y*13),z-Math.floor(y*7))>.15)return null;
   const caveDepth=height-y;
   if(biome==="desert"){
    const desertA=noise2(x+y*1.8+431,z-y*1.5-217,31),desertB=noise2(x-y*1.25-719,z+y*1.7+163,27);
    const sandstoneHall=noise2(x+y*2.1+1201,z-y*2.3-811,17);
-   if(caveDepth>5&&caveDepth<31&&Math.abs(desertA)<.105&&Math.abs(desertB)<.19)return null;
-   if(caveDepth>8&&caveDepth<25&&sandstoneHall>.76&&hash2(x+Math.floor(y*7)+401,z-Math.floor(y*11))>.22)return null;
+   if(caveDepth>5&&caveDepth<31&&Math.abs(desertA)<.14&&Math.abs(desertB)<.23)return null;
+   if(caveDepth>8&&caveDepth<25&&sandstoneHall>.70&&hash2(x+Math.floor(y*7)+401,z-Math.floor(y*11))>.22)return null;
   }else if(biome==="snowy"){
    const iceA=noise2(x+y*1.55-1701,z-y*1.9+613,29),iceB=noise2(x-y*1.8+941,z+y*1.25-1207,25);
    const frozenVault=noise2(x+y*2.4-231,z-y*2.1+1771,15);
-   if(caveDepth>4&&caveDepth<34&&Math.abs(iceA)<.095&&Math.abs(iceB)<.18)return null;
-   if(caveDepth>9&&caveDepth<29&&frozenVault>.72&&hash2(x+Math.floor(y*9)-811,z-Math.floor(y*5)+337)>.18)return null;
+   if(caveDepth>4&&caveDepth<34&&Math.abs(iceA)<.13&&Math.abs(iceB)<.22)return null;
+   if(caveDepth>9&&caveDepth<29&&frozenVault>.67&&hash2(x+Math.floor(y*9)-811,z-Math.floor(y*5)+337)>.18)return null;
   }
  }
  const oreRoll=(hash2(x*31+y*17,z*29-y*11)+1)*.5;
@@ -1983,9 +1983,9 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
    if(nd<=6&&height-ny>18&&height-ny<=27)return true;
    if(ny<=2||ny>=height-3)return false;
    const a=noise2(nx+ny*1.35,nz-ny*1.1,19),b=noise2(nx-ny*1.1,nz+ny*1.4,23);
-   if(Math.abs(a)<.075&&Math.abs(b)<.14)return true;
+   if(Math.abs(a)<.11&&Math.abs(b)<.19)return true;
    const chamber=noise2(nx+ny*2.7,nz-ny*1.9,13);
-   return Math.abs(chamber)>.89&&hash2(nx+Math.floor(ny*13),nz-Math.floor(ny*7))>.15;
+   return Math.abs(chamber)>.85&&hash2(nx+Math.floor(ny*13),nz-Math.floor(ny*7))>.15;
   });
   if(caveAdjacent&&oreRoll>.9985)return "heart_crystal";
   if(iceCrystalsAwakened&&caveAdjacent&&oreRoll>.996)return "ice_crystal_ore";
@@ -3674,7 +3674,7 @@ function seedIceCrystalsInLoadedCaves(){
    if(blocks.has(key(nx,ny,nz)))continue;
    const nd=caveEntranceDistance(nx,nz);
    const entrance=(nd<=3.1&&surface-ny>=0&&surface-ny<=25)||(nd<=6&&surface-ny>18&&surface-ny<=27);
-   const tunnel=ny>2&&ny<surface-3&&Math.abs(noise2(nx+ny*1.35,nz-ny*1.1,19))<.075&&Math.abs(noise2(nx-ny*1.1,nz+ny*1.4,23))<.14;
+   const tunnel=ny>2&&ny<surface-3&&Math.abs(noise2(nx+ny*1.35,nz-ny*1.1,19))<.11&&Math.abs(noise2(nx-ny*1.1,nz+ny*1.4,23))<.19;
    const chamber=ny>2&&ny<surface-3&&Math.abs(noise2(nx+ny*2.7,nz-ny*1.9,13))>.89&&hash2(nx+Math.floor(ny*13),nz-Math.floor(ny*7))>.15;
    if(entrance||tunnel||chamber){exposed=true;break;}
   }
