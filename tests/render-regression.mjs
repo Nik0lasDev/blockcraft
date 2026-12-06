@@ -56,6 +56,9 @@ try {
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
   console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
+  const multipleBossAudit = await page.evaluate(() => window.__blockcraftTest.auditMultipleBossSummoning());
+  if (!multipleBossAudit.unlimitedByType) failures.push('A invocação de múltiplos chefes continua limitada.');
+  console.log('Multiple boss audit:', JSON.stringify(multipleBossAudit));
   const bossHealthAudit = await page.evaluate(() => window.__blockcraftTest.auditBossHealthHud());
   if (!bossHealthAudit.bothVisible || !bossHealthAudit.correctRatios) failures.push('As barras de vida dos dois chefes não aparecem ou não refletem corretamente a vida atual.');
   if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
