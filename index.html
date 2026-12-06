@@ -651,6 +651,9 @@ updateFirstPersonArmSkin();
 window.addEventListener('blockcraft:skin-changed',updateFirstPersonArmSkin);
 
 const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
+// Estatísticas do frame principal são capturadas explicitamente para diagnóstico.
+renderer.info.autoReset=false;
+window.__blockcraftLastRenderStats={calls:0,triangles:0,points:0,lines:0,frame:0};
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2108,9 +2111,9 @@ function disposeChunkMesh(node){
 function rebuildChunk(chunk){
  if(!chunk||chunks.get(chunk.key)!==chunk)return false;
  const sourceRevision=chunk.revision||0,originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
- const root=new THREE.Group();root.name='chunk:'+chunk.key;root.position.set(originX,0,originZ);root.userData={chunkKey:chunk.key,revision:sourceRevision};
+ const root=new THREE.Group();root.name='chunk:'+chunk.key;root.position.set(originX,0,originZ);root.visible=true;root.frustumCulled=false;root.layers.set(0);root.userData={chunkKey:chunk.key,revision:sourceRevision};
  const nextMeshes=[];
- const addMesh=mesh=>{mesh.frustumCulled=false;mesh.visible=true;mesh.userData.chunkKey=chunk.key;root.add(mesh);nextMeshes.push(mesh);};
+ const addMesh=mesh=>{mesh.frustumCulled=false;mesh.visible=true;mesh.layers.set(0);mesh.userData.chunkKey=chunk.key;root.add(mesh);nextMeshes.push(mesh);};
  // Descarta somente referências ausentes ou pertencentes a outro chunk.
  for(const id of [...chunk.blockKeys]){
   const block=blocks.get(id);
@@ -3286,14 +3289,14 @@ function runCommand(raw){
   }
   const gl=renderer.getContext();
   addChatLine('Diagnóstico: '+report.length+' chunks · '+invalid+' referências inválidas.');
-  addChatLine('WebGL '+(gl.isContextLost()?'PERDIDO':'ativo')+' · chamadas '+renderer.info.render.calls+' · triângulos '+renderer.info.render.triangles+' · câmera layers '+camera.layers.mask,'info');
+  const rs=window.__blockcraftLastRenderStats||{};addChatLine('WebGL '+(gl.isContextLost()?'PERDIDO':'ativo')+' · draw '+(rs.calls??'?')+' · tris '+(rs.triangles??'?')+' · canvas '+(rs.canvasWidth??'?')+'×'+(rs.canvasHeight??'?')+' · chunks '+(rs.visibleChunkRoots??'?')+' · frame '+(rs.frame??'?'),'info');
   for(const type of ['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']){
    const d=meshSamples.get(type);if(!d)continue;
    addChatLine(type+': '+d.blocks+'/'+d.instances+' blocos · '+d.meshes.length+' malhas.');
    for(const m of d.meshes.slice(0,2)){
     const maps=m.materials.filter(x=>x.map),ready=maps.filter(x=>x.textureReady);
     addChatLine('  malha '+m.count+' instâncias · visível '+m.visible+' · frustum '+m.frustumCulled+' · geometria '+m.positionCount+' vértices · raio instanciado '+(m.boundsRadius===null?'?':m.boundsRadius.toFixed(1)),'info');
-    addChatLine('  render: '+(m.lastRenderedMs===null?'callback não chamado':m.lastRenderedMs.toFixed(0)+' ms atrás')+' · chamadas '+m.renderCalls+' · parent scene '+m.parentIsScene+' · camada câmera '+m.cameraLayerMatch,'info');
+    addChatLine('  render: '+(m.lastRenderedMs===null?'callback não chamado':m.lastRenderedMs.toFixed(0)+' ms atrás')+' · callbacks '+m.renderCalls+' · root '+m.rootIsScene+'/'+m.rootVisible+' · filho '+m.parentIsChunkRoot+' · camada '+m.cameraLayerMatch,'info');
     addChatLine('  blocos/matrizes: '+m.samples.map(b=>b.x+','+b.y+','+b.z+' → '+b.matrixPosition.join(',')+' escala '+b.matrixScale.join(',')).join(' | '),'info');
     addChatLine('  materiais '+m.materials.length+' · texturas '+maps.length+' ('+ready.length+' carregadas) · opacidade '+m.materials.map(x=>x.opacity).join('/')+' · cor '+m.materials.map(x=>x.color??'?').join('/')+' · colorWrite '+m.materials.map(x=>x.colorWrite??'?').join('/'),'info');
    }
@@ -4463,6 +4466,9 @@ function animate(now){
  // Reconstrói uma única vez cada chunk que recebeu blocos de uma geração vizinha.
  for(const chunk of chunks.values())if(chunk.needsRebuild)rebuildChunk(chunk);
  renderer.render(scene,camera);
+ const renderInfo=renderer.info.render,glContext=renderer.getContext();
+ window.__blockcraftLastRenderStats={calls:renderInfo.calls,triangles:renderInfo.triangles,points:renderInfo.points,lines:renderInfo.lines,frame:(window.__blockcraftLastRenderStats?.frame||0)+1,contextLost:glContext.isContextLost(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,sceneChildren:scene.children.length,visibleChunkRoots:[...chunks.values()].filter(c=>c.renderRoot?.visible&&c.renderRoot.parent===scene).length};
+ renderer.info.reset();
  for(const preview of skinPreviewInstances){const visible=preview.canvas.id==='skinModelPreview'?!document.getElementById('skinScreen')?.classList.contains('hidden'):!document.getElementById('inventoryScreen')?.classList.contains('hidden');if(visible){preview.renderer.render(preview.scene,preview.camera);}}
 }
 // Inicialização adiada: todas as constantes, estados e funções já foram declarados.
