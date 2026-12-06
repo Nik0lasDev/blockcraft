@@ -56,6 +56,10 @@ try {
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
   console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
+  const iceCrystalAudit = await page.evaluate(() => window.__blockcraftTest.auditIceCrystalGroundModel());
+  if (iceCrystalAudit.visibleMeshes !== 3 || !iceCrystalAudit.blockRefs || !iceCrystalAudit.facetedGeometry) failures.push('O cristal de gelo no chão não foi renderizado como um conjunto 3D selecionável de três cristais facetados.');
+  console.log('Ice crystal ground model regression:', JSON.stringify(iceCrystalAudit));
+
   const multipleBossAudit = await page.evaluate(() => window.__blockcraftTest.auditMultipleBossSummoning());
   if (!multipleBossAudit.unlimitedByType) failures.push('A invocação de múltiplos chefes continua limitada.');
   console.log('Multiple boss audit:', JSON.stringify(multipleBossAudit));
