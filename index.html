@@ -4160,7 +4160,7 @@ function castFishingRod(){const target=findFishingWater();if(!target){notify('Ap
 function reelFishingRod(){if(!fishingBobber)return;const caught=fishingBobber.bite;clearFishingBobber();triggerFirstPersonAction('reel',.38);if(!caught){notify('Você recolheu a linha, mas nenhum peixe mordeu.');return;}const roll=Math.random(),loot=roll<.82?'raw_fish':roll<.94?'string':'bone';acquireInventoryItem(loot,1);notify(loot==='raw_fish'?'Você pescou um peixe!':'Você pescou: '+BLOCK_LABELS[loot]);updateInventoryHud();saveWorldNow();}
 function updateFishing(dt){if(!fishingBobber)return;const bob=fishingBobber;bob.elapsed+=dt;bob.age+=dt;if(bob.elapsed<.42){const t=Math.min(1,bob.elapsed/.42);bob.mesh.position.lerpVectors(bob.start,bob.target,t);bob.mesh.position.y+=Math.sin(t*Math.PI)*1.15;}else{const dip=bob.bite?Math.sin(bob.age*34)*.13:Math.sin(bob.age*2.8)*.035;bob.mesh.position.set(bob.target.x,bob.target.y+dip,bob.target.z);if(!bob.bite){bob.wait-=dt;if(bob.wait<=0){bob.bite=true;bob.biteWindow=2.2;notify('Fisgada! Clique com o botão direito para recolher!');}}else{bob.biteWindow-=dt;if(bob.biteWindow<=0){bob.bite=false;bob.wait=3+Math.random()*4;notify('O peixe escapou. Aguarde outra fisgada.');}}}const tip=getFishingRodTip();const attr=bob.line.geometry.attributes.position;attr.setXYZ(0,tip.x,tip.y,tip.z);attr.setXYZ(1,bob.mesh.position.x,bob.mesh.position.y+.06,bob.mesh.position.z);attr.needsUpdate=true;bob.line.geometry.computeBoundingSphere();}
 function damageHeldTool(){if(gameMode!=='survival'||!TOOL_MAX_DURABILITY[selected])return;const remaining=(Number.isFinite(toolDurability[selected])?toolDurability[selected]:TOOL_MAX_DURABILITY[selected])-1;toolDurability[selected]=remaining;if(remaining<=0){inventory[selected]=0;hotbarSlots=hotbarSlots.map(type=>type===selected?null:type);notify(BLOCK_LABELS[selected]+' quebrou!');updateInventoryHud();}else saveWorldNow();}
-function updateMining(dt){
+function canMineBedrock(block,tool,mode){return !!block&&block.type==='bedrock'&&block.y===0&&(mode==='creative'||tool==='ice_pickaxe');}\nfunction updateMining(dt){
  if(!locked||!miningPointerHeld){crackOverlay.visible=false;return;}
  const target=getTarget(true);
  if(!target){miningBlockKey=null;miningElapsed=0;miningCrackStage=0;crackOverlay.visible=false;return;}
@@ -4182,7 +4182,7 @@ function updateMining(dt){
   triggerFirstPersonAction('break',.22);resetMining();saveWorldNow();return;
  }
  if(['redstone_wire','redstone_torch','lever','stone_button','stone_pressure_plate','redstone_repeater','redstone_comparator','piston','sticky_piston','observer','dispenser','dropper','hopper','target','tnt','note_block','daylight_detector','tripwire_hook'].includes(b.type)){removeBlock(b.x,b.y,b.z);triggerFirstPersonAction('break',.22);resetMining();return;}
- if(b.type==='bedrock'&&gameMode==='survival'&&(b.y!==0||selected!=='ice_pickaxe')){
+ if(b.type==='bedrock'&&gameMode==='survival'&&!canMineBedrock(b,selected,gameMode)){
   if(miningBlockKey!==id)notify(b.y===0?'A bedrock exige a picareta de gelo.':'Esta camada de bedrock é inquebrável.');
   miningBlockKey=id;miningElapsed=0;miningCrackStage=0;crackOverlay.visible=false;return;
  }
@@ -4560,7 +4560,7 @@ if(new URLSearchParams(location.search).has('test')){
    if(!chunk)return {chunkLoaded:false,netherrack:0,lava:0,bedrock:false,icePickaxeCanMine: false,otherPickaxeCanMine:false};
    let netherrack=0,lava=0,bedrock=false;
    for(const id of chunk.blockKeys){const b=blocks.get(id);if(!b)continue;if(b.y<0&&b.type==='netherrack')netherrack++;if(b.y===-30&&b.type==='lava')lava++;if(b.y===-34&&b.type==='bedrock')bedrock=true;}
-   return {chunkLoaded:true,netherrack,lava,bedrock,icePickaxeCanMine:blocks.get(key(0,0,0))?.type==='bedrock'&&'ice_pickaxe'==='ice_pickaxe',otherPickaxeCanMine:'diamond_pickaxe'==='ice_pickaxe'};
+   return {chunkLoaded:true,netherrack,lava,bedrock,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
   },
   findRiver(radius=1024,step=8){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
