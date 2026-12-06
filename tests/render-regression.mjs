@@ -56,6 +56,11 @@ try {
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
   console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
+  const bossHealthAudit = await page.evaluate(() => window.__blockcraftTest.auditBossHealthHud());
+  if (!bossHealthAudit.bothVisible || !bossHealthAudit.correctRatios) failures.push('As barras de vida dos dois chefes não aparecem ou não refletem corretamente a vida atual.');
+  if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
+  console.log('Boss health HUD regression:', JSON.stringify(bossHealthAudit));
+
   const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
   if (!desertBossAudit.totemRegistered || !desertBossAudit.powderRegistered) failures.push('Os itens do chefe do deserto não foram registrados.');
   if (!desertBossAudit.sandOnly) failures.push('O chefe do deserto pode ser invocado em um bloco que não seja areia.');
