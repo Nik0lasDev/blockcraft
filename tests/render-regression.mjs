@@ -64,17 +64,25 @@ try {
     if (audit.renderError) failures.push(audit.area + ': erro de renderização ' + JSON.stringify(audit.renderError));
     if (audit.invalidTransforms?.length) failures.push(audit.area + ': objetos sem matrizes ' + JSON.stringify(audit.invalidTransforms.slice(0, 10)));
     if (audit.invalidTextureStates?.length) failures.push(audit.area + ': materiais com mapa que não é textura ou textura inválida ' + JSON.stringify(audit.invalidTextureStates.slice(0, 10)));
+    if (audit.materialRegistryIssues?.length) failures.push(audit.area + ': registro global de materiais inválido ' + JSON.stringify(audit.materialRegistryIssues.slice(0, 10)));
     if (!audit.drawCalls || audit.drawCalls <= 0) failures.push(audit.area + ': nenhum draw call foi enviado');
     if (!audit.chunkCount) failures.push(audit.area + ': nenhum chunk foi carregado');
     if (audit.issues.length) failures.push(audit.area + ': ' + JSON.stringify(audit.issues.slice(0, 20)));
   }
+  const desertAudit = audits.find(a => a.area === 'desert');
+  const snowyAudit = audits.find(a => a.area === 'snowy');
+  const riverAreaAudit = audits.find(a => a.area === 'river');
+  if (!(desertAudit?.totals.sand > 0)) failures.push('A região de deserto não apresentou areia renderizável.');
+  if (!(snowyAudit?.totals.snow > 0)) failures.push('A região nevada não apresentou blocos de neve renderizáveis.');
+  if (!(snowyAudit?.totals.snow_layer_1 > 0 && snowyAudit?.totals.snow_layer_5 > 0)) failures.push('As camadas de neve não foram completamente verificadas.');
+  if (!(riverAreaAudit?.totals.water > 0)) failures.push('A região de rio não apresentou água renderizável.');
   if (!audits.some(a => (a.totals.water || 0) > 0)) failures.push('Nenhum bloco de água foi auditado.');
   if (!audits.some(a => (a.totals.gravel || 0) > 0)) failures.push('Nenhum bloco de cascalho foi auditado.');
   if (!audits.some(a => (a.totals.sand || 0) > 0)) failures.push('Nenhum bloco de areia foi auditado.');
   if (!audits.some(a => (a.totals.snow || 0) + (a.totals.snow_layer_1 || 0) + (a.totals.snow_layer_2 || 0) + (a.totals.snow_layer_3 || 0) + (a.totals.snow_layer_4 || 0) + (a.totals.snow_layer_5 || 0) > 0)) failures.push('Nenhum bloco de neve foi auditado.');
 
   fs.writeFileSync('test-results/render-audit.json', JSON.stringify({ audits, pageErrors }, null, 2));
-  console.log(JSON.stringify({ audits: audits.map(a => ({ area: a.area, totals: a.totals, issues: a.issues.length, chunks: a.chunkCount, drawCalls: a.drawCalls, renderError: a.renderError, renderFailureObject: a.renderFailureObject, invalidTextureStates: a.invalidTextureStates?.slice(0,20) })), pageErrors }, null, 2));
+  console.log(JSON.stringify({ audits: audits.map(a => ({ area: a.area, totals: a.totals, issues: a.issues.length, chunks: a.chunkCount, drawCalls: a.drawCalls, renderError: a.renderError, renderFailureObject: a.renderFailureObject, invalidTextureStates: a.invalidTextureStates?.slice(0,20), materialRegistryIssues: a.materialRegistryIssues })), pageErrors }, null, 2));
 
   if (pageErrors.length) failures.push('Erros no navegador: ' + pageErrors.join(' | '));
   if (failures.length) throw new Error('Falha na auditoria visual: ' + failures.join('\n'));
