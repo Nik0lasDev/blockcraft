@@ -102,7 +102,7 @@ body>canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:bloc
 /* Não renderiza uma segunda hotbar dentro do painel: a barra real continua
    fixa no viewport, na mesma posição usada durante o jogo. */
 #inventoryHotbar,.inventory-main #inventoryView>.crafting-hint{display:none!important}
-#villagerTrade{position:fixed;z-index:1200;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 28px));max-height:82vh;overflow:auto;padding:20px;background:#c6b99b;color:#29231b;border:5px solid #594b39;box-shadow:0 12px 40px #000b;font-family:Arial,sans-serif}#villagerTrade h2{margin:0 0 5px;font-size:22px}#villagerTrade p{margin:0 0 14px;color:#514536;font-size:13px}#villagerTrade .trade-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;margin:7px 0;background:#e0d4b8;border:2px solid #87765b}#villagerTrade button{border:2px solid #54452f;background:#8b7048;color:#fff;padding:9px 12px;font-weight:bold;cursor:pointer}#villagerTrade button:disabled{opacity:.45;cursor:not-allowed}#villagerTrade .trade-close{float:right;background:#70443b}#villagerTrade .trade-role{font-size:11px;letter-spacing:1px;font-weight:bold;color:#715c3e}#villagerTrade .trade-stock{font-size:11px;color:#5e513f}#villagerTrade.hidden{display:none!important}
+.boss-health-hud{position:absolute;top:58px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));display:grid;gap:7px;pointer-events:none}.boss-health-panel{padding:7px 10px 9px;background:#171923e8;border:1px solid #ffffff55;border-radius:4px;box-shadow:0 3px 12px #0008}.boss-health-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:5px;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;text-shadow:0 1px 2px #000}.boss-health-heading strong{font:11px ui-monospace,monospace;letter-spacing:0}.boss-health-track{height:12px;padding:2px;background:#090b10;border:1px solid #000;box-shadow:inset 0 1px 2px #000;overflow:hidden}.boss-health-track i{display:block;width:100%;height:100%;transition:width .16s linear}.ice-boss-health .boss-health-track i{background:linear-gradient(90deg,#267dbd,#78eaff)}.desert-boss-health .boss-health-track i{background:linear-gradient(90deg,#9a4d16,#f4bd52)}@media(max-width:600px){.boss-health-hud{top:54px;width:min(360px,calc(100vw - 24px))}.boss-health-panel{padding:6px 8px}.boss-health-track{height:10px}}#villagerTrade{position:fixed;z-index:1200;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 28px));max-height:82vh;overflow:auto;padding:20px;background:#c6b99b;color:#29231b;border:5px solid #594b39;box-shadow:0 12px 40px #000b;font-family:Arial,sans-serif}#villagerTrade h2{margin:0 0 5px;font-size:22px}#villagerTrade p{margin:0 0 14px;color:#514536;font-size:13px}#villagerTrade .trade-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;margin:7px 0;background:#e0d4b8;border:2px solid #87765b}#villagerTrade button{border:2px solid #54452f;background:#8b7048;color:#fff;padding:9px 12px;font-weight:bold;cursor:pointer}#villagerTrade button:disabled{opacity:.45;cursor:not-allowed}#villagerTrade .trade-close{float:right;background:#70443b}#villagerTrade .trade-role{font-size:11px;letter-spacing:1px;font-weight:bold;color:#715c3e}#villagerTrade .trade-stock{font-size:11px;color:#5e513f}#villagerTrade.hidden{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -111,6 +111,7 @@ body>canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:bloc
 <div class="hotbar" id="hotbar"></div>
 <div id="hud" class="hidden">
  <div class="topline" id="worldHud">MODO CRIATIVO PRIMITIVO · MUNDO INFINITO</div>
+ <div id="bossHealthHud" class="boss-health-hud" aria-live="polite"><div id="iceBossHealthPanel" class="boss-health-panel ice-boss-health hidden"><div class="boss-health-heading"><span>TITÃ GLACIAL</span><strong id="iceBossHealthValue">1600 / 1600</strong></div><div class="boss-health-track"><i id="iceBossHealthFill"></i></div></div><div id="desertBossHealthPanel" class="boss-health-panel desert-boss-health hidden"><div class="boss-health-heading"><span>COLOSSO DAS DUNAS</span><strong id="desertBossHealthValue">1900 / 1900</strong></div><div class="boss-health-track"><i id="desertBossHealthFill"></i></div></div></div>
  <div class="coords" id="coords" aria-live="off">XYZ: 0.0 / 0.0 / 0.0</div>
  <div class="stats" id="controlHints">WASD mover · Espaço pular · Shift correr<br>Mouse olhar · Roda selecionar bloco · Clique esquerdo quebrar · Direito colocar</div><div id="survivalStats" class="survival-stats hidden"><div><span>VIDA</span><strong id="healthValue">20 / 20</strong><div class="stat-track"><i id="healthBar"></i></div></div><div><span>FOME</span><strong id="hungerValue">20 / 20</strong><div class="stat-track hunger-track"><i id="hungerBar"></i></div></div></div>
  <div class="blockname" id="blockname">Grama</div>
@@ -3338,6 +3339,22 @@ function acquireInventoryItem(type,amount=1){
  }
  updateInventoryHud();
 }
+function updateBossHealthHud(){
+ const entries=[
+  {mob:iceBoss,id:'iceBossHealthPanel',value:'iceBossHealthValue',fill:'iceBossHealthFill',max:1600},
+  {mob:desertBoss,id:'desertBossHealthPanel',value:'desertBossHealthValue',fill:'desertBossHealthFill',max:1900}
+ ];
+ for(const entry of entries){
+  const {mob,max}=entry,panel=$(entry.id),value=$(entry.value),fill=$(entry.fill);
+  const distance=mob&&!mob.dead?Math.hypot(mob.mesh.position.x-player.x,mob.mesh.position.z-player.z):Infinity;
+  const visible=!!mob&&!mob.dead&&mob.health>0&&distance<=72&&mob.dimension===mobSpawnDimensionAt(player.y);
+  panel.classList.toggle('hidden',!visible);
+  if(!visible)continue;
+  const hp=Math.max(0,Math.min(max,mob.health));
+  value.textContent=Math.ceil(hp)+' / '+max;
+  fill.style.width=(hp/max*100)+'%';
+ }
+}
 function updateSurvivalHud(){const hp=Math.max(0,Math.min(20,health)),food=Math.max(0,Math.min(20,hunger));$("healthValue").textContent=hp+" / "+maxHealth;$("hungerValue").textContent=food+" / 20";$("healthBar").style.width=(hp/maxHealth*100)+"%";$("hungerBar").style.width=(food/20*100)+"%";}
 function updateModeHud(){const survival=gameMode==="survival";$("survivalStats").classList.toggle("hidden",!survival);$("worldHud").textContent=currentWorldName+" · "+(survival?"SOBREVIVÊNCIA":"CRIATIVO")+" · SEED "+worldSeed;$("controlHints").textContent=survival?"WASD mover · Espaço pular · Shift correr · Fome e vida":"WASD mover · Espaço pular · F voar · Shift descer · V/clique direito negociar";updateInventoryHud();updateSurvivalHud();}
 function setGameMode(mode){gameMode=mode==="survival"?"survival":"creative";if(gameMode==="creative")for(const type of BLOCK_TYPES)if(!inventoryOrder.includes(type))inventoryOrder.push(type);flying=false;fallStartY=null;const modeSelect=$("pauseGameMode");if(modeSelect)modeSelect.value=gameMode;updateModeHud();}
@@ -4568,6 +4585,7 @@ function animate(now){
  updateArrowProjectiles(dt);
  updateMagicProjectiles(dt);if(locked)updateMagicCharge(dt);
  if(locked)updateMobs(dt);
+ updateBossHealthHud();
  updateFurnace(dt);
  // Câmera cinematográfica do menu: enquadra o terreno 3D atrás das telas.
  // Ao entrar no jogo, lock() restaura a posição e a direção em primeira pessoa.
@@ -4662,6 +4680,18 @@ if(new URLSearchParams(location.search).has('test')){
     gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;
     setInventoryTab(previous.inventoryTab);if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
    }
+  },
+  auditBossHealthHud(){
+   const previous={iceBoss,desertBoss};
+   const makeBoss=(x,health)=>({dead:false,health,dimension:mobSpawnDimensionAt(player.y),mesh:{position:{x,y:player.y,z:player.z}}});
+   try{
+    iceBoss=makeBoss(player.x+4,800);desertBoss=makeBoss(player.x+6,950);
+    updateBossHealthHud();
+    const iceVisible=!$('iceBossHealthPanel').classList.contains('hidden'),desertVisible=!$('desertBossHealthPanel').classList.contains('hidden');
+    const iceWidth=$('iceBossHealthFill').style.width,desertWidth=$('desertBossHealthFill').style.width;
+    const iceValue=$('iceBossHealthValue').textContent,desertValue=$('desertBossHealthValue').textContent;
+    return {iceVisible,desertVisible,iceWidth,desertWidth,iceValue,desertValue,bothVisible:iceVisible&&desertVisible,correctRatios:iceWidth==='50%'&&desertWidth==='50%'};
+   }finally{iceBoss=previous.iceBoss;desertBoss=previous.desertBoss;updateBossHealthHud();}
   },
   auditDesertBossRules(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='desert_totem');
