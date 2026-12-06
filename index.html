@@ -414,7 +414,7 @@ const player={x:0,y:0,z:0,vx:0,vy:0,grounded:false,yaw:0,pitch:0};
 let lastChunkX=Infinity,lastChunkZ=Infinity;
 // Configuração espacial declarada junto ao estado global, antes de qualquer rotina de chunks.
 const CHUNK_SIZE=16;
-const RENDER_DISTANCE=6;
+const RENDER_DISTANCE=new URLSearchParams(location.search).has('test')?1:6;
 
 // Catálogos de itens declarados antes de qualquer rotina que possa consultá-los.
 const PLACEABLE_BLOCK_TYPES=['grass','stone','dirt','wood','leaves','planks','crafting_table','furnace','door_bottom','door_top','glass','farmland','wheat_crop','composter','lectern','blast_furnace','smoker','brewing_stand','stone_bricks','polished_stone','coarse_dirt','wood_crate','sand','sandstone','gravel','cobblestone','bedrock','coal_ore','iron_ore','magic_ore','gold_ore','lapis_ore','diamond_ore','emerald_ore','heart_crystal','ice_crystal_ore','obsidian','clay','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5','ice','netherrack','glowstone','mossy_cobblestone','bricks','cactus','wool','water','lava','fire','rail_ns','rail_ew','rail_ne','rail_nw','rail_se','rail_sw'];
