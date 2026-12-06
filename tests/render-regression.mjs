@@ -59,6 +59,11 @@ try {
   if (!netherAudit.dynamicLavaTracked) failures.push('A lava colocada pelo jogador deixou de participar da simulação.');
   if (!netherAudit.icePickaxeCanMine || netherAudit.otherPickaxeCanMine) failures.push('A regra de mineração da bedrock não exige corretamente a picareta de gelo.');
   console.log('Nether regression:', JSON.stringify(netherAudit));
+  const netherMobAudit = await page.evaluate(() => window.__blockcraftTest.auditNetherMobSpawning());
+  if (!netherMobAudit.poolsSeparated) failures.push('As listas de criaturas do Nether e do mundo superior se sobrepõem.');
+  if (!netherMobAudit.spawnSurfaceBelowBedrock) failures.push('Não foi encontrada uma superfície válida de netherrack para spawn abaixo da bedrock.');
+  if (!netherMobAudit.dimensionDetection) failures.push('A detecção de dimensão não separa o Nether do mundo superior.');
+  console.log('Nether mob spawning regression:', JSON.stringify(netherMobAudit));
 
   const doorAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditDoor(x, z), selectedVillages[0]);
   if (!doorAudit.opened) failures.push('A porta não mudou para o estado aberto.');
