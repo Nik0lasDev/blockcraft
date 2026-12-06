@@ -3080,7 +3080,7 @@ function renderArmorSlots(){
   const type=equippedArmor[slotName],cell=document.createElement('div'),button=document.createElement('button');
   cell.className='armor-equipment-cell';button.type='button';button.className='inventory-slot armor-slot'+(type?'':' empty');
   button.dataset.armorSlot=slotName;button.dataset.dropTarget="true";const slotLabel=typeof labels[slotName]==='function'?labels[slotName](type):labels[slotName];button.setAttribute('aria-label',slotLabel+(type?' equipada: '+BLOCK_LABELS[type]:' vazia'));
-  button.title=type?BLOCK_LABELS[type]+' · botão direito para remover':'Espaço para '+labels[slotName].toLowerCase();
+  button.title=type?BLOCK_LABELS[type]+' · botão direito para remover':'Espaço para '+slotLabel.toLowerCase();
   if(type){
    const swatch=document.createElement('span');swatch.className='swatch '+type;button.append(swatch);
    const max=armorMaxDurability(type),remaining=Math.max(0,Math.min(max,armorDurability[type]??max)),bar=document.createElement('span'),fill=document.createElement('i');
