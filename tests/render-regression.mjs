@@ -51,6 +51,11 @@ try {
   if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
+  const glowstoneAudit = await page.evaluate(() => window.__blockcraftTest.auditGlowstoneGeneration());
+  if (!glowstoneAudit.overworldBlocked) failures.push('A geração de estruturas ainda permite pedra luminosa no mundo normal.');
+  if (!glowstoneAudit.netherGlowstoneGenerated) failures.push('O Nether não gerou pedras luminosas.');
+  console.log('Glowstone dimension regression:', JSON.stringify(glowstoneAudit));
+
   const netherAudit = await page.evaluate(() => window.__blockcraftTest.auditNether());
   if (!netherAudit.chunkLoaded || netherAudit.netherrack <= 0) failures.push('O Nether não gerou terreno de netherrack abaixo da bedrock.');
   if (netherAudit.lava <= 0) failures.push('O Nether não gerou o mar de lava subterrâneo.');
