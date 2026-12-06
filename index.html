@@ -2104,7 +2104,7 @@ function addLoadedBlock(chunk,x,y,z,type){
  if(!chunk||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||!BLOCK_TYPES.includes(type))return false;
  const id=key(x,y,z),owner=chunks.get(chunkKey(chunkCoord(x),chunkCoord(z)))||chunk,previous=blocks.get(id);
  if(previous){const oldOwner=chunks.get(previous.chunkKey)||chunks.get(chunkKey(chunkCoord(previous.x),chunkCoord(previous.z)));if(oldOwner&&oldOwner!==owner){oldOwner.blockKeys.delete(id);oldOwner.revision=(oldOwner.revision||0)+1;oldOwner.needsRebuild=true;}}
- if((type==='water'||type==='lava')&&!fluidLevels.has(id))fluidLevels.set(id,0);
+ if((type==='water'||(type==='lava'&&y!==-30))&&!fluidLevels.has(id))fluidLevels.set(id,0);
  blocks.set(id,{x,y,z,type,chunkKey:owner.key});owner.blockKeys.add(id);owner.revision=(owner.revision||0)+1;
  if(owner!==chunk)owner.needsRebuild=true;
  return true;
@@ -2588,7 +2588,7 @@ function putBlock(x,y,z,type,save=true){
  notifyAdjacentObservers(x,y,z);
  const id=key(x,y,z),cx=chunkCoord(x),cz=chunkCoord(z);
  if(save)blockOverrides.set(id,type);
- if(type==='water'||type==='lava'){if(save||!fluidLevels.has(id))fluidLevels.set(id,0);}else fluidLevels.delete(id);
+ if(type==='water'||(type==='lava'&&y!==-30)){if(save||!fluidLevels.has(id))fluidLevels.set(id,0);}else fluidLevels.delete(id);
  if(type==='fire'){if(save||!fireTimers.has(id))fireTimers.set(id,9);}else fireTimers.delete(id);
  let chunk=getChunk(cx,cz);
  if(!chunk)chunk=generateChunk(cx,cz);
@@ -4565,7 +4565,9 @@ if(new URLSearchParams(location.search).has('test')){
    if(!chunk)return {chunkLoaded:false,netherrack:0,lava:0,bedrock:false,icePickaxeCanMine: false,otherPickaxeCanMine:false};
    let netherrack=0,lava=0,bedrock=false;
    for(const id of chunk.blockKeys){const b=blocks.get(id);if(!b)continue;if(b.y<0&&b.type==='netherrack')netherrack++;if(b.y===-30&&b.type==='lava')lava++;if(b.y===-34&&b.type==='bedrock')bedrock=true;}
-   return {chunkLoaded:true,netherrack,lava,bedrock,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
+   const staticLavaSimulationEntries=[...chunk.blockKeys].filter(id=>{const block=blocks.get(id);return block?.type==='lava'&&block.y===-30&&fluidLevels.has(id);}).length;
+   const probeId=key(1,-29,1);putBlock(1,-29,1,'lava',false);const dynamicLavaTracked=fluidLevels.has(probeId);removeBlock(1,-29,1,false);
+   return {chunkLoaded:true,netherrack,lava,bedrock,staticLavaSimulationEntries,dynamicLavaTracked,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
   },
   findRiver(radius=1024,step=8){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
