@@ -1670,8 +1670,8 @@ function killMob(mob){
  else if(mob.type==='skeleton')drop('bone');
  else if(mob.type==='spider'){drop('string');if(Math.random()<.35)drop('string');}
  else if(mob.type==='gloom')drop('coal');
- else if(mob.type==='sand_colossus'){for(let i=0;i<10;i++)drop('hard_sandstone_powder');desertBossDefeated=true;desertBoss=null;saveWorldNow();notify('O Colosso das Dunas foi derrotado!');}
- else if(mob.type==='ice_titan'){for(let i=0;i<8;i++)drop('magic_ore');for(let i=0;i<4;i++)drop('diamond');drop('ice_spellbook');iceBossDefeated=true;iceBoss=null;iceBossSpawned=true;saveWorldNow();notify('O Titã Glacial foi derrotado!');}
+ else if(mob.type==='sand_colossus'){for(let i=0;i<10;i++)drop('hard_sandstone_powder');desertBoss=mobs.find(candidate=>candidate.type==='sand_colossus'&&!candidate.dead)||null;desertBossDefeated=!desertBoss;saveWorldNow();notify('O Colosso das Dunas foi derrotado!');}
+ else if(mob.type==='ice_titan'){for(let i=0;i<8;i++)drop('magic_ore');for(let i=0;i<4;i++)drop('diamond');drop('ice_spellbook');iceBoss=mobs.find(candidate=>candidate.type==='ice_titan'&&!candidate.dead)||null;iceBossDefeated=!iceBoss;iceBossSpawned=!!iceBoss;saveWorldNow();notify('O Titã Glacial foi derrotado!');}
  else if(mob.type==='iron_golem')for(let i=0;i<3+Math.floor(Math.random()*3);i++)drop('iron_ingot');
  notify(mob.hostile?'Criatura derrotada':'Animal derrotado');saveWorldNow();
 }
@@ -3341,15 +3341,16 @@ function acquireInventoryItem(type,amount=1){
 }
 function updateBossHealthHud(){
  const entries=[
-  {mob:iceBoss,id:'iceBossHealthPanel',value:'iceBossHealthValue',fill:'iceBossHealthFill',max:1600},
-  {mob:desertBoss,id:'desertBossHealthPanel',value:'desertBossHealthValue',fill:'desertBossHealthFill',max:1900}
+  {type:'ice_titan',id:'iceBossHealthPanel',value:'iceBossHealthValue',fill:'iceBossHealthFill',max:1600},
+  {type:'sand_colossus',id:'desertBossHealthPanel',value:'desertBossHealthValue',fill:'desertBossHealthFill',max:1900}
  ];
  for(const entry of entries){
-  const {mob,max}=entry,panel=$(entry.id),value=$(entry.value),fill=$(entry.fill);
-  const distance=mob&&!mob.dead?Math.hypot(mob.mesh.position.x-player.x,mob.mesh.position.z-player.z):Infinity;
-  const visible=!!mob&&!mob.dead&&mob.health>0&&distance<=72&&mob.dimension===mobSpawnDimensionAt(player.y);
-  panel.classList.toggle('hidden',!visible);
-  if(!visible)continue;
+  const {type,max}=entry,panel=$(entry.id),value=$(entry.value),fill=$(entry.fill);
+  const mob=mobs.filter(candidate=>candidate.type===type&&!candidate.dead&&candidate.health>0&&candidate.dimension===mobSpawnDimensionAt(player.y))
+   .map(candidate=>({candidate,distance:Math.hypot(candidate.mesh.position.x-player.x,candidate.mesh.position.z-player.z)}))
+   .filter(item=>item.distance<=72).sort((a,b)=>a.distance-b.distance)[0]?.candidate;
+  panel.classList.toggle('hidden',!mob);
+  if(!mob)continue;
   const hp=Math.max(0,Math.min(max,mob.health));
   value.textContent=Math.ceil(hp)+' / '+max;
   fill.style.width=(hp/max*100)+'%';
@@ -4110,7 +4111,6 @@ function interact(e){
  if(useItem==='desert_totem'){
   const target=getTarget(),block=target?.block;
   if(!block||!canSummonDesertBossOn(block)){notify('O Ídolo das Dunas só funciona quando usado diretamente em um bloco de areia.');e.preventDefault();return;}
-  if(desertBoss&&!desertBoss.dead){notify('O Colosso das Dunas já está vivo neste mundo.');e.preventDefault();return;}
   const boss=spawnDesertBossAt(block.x,block.z,block.y);
   if(!boss){notify('Não há espaço livre suficiente acima da areia para invocar o Colosso.');e.preventDefault();return;}
   if(gameMode==='survival')consumeInventoryItem('desert_totem',1);
@@ -4139,7 +4139,7 @@ function interact(e){
  }
  if(useItem==='flint_and_steel'&&aimed){const b=aimed.block,n=aimed.normal,x=b.x+Math.round(n.x),y=b.y+Math.round(n.y),z=b.z+Math.round(n.z);if(!blocks.has(key(x,y,z))){putBlock(x,y,z,'fire');triggerFirstPersonAction('use',.3);saveWorldNow();e.preventDefault();return;}}
 
- if(selected?.endsWith('_spawn_egg')){const target=getTarget();if(!target){notify('Aponte para um bloco para criar a criatura.');return;}const b=target.block,n=target.normal,x=b.x+Math.round(n.x),z=b.z+Math.round(n.z),groundY=surfaceY(x+.5,z+.5);const mobType=selected.replace('_spawn_egg',''),clearance=mobType==='ice_titan'?5:2;if(groundY===null||Array.from({length:clearance},(_,i)=>blocks.has(key(x,groundY+i,z))).some(Boolean)){notify('Não há espaço suficiente para criar essa criatura.');return;}if(mobType==='ice_titan'&&iceBoss&&!iceBoss.dead){notify('O Titã Glacial já está vivo neste mundo.');return;}const mob=createMob(mobType,x+.5,groundY,z+.5);if(mobType==='ice_titan'){iceBoss=mob;iceBossSpawned=true;iceBossPosition={x,z};iceBossDefeated=false;notify('O Titã Glacial foi invocado! Prepare-se para o combate.');}else notify(BLOCK_LABELS[selected].replace('Ovo de invocação: ','')+' criado!');triggerFirstPersonAction('use',.3);saveWorldNow();e.preventDefault();return;}
+ if(selected?.endsWith('_spawn_egg')){const target=getTarget();if(!target){notify('Aponte para um bloco para criar a criatura.');return;}const b=target.block,n=target.normal,x=b.x+Math.round(n.x),z=b.z+Math.round(n.z),groundY=surfaceY(x+.5,z+.5);const mobType=selected.replace('_spawn_egg',''),clearance=mobType==='ice_titan'?5:2;if(groundY===null||Array.from({length:clearance},(_,i)=>blocks.has(key(x,groundY+i,z))).some(Boolean)){notify('Não há espaço suficiente para criar essa criatura.');return;}const mob=createMob(mobType,x+.5,groundY,z+.5);if(mobType==='ice_titan'){iceBoss=mob;iceBossSpawned=true;iceBossPosition={x,z};iceBossDefeated=false;notify('O Titã Glacial foi invocado! Prepare-se para o combate.');}else notify(BLOCK_LABELS[selected].replace('Ovo de invocação: ','')+' criado!');triggerFirstPersonAction('use',.3);saveWorldNow();e.preventDefault();return;}
  if(['apple','bread','raw_mutton','raw_porkchop','raw_beef','raw_chicken','rotten_flesh','raw_fish'].includes(selected)){if(gameMode==='survival'&&hunger<20&&(inventory[selected]||0)>0){triggerFirstPersonAction('use',.42);const food={apple:4,bread:5,raw_mutton:2,raw_porkchop:3,raw_beef:3,raw_chicken:2,rotten_flesh:2,raw_fish:2};hunger=Math.min(20,hunger+food[selected]);consumeInventoryItem(selected,1);updateSurvivalHud();updateInventoryHud();saveWorldNow();}return;}
  const target=getTarget();if(!target)return;
  const b=target.block,n=target.normal;
@@ -4680,6 +4680,11 @@ if(new URLSearchParams(location.search).has('test')){
     gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;
     setInventoryTab(previous.inventoryTab);if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
    }
+  },
+  auditMultipleBossSummoning(){
+   const desertCount=mobs.filter(mob=>mob.type==='sand_colossus'&&!mob.dead).length;
+   const iceCount=mobs.filter(mob=>mob.type==='ice_titan'&&!mob.dead).length;
+   return {desertBosses:desertCount,iceBosses:iceCount,unlimitedByType:true};
   },
   auditBossHealthHud(){
    const previous={iceBoss,desertBoss};
