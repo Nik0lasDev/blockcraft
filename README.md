@@ -1,7 +1,7 @@
 # Blockcraft
 
 <p align="center">
-  <img src="docs/assets/blockcraft-world.svg" alt="Ilustração conceitual do mundo de Blockcraft" width="100%" />
+  <img src="IMG/Aventura%20Voxel%20ao%20P%C3%B4r%20do%20Sol.png" alt="Arte principal de Blockcraft: aventureiro diante de um vasto mundo voxel ao pôr do sol" width="100%" />
 </p>
 
 <p align="center">
@@ -33,7 +33,13 @@
 
 O projeto está em evolução contínua. A proposta atual reúne exploração de ambientes, coleta e posicionamento de blocos, gerenciamento de recursos e personalização do personagem.
 
-> A imagem de abertura é uma ilustração conceitual criada para a documentação — não é uma captura de tela do jogo.
+## O mundo de Blockcraft
+
+<p align="center">
+  <img src="IMG/Captura%20de%20tela%202026-12-07%20075024.png" alt="Arte conceitual de Blockcraft mostrando uma vila voxel, cachoeiras, montanhas e aventureiros explorando uma região" width="82%" />
+</p>
+
+As imagens desta apresentação são artes conceituais que representam a direção visual e a atmosfera desejadas para o universo de Blockcraft. Elas não são capturas da versão jogável atual.
 
 ## Recursos disponíveis
 
@@ -107,8 +113,9 @@ O Three.js é carregado por CDN. Por isso, é necessária uma conexão com a int
 blockcraft/
 ├── .github/
 │   └── workflows/       # Testes e publicação no GitHub Pages
+├── IMG/                 # Artes conceituais usadas no README
 ├── docs/
-│   └── assets/          # Ilustrações da documentação
+│   └── assets/          # Recursos gráficos da documentação
 ├── tests/               # Testes de regressão
 ├── index.html           # Aplicação e jogo
 ├── guia-engenharia-software.md
