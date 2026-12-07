@@ -1,50 +1,85 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
-<title id="title">Blockcraft — mundo de blocos</title>
-<desc id="desc">Ilustração de um mundo 3D em blocos com campos verdes, árvores cúbicas, montanhas, água e um aventureiro.</desc>
+<title id="title">Blockcraft — construa, explore e sobreviva</title>
+<desc id="desc">Paisagem panorâmica voxel com castelo, vila, montanhas, floresta, rio, ponte e aventureiro.</desc>
 <defs>
-  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#75c8f2"/><stop offset="1" stop-color="#d7f0dc"/></linearGradient>
-  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#55b9d5"/><stop offset="1" stop-color="#287da8"/></linearGradient>
-  <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#9bd36d"/><stop offset="1" stop-color="#4b9a4e"/></linearGradient>
-  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="10"/></filter>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#174c86"/><stop offset=".52" stop-color="#f7a96c"/><stop offset="1" stop-color="#f5d28a"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff7bd"/><stop offset="1" stop-color="#ff9c49"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#72d5e7"/><stop offset="1" stop-color="#176a9c"/></linearGradient>
+ <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#a5dc63"/><stop offset="1" stop-color="#428c45"/></linearGradient>
+ <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#aab8c3"/><stop offset="1" stop-color="#526579"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#b9783d"/><stop offset="1" stop-color="#633b2b"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+ <pattern id="brick" width="44" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H44M0 12H44M22 0V12M0 12V24M44 12V24" fill="none" stroke="#34495b" stroke-opacity=".32" stroke-width="2"/></pattern>
+ <pattern id="grassDots" width="34" height="28" patternUnits="userSpaceOnUse"><path d="m6 22 4-8 4 8m9 0 3-6 3 6" fill="none" stroke="#d3f28a" stroke-opacity=".45" stroke-width="2"/></pattern>
 </defs>
+<!-- sky and distant world -->
 <rect width="1200" height="560" fill="url(#sky)"/>
-<circle cx="965" cy="105" r="48" fill="#fff2b4" opacity=".9"/>
-<g fill="#fff" opacity=".62"><path d="M125 116h120a27 27 0 0 0-50-15 34 34 0 0 0-70 15z"/><path d="M720 78h88a20 20 0 0 0-37-12 25 25 0 0 0-51 12z"/></g>
-<path d="M0 322 160 188l105 95 142-175 154 186 133-122 172 146 135-119 199 139v222H0z" fill="#8aa9a2"/>
-<path d="m160 188 55 50 50 45-105-18-44 37-40-30zM407 108l73 88 81 98-154-38-57 24-46-42zM694 172l70 70 102 76-133-25-61 29-47-44zM1001 199l82 66 117 57-142-20-59 24-52-42z" fill="#e7f3e9" opacity=".95"/>
-<path d="M0 340 175 270l150 64 142-65 160 70 155-65 174 70 130-59 114 55v220H0z" fill="url(#hill)"/>
-<path d="M0 403 165 356l156 48 142-42 158 51 140-52 158 48 145-44 136 39v156H0z" fill="#4b9148"/>
-<ellipse cx="590" cy="505" rx="390" ry="30" fill="#183d37" opacity=".22" filter="url(#shadow)"/>
-<!-- water channel -->
-<path d="m0 445 130-27 110 24 102-18 115 27 105-16 130 28 120-13 120 30 168-24v104H0z" fill="url(#water)"/>
-<path d="m0 457 130-27 110 24 102-18 115 27 105-16 130 28 120-13 120 30 168-24" fill="none" stroke="#a8edf0" stroke-width="5" opacity=".7"/>
-<g stroke="#356c39" stroke-width="3" stroke-linejoin="round">
-  <g transform="translate(120 240)"><path d="M31 70h28v84H31z" fill="#8b5a35"/><path d="m-4 70 49-42 49 42-49 42z" fill="#5fae4d"/><path d="m-4 70 49 42v42L-4 112z" fill="#3e8540"/><path d="m45 112 49-42v42l-49 42z" fill="#34763b"/><path d="m9 30 36-32 36 32-36 31z" fill="#76c65a"/><path d="m9 30 36 31v32L9 61z" fill="#4a9b43"/><path d="m45 61 36-31v31L45 93z" fill="#3c873d"/></g>
-  <g transform="translate(920 245) scale(1.15)"><path d="M31 70h28v84H31z" fill="#8b5a35"/><path d="m-4 70 49-42 49 42-49 42z" fill="#5fae4d"/><path d="m-4 70 49 42v42L-4 112z" fill="#3e8540"/><path d="m45 112 49-42v42l-49 42z" fill="#34763b"/><path d="m9 30 36-32 36 32-36 31z" fill="#76c65a"/><path d="m9 30 36 31v32L9 61z" fill="#4a9b43"/><path d="m45 61 36-31v31L45 93z" fill="#3c873d"/></g>
+<circle cx="260" cy="286" r="110" fill="#ffbf73" opacity=".35" filter="url(#soft)"/>
+<circle cx="260" cy="286" r="48" fill="url(#sun)"/>
+<g fill="#fff0dc" opacity=".32"><path d="M60 126h140a25 25 0 0 0-46-15 36 36 0 0 0-69 15z"/><path d="M850 86h116a22 22 0 0 0-42-12 30 30 0 0 0-58 12z"/></g>
+<!-- mountain silhouettes -->
+<path d="M0 360 120 235l74 63 145-181 126 170 102-102 122 133 126-175 143 172 99-104 143 151v198H0z" fill="#526d83"/>
+<path d="m339 117 55 72 71 98-95-32-75 36-49-43zM693 143l49 67 75 88-99-24-65 31-48-39zM1057 204l50 51 93 75-103-22-61 25-49-38z" fill="#d9e6e6"/>
+<path d="M0 382 154 308l140 48 142-72 130 76 156-80 145 76 132-75 201 91v188H0z" fill="#527f4c"/>
+<path d="M0 415 160 350l135 47 150-60 134 69 155-65 143 62 139-54 184 74v137H0z" fill="url(#grass)"/>
+<!-- distant forest -->
+<g opacity=".9">
+ <g fill="#245b43"><path d="m42 352 28-72 28 72z"/><path d="m84 367 34-90 34 90z"/><path d="m1020 365 30-78 30 78z"/><path d="m1080 378 40-104 40 104z"/><path d="m1135 383 29-75 29 75z"/></g>
+ <g fill="#39794a"><path d="m55 346 15-42 15 42z"/><path d="m1040 358 18-47 18 47z"/><path d="m1102 369 18-48 18 48z"/></g>
 </g>
-<!-- voxel rocks -->
-<g stroke="#586d69" stroke-width="2" stroke-linejoin="round">
- <path d="m310 367 45-26 46 26-46 27z" fill="#b7c5bf"/><path d="m310 367 45 27v38l-45-26z" fill="#82968f"/><path d="m355 394 46-27v38l-46 27z" fill="#687e77"/>
- <path d="m800 363 35-20 36 20-36 21z" fill="#b7c5bf"/><path d="m800 363 35 21v30l-35-21z" fill="#82968f"/><path d="m835 384 36-21v30l-36 21z" fill="#687e77"/>
+<!-- castle hill and castle -->
+<path d="m700 367 120-89 145 18 105 86-65 81H710z" fill="#6f9850"/>
+<g stroke="#34485b" stroke-width="3" stroke-linejoin="round">
+ <path d="m797 214 180-35 94 49v119l-94 47-180-42z" fill="url(#stone)"/>
+ <path d="m797 214 180 34v146l-180-42z" fill="#778a99"/>
+ <path d="m977 248 94-20v119l-94 47z" fill="#536a7d"/>
+ <path d="m797 214 180 34 94-20-181-37z" fill="#d1d8d8"/>
+ <path d="m821 192v-64l45-20 45 20v78z" fill="#8497a4"/><path d="m821 128 45 19 45-19-45-20z" fill="#d2d8d8"/>
+ <path d="m821 128 45 19v45l-45-18z" fill="#758a9a"/><path d="m866 147 45-19v46l-45 18z" fill="#536a7b"/>
+ <path d="m955 176v-78l49-22 49 22v104z" fill="#8e9eaa"/><path d="m955 98 49 20 49-20-49-22z" fill="#e0e2dc"/><path d="m955 98 49 20v65l-49-20z" fill="#7b8d9b"/><path d="m1004 118 49-20v65l-49 20z" fill="#5c7182"/>
+ <path d="m1052 217v-59l34-17 34 17v73z" fill="#8d9eaa"/><path d="m1052 158 34 15 34-15-34-17z" fill="#e0e2dc"/>
+ <path d="M846 289h26v44h-26zM922 277h26v44h-26zM995 294h26v44h-26z" fill="#263b4d"/>
+ <path d="M875 370v-65q27-42 54 0v65z" fill="#263b4d"/><path d="M875 305q27-42 54 0" fill="none" stroke="#d9c49b" stroke-width="5"/>
+ <path d="m876 220 27 13v53l-27-11z" fill="#d9ad44"/><path d="m903 233 28-11v53l-28 11z" fill="#bd8734"/><path d="m889 237 13 6 14-6-14-7z" fill="#f3d879"/>
+ <path d="m977 282 29 10v54l-29-11z" fill="#d9ad44"/><path d="m1006 292 29-11v54l-29 11z" fill="#bd8734"/>
 </g>
-<!-- player -->
-<g transform="translate(575 255)" stroke="#253b43" stroke-width="3" stroke-linejoin="round">
- <path d="m-23 89 18-7 17 7v54l-17 8-18-8z" fill="#315b9a"/>
- <path d="m-23 89-17 9v49l17 4z" fill="#244777"/><path d="m-5 96 17-7 17 9v49l-17 6-17-10z" fill="#1f3e69"/>
- <path d="m-25 22 20-9 23 9v45l-23 12-20-12z" fill="#b66d3d"/>
- <path d="m-25 22-16 9v37l16 11z" fill="#8c4f32"/><path d="m-5 13 23 9 17 9-23 12-22-9z" fill="#d28a4c"/>
- <path d="m-23 2 20-16 22 16v20l-22 10-20-10z" fill="#e5b77d"/>
- <path d="m-23 2-14 8v17l14 5z" fill="#bd875c"/><path d="m-3-14 22 16 15 8-22 12-21-10z" fill="#d9a66e"/>
- <path d="m-16 5h5v5h-5zm18 0h5v5H2z" fill="#26343b" stroke="none"/>
- <path d="m-22 69-13 10 5 36 16 3 8-31z" fill="#c58a5c"/><path d="m17 69 14 9-4 37-16 3-8-31z" fill="#d39b68"/>
+<!-- village buildings -->
+<g stroke="#493b32" stroke-width="3" stroke-linejoin="round">
+ <g transform="translate(610 346)"><path d="m0 45 55-30 57 30v66H0z" fill="#d6b37c"/><path d="m0 45 55 30v66L0 111z" fill="#b68b5c"/><path d="m55 75 57-30v66l-57 30z" fill="#8b6749"/><path d="m-10 45 65-48 67 48-67 39z" fill="#a95332"/><path d="m-10 45 65 39 67-39" fill="none" stroke="#e28b4c" stroke-width="7"/><path d="m43 89 23-10v40l-23 10z" fill="#35495a"/><path d="m8 63 18 10v18L8 81zM82 61l18-9v19l-18 9z" fill="#f7c76b"/></g>
+ <g transform="translate(760 382) scale(.78)"><path d="m0 45 55-30 57 30v66H0z" fill="#d6b37c"/><path d="m0 45 55 30v66L0 111z" fill="#b68b5c"/><path d="m55 75 57-30v66l-57 30z" fill="#8b6749"/><path d="m-10 45 65-48 67 48-67 39z" fill="#a95332"/><path d="m-10 45 65 39 67-39" fill="none" stroke="#e28b4c" stroke-width="7"/><path d="m43 89 23-10v40l-23 10z" fill="#35495a"/></g>
+ <g transform="translate(1020 378) scale(.66)"><path d="m0 45 55-30 57 30v66H0z" fill="#d6b37c"/><path d="m0 45 55 30v66L0 111z" fill="#b68b5c"/><path d="m55 75 57-30v66l-57 30z" fill="#8b6749"/><path d="m-10 45 65-48 67 48-67 39z" fill="#a95332"/><path d="m-10 45 65 39 67-39" fill="none" stroke="#e28b4c" stroke-width="7"/><path d="m43 89 23-10v40l-23 10z" fill="#35495a"/></g>
 </g>
-<!-- grass block foreground -->
-<g stroke="#34733e" stroke-width="3" stroke-linejoin="round">
- <path d="m365 420 70-40 72 40-72 42z" fill="#7cc65a"/><path d="m365 420 70 42v66l-70-41z" fill="#805536"/><path d="m435 462 72-42v67l-72 41z" fill="#65452f"/>
- <path d="m730 423 61-35 62 35-62 36z" fill="#7cc65a"/><path d="m730 423 61 36v58l-61-35z" fill="#805536"/><path d="m791 459 62-36v58l-62 36z" fill="#65452f"/>
+<!-- river and waterfall -->
+<path d="M1190 327 1150 358 1124 412 1070 435 1028 482 944 491 886 470 816 497 755 488 701 514 640 501 588 527 518 510 462 536 391 518 331 546 0 560v-17l331-19 60-25 71 18 56-23 70 13 52-24 61 13 56-28 71 10 58-28 66 15 43-44 54-23 40-54 50-29z" fill="url(#water)"/>
+<path d="M1162 349q-12 44-44 81t-79 57" fill="none" stroke="#b5f4f0" stroke-width="9" opacity=".9"/>
+<path d="M0 545q90-21 177-4t175-5 174-1 180-10 184 3 155-11 155 5" fill="none" stroke="#a4edf0" stroke-width="5" opacity=".75"/>
+<!-- bridge -->
+<g stroke="#593e2b" stroke-width="4" stroke-linejoin="round"><path d="m470 480 160-19 124 38-164 23z" fill="#b77a43"/><path d="m470 480 120 42v17l-120-42z" fill="#70482e"/><path d="m590 522 164-23v17l-164 23z" fill="#583c2c"/><path d="m495 475v-23m34 15v-24m36 18v-25m36 20v-24m36 20v-23m36 20v-22m36 19v-20" stroke="#e2ad68" stroke-width="7"/></g>
+<!-- farms -->
+<g transform="translate(835 453)" stroke="#754d2d" stroke-width="3"><path d="m0 22 120-25 96 30-120 31z" fill="#8b5a31"/><path d="m12 23 108-20 75 23-108 24z" fill="#d3a34b"/><path d="m25 22 9-17m23 23 8-17m24 22 8-17m24 21 8-17m24 22 8-17" stroke="#e8cf67" stroke-width="6"/><path d="m0 22 0 28 96 30 0-32z" fill="#6c492d"/><path d="m96 48 120-21v29L96 80z" fill="#503d2b"/></g>
+<!-- trees in foreground -->
+<g stroke="#493a2d" stroke-width="3" stroke-linejoin="round">
+ <g transform="translate(80 332)"><path d="M25 67h28v93H25z" fill="url(#wood)"/><path d="m-8 67 47-40 47 40-47 39z" fill="#62b94e"/><path d="m-8 67 47 39v40L-8 107z" fill="#3c8743"/><path d="m39 106 47-39v40l-47 39z" fill="#2d713c"/><path d="m4 28 35-32 35 32-35 30z" fill="#83d45a"/><path d="m4 28 35 30v34L4 62z" fill="#55a94b"/><path d="m39 58 35-30v34L39 92z" fill="#347f40"/></g>
+ <g transform="translate(1110 353) scale(.8)"><path d="M25 67h28v93H25z" fill="url(#wood)"/><path d="m-8 67 47-40 47 40-47 39z" fill="#62b94e"/><path d="m-8 67 47 39v40L-8 107z" fill="#3c8743"/><path d="m39 106 47-39v40l-47 39z" fill="#2d713c"/><path d="m4 28 35-32 35 32-35 30z" fill="#83d45a"/><path d="m4 28 35 30v34L4 62z" fill="#55a94b"/><path d="m39 58 35-30v34L39 92z" fill="#347f40"/></g>
 </g>
-<g fill="#d8f2c4" opacity=".75"><path d="m420 432 18 11 18-11-18-10z"/><path d="m775 432 16 9 17-9-17-9z"/></g>
-<rect x="28" y="28" width="290" height="56" rx="12" fill="#0c2938" opacity=".72"/>
-<text x="52" y="65" fill="#fff" font-family="Arial,sans-serif" font-size="28" font-weight="800" letter-spacing="2">BLOCKCRAFT</text>
-<text x="1165" y="526" text-anchor="end" fill="#fff" opacity=".75" font-family="Arial,sans-serif" font-size="12" letter-spacing="2">ILUSTRAÇÃO CONCEITUAL</text>
+<!-- adventurer foreground -->
+<g transform="translate(340 330)" stroke="#243543" stroke-width="4" stroke-linejoin="round">
+ <ellipse cx="25" cy="190" rx="80" ry="14" fill="#193c34" opacity=".3" stroke="none"/>
+ <path d="m-17 115 35-10 39 13 6 65-38 13-43-17z" fill="#294f8b"/><path d="m-17 115-28 17 7 53 28 14z" fill="#1c3d70"/><path d="m18 118 39-13 24 18-8 61-37 12z" fill="#203d6a"/>
+ <path d="m-20 45 39-17 41 18v65l-42 21-38-20z" fill="#a95e37"/><path d="m-20 45-29 17v47l29 23z" fill="#7b452f"/><path d="m19 28 41 18 25 16-42 20-44-20z" fill="#d58a4c"/>
+ <path d="m-18 22 38-29 41 28v28l-41 19-38-18z" fill="#d8a779"/><path d="m-18 22-26 14v24l26 8z" fill="#b77e58"/><path d="m20-7 41 28 25 14-43 20-43-20z" fill="#c99468"/>
+ <path d="m-12 25h9v9h-9zm34 0h9v9h-9z" fill="#26333c" stroke="none"/>
+ <path d="m-16 48-34 23 9 52 28 5 18-43z" fill="#c18a62"/><path d="m61 49 34 18-9 57-28 8-17-44z" fill="#d19a6b"/>
+ <path d="m-42 64-34 8-10 78 36 11 31-66z" fill="#a62f2e"/><path d="m-42 64-30 20-8 67 31-10z" fill="#792426"/>
+ <path d="m74 83 47-47 11 10-42 56z" fill="#765032"/><path d="m111 42 9-26 8 25 25 9-25 9-8 25-9-25-24-9z" fill="#5ec9ef"/>
+ <path d="m-9 175-30 7-5 54 34 7 20-48z" fill="#68462f"/><path d="m32 181 33-9 16 51-31 19-29-35z" fill="#68462f"/>
+</g>
+<!-- HUD-like game identity plate -->
+<rect x="26" y="24" width="390" height="72" rx="12" fill="#102b3c" fill-opacity=".82" stroke="#d5b06b" stroke-width="2"/>
+<text x="48" y="68" fill="#fff" font-family="Arial,sans-serif" font-size="38" font-weight="900" letter-spacing="2">BLOCKCRAFT</text>
+<text x="50" y="86" fill="#cce9c2" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="4">CONSTRUA • EXPLORE • SOBREVIVA</text>
+<rect x="876" y="24" width="298" height="56" rx="10" fill="#102b3c" fill-opacity=".76" stroke="#d5b06b" stroke-width="2"/>
+<text x="1025" y="48" text-anchor="middle" fill="#fff3d2" font-family="Arial,sans-serif" font-size="17" font-weight="800">SEU MUNDO, SUAS REGRAS</text>
+<text x="1025" y="66" text-anchor="middle" fill="#d3e8ef" font-family="Arial,sans-serif" font-size="11" letter-spacing="2">UMA AVENTURA EM CADA BLOCO</text>
+<path d="M0 0h1200v560H0z" fill="url(#grassDots)" opacity=".15" pointer-events="none"/>
 </svg>
