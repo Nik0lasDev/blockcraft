@@ -563,15 +563,15 @@ firstPersonArm.rotation.set(-.08,-.12,-.32);
 camera.add(firstPersonArm);
 scene.add(camera);
 const firstPersonItem=new THREE.Group();
-firstPersonItem.position.set(.38,-.38,-.78);
+firstPersonItem.position.set(.39,-.45,-.82);
 // A mão mantém os modelos voltados para a câmera; cada família aplica sua
 // própria inclinação local sem girar o item para o lado ou para trás.
-firstPersonItem.rotation.set(.42,0,.18);
+firstPersonItem.rotation.set(.34,0,.12);
 firstPersonItem.scale.setScalar(.78);
 camera.add(firstPersonItem);
 const firstPersonOffhandArm=new THREE.Group();const offhandArmMesh=new THREE.Mesh(createFirstPersonArmGeometry([[32,52,4,12],[40,52,4,12],[36,48,4,4],[40,48,4,4],[36,52,4,12],[44,52,4,12]]),firstPersonOffhandArmMaterial);offhandArmMesh.position.set(0,-.18,0);offhandArmMesh.frustumCulled=false;offhandArmMesh.renderOrder=998;firstPersonOffhandArm.add(offhandArmMesh);firstPersonOffhandArm.position.set(-.39,-.48,-.78);firstPersonOffhandArm.rotation.set(-.08,.12,.32);camera.add(firstPersonOffhandArm);
-const firstPersonOffhand=new THREE.Group();firstPersonOffhand.position.set(-.42,-.42,-.72);firstPersonOffhand.scale.setScalar(.58);camera.add(firstPersonOffhand);let firstPersonOffhandType=null;
-function updateOffhandModel(){const type=BLOCK_TYPES.includes(offhandItem)?offhandItem:null;firstPersonOffhand.visible=started&&!dead&&!!type;firstPersonOffhandArm.visible=started&&!dead&&!!type;if(type===firstPersonOffhandType)return;for(const child of [...firstPersonOffhand.children]){firstPersonOffhand.remove(child);child.traverse(node=>{if(node.geometry)node.geometry.dispose();});}firstPersonOffhandType=type;if(!type)return;const model=createItemModel(type);model.traverse(node=>{if(!node.isMesh)return;const cv=m=>new THREE.MeshBasicMaterial({map:m.map||null,color:m.color||0xffffff,transparent:!!m.transparent,opacity:m.opacity??1,depthWrite:false,side:THREE.DoubleSide});node.material=Array.isArray(node.material)?node.material.map(cv):cv(node.material);node.frustumCulled=false;node.renderOrder=1001;});model.scale.setScalar(type==='shield'?.72:.5);firstPersonOffhand.add(model);}
+const firstPersonOffhand=new THREE.Group();firstPersonOffhand.position.set(-.42,-.46,-.78);firstPersonOffhand.scale.setScalar(.54);camera.add(firstPersonOffhand);let firstPersonOffhandType=null;
+function updateOffhandModel(){const type=BLOCK_TYPES.includes(offhandItem)?offhandItem:null;firstPersonOffhand.visible=started&&!dead&&!!type;firstPersonOffhandArm.visible=started&&!dead&&!!type;if(type===firstPersonOffhandType)return;for(const child of [...firstPersonOffhand.children]){firstPersonOffhand.remove(child);child.traverse(node=>{if(node.geometry)node.geometry.dispose();});}firstPersonOffhandType=type;if(!type)return;const model=createItemModel(type);model.traverse(node=>{if(!node.isMesh)return;const cv=m=>new THREE.MeshBasicMaterial({map:m.map||null,color:m.color||0xffffff,transparent:!!m.transparent,opacity:m.opacity??1,depthWrite:false,side:THREE.DoubleSide});node.material=Array.isArray(node.material)?node.material.map(cv):cv(node.material);node.frustumCulled=false;node.renderOrder=1001;});model.scale.setScalar(type==='shield'?.66:.46);model.position.set(0,-.045,0);firstPersonOffhand.add(model);}
 
 let firstPersonItemType=null;
 let firstPersonSwing=0;
@@ -609,29 +609,35 @@ function updateFirstPersonHeldItem(){
  // Ajusta escala e orientação por família para a silhueta ficar legível na mão.
  if(PLACEABLE_BLOCK_TYPES.includes(type)){
   // Blocos mostram a face frontal e um pouco da face superior.
-  model.scale.setScalar(.39);
+  model.scale.setScalar(.33);
+  model.position.set(0,-.07,0);
   model.rotation.set(.16,.58,.04);
  }else if(/_(pickaxe|axe|shovel|hoe|sword)$/.test(type)){
   // Ferramentas e espadas ficam com o cabo voltado para baixo e a cabeça/lâmina para cima.
-  model.scale.set(.72,.72,.72);
+  model.scale.set(.62,.62,.62);
+  model.position.set(0,-.09,0);
   model.rotation.set(.08,0,-.48);
- }else if(type==='fishing_rod'){model.scale.setScalar(.78);model.rotation.set(.12,0,-.58);
+ }else if(type==='fishing_rod'){model.scale.setScalar(.68);model.position.set(0,-.08,0);model.rotation.set(.12,0,-.58);
  }else if(['shears','flint_and_steel','bucket','water_bucket','lava_bucket','shield'].includes(type)){
-  model.scale.setScalar(.68);model.rotation.set(.12,0,-.12);
+  model.scale.setScalar(.58);model.position.set(0,-.06,0);model.rotation.set(.12,0,-.12);
  }else if(type==='bow'||BOW_STATS[type]){
   // O arco é um plano vertical: sua face deve ficar voltada para a câmera.
-  model.scale.setScalar(.72);
+  model.scale.setScalar(.64);
+  model.position.set(0,-.04,0);
   model.rotation.set(0,0,-.12);
  }else if(type==='arrow'){
   // O modelo da flecha foi construído apontando no eixo +X; gira para apontar
   // para a frente do jogador (eixo -Z da câmera).
-  model.scale.setScalar(.72);
+  model.scale.setScalar(.62);
+  model.position.set(0,-.04,0);
   model.rotation.set(0,Math.PI/2,0);
  }else if(/_(helmet|chestplate|leggings|boots)$/.test(type)){
-  model.scale.setScalar(.7);
+  model.scale.setScalar(.58);
+  model.position.set(0,-.06,0);
   model.rotation.set(0,0,0);
  }else{
-  model.scale.setScalar(.62);
+  model.scale.setScalar(.54);
+  model.position.set(0,-.06,0);
   model.rotation.set(.12,0,.08);
  }
  firstPersonItem.add(model);
