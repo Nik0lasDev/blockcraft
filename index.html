@@ -2428,14 +2428,40 @@ function rebuildChunk(chunk){
  }
  // Todos os blocos de terreno usam o mesmo InstancedMesh e os materiais originais.
  for(const type of BLOCK_TYPES){
-  const list=type==='water'?grouped[type].filter(block=>blocks.get(key(block.x,block.y+1,block.z))?.type!=='water'):grouped[type];if(!list.length)continue;
-  const mesh=new THREE.InstancedMesh(cube,materials[type],list.length);mesh.frustumCulled=false;if(type==='water'){mesh.castShadow=false;mesh.receiveShadow=false;}
+  const list=grouped[type];if(!list.length)continue;
+  if(type==='water'){
+   const highest=list.filter(block=>blocks.get(key(block.x,block.y+1,block.z))?.type!=='water');
+   const invisible=materials.water[0],sideMaterial=materials.water[2],topMaterial=materials.water[2];
+   const sideMaterials=[sideMaterial,sideMaterial,invisible,invisible,sideMaterial,sideMaterial];
+   const topMaterials=[invisible,invisible,topMaterial,invisible,invisible,invisible];
+   const sideMesh=new THREE.InstancedMesh(cube,sideMaterials,list.length);
+   const topMesh=highest.length?new THREE.InstancedMesh(cube,topMaterials,highest.length):null;
+   sideMesh.frustumCulled=false;sideMesh.castShadow=false;sideMesh.receiveShadow=false;
+   if(topMesh){topMesh.frustumCulled=false;topMesh.castShadow=false;topMesh.receiveShadow=false;}
+   const placeWater=(mesh,waterList)=>{
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for(let i=0;i<waterList.length;i++){
+     const b=waterList[i],flowLevel=fluidLevels.get(key(b.x,b.y,b.z))||0;
+     const height=Math.max(.28,1-flowLevel*.18);
+     dummy.scale.set(1,height,1);dummy.position.set(b.x-originX+.5,b.y+height/2,b.z-originZ+.5);
+     dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+    }
+    dummy.scale.set(1,1,1);mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+    mesh.userData.blockList=waterList;mesh.userData.chunkKey=chunk.key;
+    mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
+    addMesh(mesh);
+   };
+   placeWater(sideMesh,list);
+   if(topMesh)placeWater(topMesh,highest);
+   continue;
+  }
+  const mesh=new THREE.InstancedMesh(cube,materials[type],list.length);mesh.frustumCulled=false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(let i=0;i<list.length;i++){
-   const b=list[i],isFluid=b.type==='water'||b.type==='lava';
+   const b=list[i],isFluid=b.type==='lava';
    // Cada passo horizontal reduz a altura visível, criando uma superfície inclinada.
    const flowLevel=isFluid?(fluidLevels.get(key(b.x,b.y,b.z))||0):0;
-   const fluidHeight=isFluid?Math.max(.28,1-flowLevel*(b.type==='water'?.18:.22)):1;
+   const fluidHeight=isFluid?Math.max(.28,1-flowLevel*.22):1;
    const snowHeight=b.type.startsWith('snow_layer_')?Number(b.type.slice(-1))/5:1;
    const thinHeight=b.type==='redstone_wire'?.055:['stone_pressure_plate','stone_button'].includes(b.type)?.12:1;
    const isCrop=b.type==='wheat_crop',height=isFluid?fluidHeight:isCrop?.78:snowHeight*thinHeight;
@@ -2445,11 +2471,8 @@ function rebuildChunk(chunk){
   }
   dummy.scale.set(1,1,1);
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
-  // Areia e cascalho apresentavam recorte incorreto do frustum em certos ângulos.
-  // Mantém esses meshes visíveis enquanto o chunk estiver carregado.
   // O recorte de visibilidade fica desativado para todos os blocos deste chunk.
   mesh.userData.blockList=list;mesh.userData.chunkKey=chunk.key;
-  // Registra se o Three.js realmente submete esta malha ao pipeline de desenho.
   mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
   addMesh(mesh)
  }
