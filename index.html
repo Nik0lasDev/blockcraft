@@ -423,7 +423,9 @@ const player={x:0,y:0,z:0,vx:0,vy:0,grounded:false,yaw:0,pitch:0};
 let lastChunkX=Infinity,lastChunkZ=Infinity;
 // Configuração espacial declarada junto ao estado global, antes de qualquer rotina de chunks.
 const CHUNK_SIZE=16;
-const RENDER_DISTANCE=new URLSearchParams(location.search).has('test')?1:6;
+const IS_TEST_MODE=new URLSearchParams(location.search).has('test');
+// Reduz a carga de geração e renderização: 9x9 chunks em vez de 13x13.
+const RENDER_DISTANCE=IS_TEST_MODE?1:4;
 
 // Catálogos de itens declarados antes de qualquer rotina que possa consultá-los.
 const PLACEABLE_BLOCK_TYPES=['grass','stone','dirt','wood','leaves','planks','crafting_table','furnace','door_bottom','door_top','glass','farmland','wheat_crop','composter','lectern','blast_furnace','smoker','brewing_stand','stone_bricks','polished_stone','coarse_dirt','wood_crate','sand','sandstone','gravel','cobblestone','bedrock','coal_ore','iron_ore','magic_ore','gold_ore','lapis_ore','diamond_ore','netherite_ore','emerald_ore','heart_crystal','ice_crystal_ore','obsidian','clay','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5','ice','netherrack','glowstone','mossy_cobblestone','bricks','cactus','wool','water','lava','fire','rail_ns','rail_ew','rail_ne','rail_nw','rail_se','rail_sw'];
@@ -670,7 +672,7 @@ function updateFirstPersonArmSkin(event){
 updateFirstPersonArmSkin();
 window.addEventListener('blockcraft:skin-changed',updateFirstPersonArmSkin);
 
-const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance',preserveDrawingBuffer:new URLSearchParams(location.search).has('test')});
+const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance',preserveDrawingBuffer:IS_TEST_MODE});
 // Estatísticas do frame principal são capturadas explicitamente para diagnóstico.
 renderer.info.autoReset=false;
 window.__blockcraftLastRenderStats={calls:0,triangles:0,points:0,lines:0,frame:0};
@@ -3043,7 +3045,9 @@ let gameSettings=readSettings();
 function applySettings(){
  camera.fov=THREE.MathUtils.clamp(Number(gameSettings.fov)||78,60,110);camera.updateProjectionMatrix();
  const distance=THREE.MathUtils.clamp(Number(gameSettings.distance)||260,120,420);scene.fog.near=distance*.56;scene.fog.far=distance;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)*THREE.MathUtils.clamp(Number(gameSettings.quality)||100,50,160)/100);renderer.setSize(innerWidth,innerHeight);
+ // Limita a resolução interna para evitar explosão de pixels em telas HiDPI.
+  const requestedPixelRatio=Math.min(devicePixelRatio,1.6)*THREE.MathUtils.clamp(Number(gameSettings.quality)||100,50,160)/100;
+  renderer.setPixelRatio(Math.min(requestedPixelRatio,1.9));renderer.setSize(innerWidth,innerHeight);
  $('coords').classList.toggle('hidden',!gameSettings.coordinates);
  $('fovSetting').value=gameSettings.fov;$('sensitivitySetting').value=gameSettings.sensitivity;$('distanceSetting').value=gameSettings.distance;$('qualitySetting').value=gameSettings.quality;
  $('invertMouseSetting').checked=!!gameSettings.invertMouse;$('coordinatesSetting').checked=!!gameSettings.coordinates;
@@ -4847,8 +4851,11 @@ function animate(now){
  // Reconstrói uma única vez cada chunk que recebeu blocos de uma geração vizinha.
  for(const chunk of chunks.values())if(chunk.needsRebuild)rebuildChunk(chunk);
  renderer.render(scene,camera);
- const renderInfo=renderer.info.render,glContext=renderer.getContext();
- window.__blockcraftLastRenderStats={calls:renderInfo.calls,triangles:renderInfo.triangles,points:renderInfo.points,lines:renderInfo.lines,frame:(window.__blockcraftLastRenderStats?.frame||0)+1,contextLost:glContext.isContextLost(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,sceneChildren:scene.children.length,visibleChunkRoots:[...chunks.values()].filter(c=>c.renderRoot?.visible&&c.renderRoot.parent===scene).length};
+ const renderInfo=renderer.info.render;
+ if(IS_TEST_MODE){
+  const glContext=renderer.getContext();
+  window.__blockcraftLastRenderStats={calls:renderInfo.calls,triangles:renderInfo.triangles,points:renderInfo.points,lines:renderInfo.lines,frame:(window.__blockcraftLastRenderStats?.frame||0)+1,contextLost:glContext.isContextLost(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,sceneChildren:scene.children.length,visibleChunkRoots:[...chunks.values()].filter(c=>c.renderRoot?.visible&&c.renderRoot.parent===scene).length};
+ }
  renderer.info.reset();
  for(const preview of skinPreviewInstances){const visible=preview.canvas.id==='skinModelPreview'?!document.getElementById('skinScreen')?.classList.contains('hidden'):!document.getElementById('inventoryScreen')?.classList.contains('hidden');if(visible){preview.renderer.render(preview.scene,preview.camera);}}
 }
