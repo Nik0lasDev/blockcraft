@@ -2437,13 +2437,13 @@ function rebuildChunk(chunk){
   const list=grouped[type];if(!list.length)continue;
   if(type==='water'){
    const highest=list.filter(block=>blocks.get(key(block.x,block.y+1,block.z))?.type!=='water');
-   const invisible=materials.water[0],sideMaterial=materials.water[2],topMaterial=materials.water[2];
+   const invisible=materials.water[0],sideMaterial=materials.water[2],topMaterial=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0xcceeff,transparent:true,opacity:.88,depthWrite:true,side:THREE.FrontSide});
    const sideMaterials=[sideMaterial,sideMaterial,invisible,invisible,sideMaterial,sideMaterial];
    const topMaterials=[invisible,invisible,topMaterial,invisible,invisible,invisible];
    const sideMesh=new THREE.InstancedMesh(cube,sideMaterials,list.length);
    const topMesh=highest.length?new THREE.InstancedMesh(cube,topMaterials,highest.length):null;
-   sideMesh.frustumCulled=false;sideMesh.castShadow=false;sideMesh.receiveShadow=false;
-   if(topMesh){topMesh.frustumCulled=false;topMesh.castShadow=false;topMesh.receiveShadow=false;}
+   sideMesh.frustumCulled=false;sideMesh.castShadow=false;sideMesh.receiveShadow=false;sideMesh.userData.waterPart='sides';
+   if(topMesh){topMesh.frustumCulled=false;topMesh.castShadow=false;topMesh.receiveShadow=false;topMesh.userData.waterPart='top';}
    const placeWater=(mesh,waterList)=>{
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for(let i=0;i<waterList.length;i++){
@@ -5196,7 +5196,7 @@ if(new URLSearchParams(location.search).has('test')){
       if(!mesh.isInstancedMesh||mesh.count!==list.length)issues.push({chunk:chunk.key,type,kind:'wrong-mesh-type-or-count',instanced:!!mesh.isInstancedMesh,count:mesh.count,listLength:list.length});
       if(!chunk.renderRoot||chunk.renderRoot.parent!==scene||!chunk.renderRoot.visible||!mesh.visible||!mesh.layers.test(camera.layers))issues.push({chunk:chunk.key,type,kind:'not-attached-or-visible'});
       const materialList=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-      const visibleMaterials=type==='water'?[materialList[2]]:[materialList[0]];
+      const visibleMaterials=type==='water'?(mesh.userData.waterPart==='top'?[materialList[2]]:[materialList[0],materialList[1],materialList[4],materialList[5]]):[materialList[0]];
       for(const material of visibleMaterials)if(!material||material.visible===false||material.colorWrite===false||(material.opacity??1)<=0||(material.map&&!material.map.image?.width))issues.push({chunk:chunk.key,type,kind:'invalid-visible-material'});
       const matrix=new THREE.Matrix4(),originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
       for(let index=0;index<list.length;index++){
