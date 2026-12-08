@@ -2982,7 +2982,7 @@ function generateWorld(seed=worldSeed,preset=worldPreset){
  chunks.clear();
  clearMinecarts();
  blockOverrides.clear();fluidLevels.clear();fireTimers.clear();lavaBurnTimers.clear();offhandItem=null;offhandBlocking=false;
- clearDroppedItems();
+ clearDroppedItems();clearMagicProjectiles();cancelMagicCharge();clearFishingBobber();clearIceBossSealVisual();
  worldSeed=String(seed||'BLOCKCRAFT').trim().slice(0,32)||'BLOCKCRAFT';
  iceBoss=null;iceBossSpawned=false;iceBossDefeated=false;iceBossPosition=null;iceCrystalsAwakened=false;iceBossCage.clear();desertBoss=null;desertBossDefeated=false;desertBossPosition=null;
  worldSeedHash=seedToNumber(worldSeed);
@@ -3000,7 +3000,7 @@ function generateWorld(seed=worldSeed,preset=worldPreset){
 }
 async function generateWorldForCreation(seed,preset,onProgress=()=>{}){
  for(const chunk of [...chunks.values()])unloadChunk(chunk);
- blocks.clear();chunks.clear();clearMinecarts();blockOverrides.clear();fluidLevels.clear();fireTimers.clear();offhandItem=null;offhandBlocking=false;clearDroppedItems();clearMobs();
+ blocks.clear();chunks.clear();clearMinecarts();blockOverrides.clear();fluidLevels.clear();fireTimers.clear();offhandItem=null;offhandBlocking=false;clearDroppedItems();clearMagicProjectiles();cancelMagicCharge();clearFishingBobber();clearIceBossSealVisual();clearMobs();
  worldSeed=String(seed||'BLOCKCRAFT').trim().slice(0,32)||'BLOCKCRAFT';
  iceBoss=null;iceBossSpawned=false;iceBossDefeated=false;iceBossPosition=null;iceBossCage.clear();desertBoss=null;desertBossDefeated=false;desertBossPosition=null;
  worldSeedHash=seedToNumber(worldSeed);
@@ -4115,6 +4115,7 @@ function createMagicProjectile(origin,direction,power){
  magicProjectiles.push({mesh:group,outer,auraEdges,velocity:direction.clone().normalize().multiplyScalar(17+power*2.1),power,damage:(3+power*4)*armorMagicDamageMultiplier(),radius:size,age:0});
 }
 function removeMagicProjectile(index){const projectile=magicProjectiles[index];scene.remove(projectile.mesh);projectile.mesh.traverse(node=>{node.geometry?.dispose();if(node.material)node.material.dispose();});magicProjectiles.splice(index,1);}
+function clearMagicProjectiles(){for(let i=magicProjectiles.length-1;i>=0;i--)removeMagicProjectile(i);}
 function breakMagicArea(projectile){
  const p=projectile.mesh.position,range=projectile.radius*1.4,broken=[];
  if(iceBossCage.size&&projectile.power>=20&&[...iceBossCage].some(id=>{const b=blocks.get(id);return b&&Math.abs(b.x+.5-p.x)<=range&&Math.abs(b.y+.5-p.y)<=range&&Math.abs(b.z+.5-p.z)<=range;})){
