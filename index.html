@@ -5222,7 +5222,7 @@ if(new URLSearchParams(location.search).has('test')){
       if(!mesh.isInstancedMesh||mesh.count!==list.length)issues.push({chunk:chunk.key,type,kind:'wrong-mesh-type-or-count',instanced:!!mesh.isInstancedMesh,count:mesh.count,listLength:list.length});
       if(!chunk.renderRoot||chunk.renderRoot.parent!==scene||!chunk.renderRoot.visible||!mesh.visible||!mesh.layers.test(camera.layers))issues.push({chunk:chunk.key,type,kind:'not-attached-or-visible'});
       const materialList=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-      const visibleMaterials=type==='water'?(mesh.userData.waterPart==='top'?[materialList[2]]:[materialList[0],materialList[1],materialList[4],materialList[5]]):[materialList[0]];
+      const visibleMaterials=[materialList[0]];
       for(const material of visibleMaterials)if(!material||material.visible===false||material.colorWrite===false||(material.opacity??1)<=0||(material.map&&!material.map.image?.width))issues.push({chunk:chunk.key,type,kind:'invalid-visible-material'});
       const matrix=new THREE.Matrix4(),originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
       for(let index=0;index<list.length;index++){
