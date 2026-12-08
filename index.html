@@ -103,6 +103,9 @@ body>canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:bloc
    fixa no viewport, na mesma posição usada durante o jogo. */
 #inventoryHotbar,.inventory-main #inventoryView>.crafting-hint{display:none!important}
 .boss-health-hud{position:absolute;top:58px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));display:grid;gap:7px;pointer-events:none}.boss-health-panel{padding:7px 10px 9px;background:#171923e8;border:1px solid #ffffff55;border-radius:4px;box-shadow:0 3px 12px #0008}.boss-health-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:5px;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;text-shadow:0 1px 2px #000}.boss-health-heading strong{font:11px ui-monospace,monospace;letter-spacing:0}.boss-health-track{height:12px;padding:2px;background:#090b10;border:1px solid #000;box-shadow:inset 0 1px 2px #000;overflow:hidden}.boss-health-track i{display:block;width:100%;height:100%;transition:width .16s linear}.ice-boss-health .boss-health-track i{background:linear-gradient(90deg,#267dbd,#78eaff)}.desert-boss-health .boss-health-track i{background:linear-gradient(90deg,#9a4d16,#f4bd52)}@media(max-width:600px){.boss-health-hud{top:54px;width:min(360px,calc(100vw - 24px))}.boss-health-panel{padding:6px 8px}.boss-health-track{height:10px}}#villagerTrade{position:fixed;z-index:1200;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 28px));max-height:82vh;overflow:auto;padding:20px;background:#c6b99b;color:#29231b;border:5px solid #594b39;box-shadow:0 12px 40px #000b;font-family:Arial,sans-serif}#villagerTrade h2{margin:0 0 5px;font-size:22px}#villagerTrade p{margin:0 0 14px;color:#514536;font-size:13px}#villagerTrade .trade-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;margin:7px 0;background:#e0d4b8;border:2px solid #87765b}#villagerTrade button{border:2px solid #54452f;background:#8b7048;color:#fff;padding:9px 12px;font-weight:bold;cursor:pointer}#villagerTrade button:disabled{opacity:.45;cursor:not-allowed}#villagerTrade .trade-close{float:right;background:#70443b}#villagerTrade .trade-role{font-size:11px;letter-spacing:1px;font-weight:bold;color:#715c3e}#villagerTrade .trade-stock{font-size:11px;color:#5e513f}#villagerTrade.hidden{display:none!important}
+/* A hotbar só aparece durante uma sessão ativa de jogo, nunca nos menus. */
+#hotbar{display:none!important}
+body.game-active #hotbar{display:flex!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -3800,6 +3803,7 @@ applySettings();
 
 document.addEventListener('pointerlockchange',()=>{
  locked=document.pointerLockElement===renderer.domElement;
+ document.body.classList.toggle('game-active',started&&!dead&&(locked||chatOpen||inventoryOpen||tradingOpen));
  if(!locked)resetMining();
  $('inventoryScreen').classList.toggle('hidden',!inventoryOpen);
  $('startScreen').classList.toggle('hidden',started);
