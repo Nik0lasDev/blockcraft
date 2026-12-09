@@ -5291,7 +5291,7 @@ if(new URLSearchParams(location.search).has('test')){
     chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
    }
   },
-  auditStructuresAndLocate(){
+  async auditStructuresAndLocate(){
    const plans={dungeon:null,tower:null,temple:null};
    for(let cx=-22;cx<=22;cx++)for(let cz=-22;cz<=22;cz++){
     const plan=structurePlanForCell(cx,cz);
@@ -5307,18 +5307,35 @@ if(new URLSearchParams(location.search).has('test')){
      return Math.abs(x-plan.x)<=11&&Math.abs(z-plan.z)<=11&&y>=plan.surface-16&&y<=plan.surface+24&&blocks.get(id)?.type==="wood_crate";
     });
     const distinctChestYs=new Set(chestIds.map(id=>Number(id.split(",")[1])));
-    let floorChecks=true,openShaft=true;
+    let floorChecks=true,openShaft=true,stairAccess=true;
+    const expectedStone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
     if(kind==="dungeon"){
      for(const y of [plan.surface-2,plan.surface-6,plan.surface-10]){
-      if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!=="stone_bricks"&&blocks.get(key(plan.x+1,y,plan.z+1))?.type!=="sandstone"&&blocks.get(key(plan.x+1,y,plan.z+1))?.type!=="ice")floorChecks=false;
+      if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expectedStone)floorChecks=false;
+     }
+     for(const [level,r] of [[1,5],[2,4]])for(let step=0;step<4;step++){
+      const stair=blocks.get(key(plan.x-r+2+step,plan.surface-6*level+1+step,plan.z-r+1));
+      if(stair?.type!=="cobblestone")stairAccess=false;
      }
     }
     if(kind==="tower"){
+     for(const y of [plan.surface+1,plan.surface+5,plan.surface+9,plan.surface+13,plan.surface+17]){
+      if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expectedStone)floorChecks=false;
+     }
      for(const y of [plan.surface+5,plan.surface+9,plan.surface+13,plan.surface+17]){
-      if(blocks.has(key(plan.x,y,plan.z)))openShaft=false;
+      if(blocks.get(key(plan.x,y,plan.z))?.type!=="wood")openShaft=false;
      }
     }
-    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft};
+    if(kind==="temple"){
+     for(const y of [plan.surface+1,plan.surface+4,plan.surface+7]){
+      if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expectedStone)floorChecks=false;
+     }
+     for(let room=0;room<2;room++)for(let step=0;step<3;step++){
+      const y=plan.surface+2+room*3+step,x=plan.x-2+step;
+      if(blocks.get(key(x,y,plan.z))?.type!==expectedStone)stairAccess=false;
+     }
+    }
+    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess};
    }
    const selected=plans.dungeon||plans.tower||plans.temple;
    let locateWorks=false,locateText="";
@@ -5332,21 +5349,32 @@ if(new URLSearchParams(location.search).has('test')){
      locateWorks=locateText.includes("Mais próxima:");
     }finally{player.x=old.x;player.y=old.y;player.z=old.z;}
    }
-   let lootSingleUse=false,lootReward=null;
+   let lootSingleUse=false,lootPersistence=false,lootReward=null,lootChestId=null,wasOpened=false;
    const firstChest=Object.keys(results).map(kind=>plans[kind]).find(plan=>plan&&[...structureLootChestIds].some(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-plan.x)<=11&&Math.abs(Number(id.split(",")[2])-plan.z)<=11));
    if(firstChest){
-    const chestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-firstChest.x)<=11&&Math.abs(Number(id.split(",")[2])-firstChest.z)<=11);
-    const previousInventory={...inventory},previousOrder=[...inventoryOrder],wasOpened=openedStructureChests.has(chestId);
-    openedStructureChests.delete(chestId);
-    const first=lootStructureChest(chestId),afterFirst={...inventory},second=lootStructureChest(chestId);
+    lootChestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-firstChest.x)<=11&&Math.abs(Number(id.split(",")[2])-firstChest.z)<=11);
+    const previousInventory={...inventory},previousOrder=[...inventoryOrder];wasOpened=openedStructureChests.has(lootChestId);
+    openedStructureChests.delete(lootChestId);
+    const first=lootStructureChest(lootChestId),afterFirst={...inventory},second=lootStructureChest(lootChestId);
     lootReward=first.reward;
     const itemTypes=new Set([...Object.keys(afterFirst),...Object.keys(inventory)]);
     lootSingleUse=first.ok&&!second.ok&&second.reason==="already-opened"&&[...itemTypes].every(type=>(afterFirst[type]||0)===(inventory[type]||0));
     inventory=previousInventory;inventoryOrder=previousOrder;
-    if(wasOpened)openedStructureChests.add(chestId);else openedStructureChests.delete(chestId);
+    if(wasOpened)openedStructureChests.add(lootChestId);else openedStructureChests.delete(lootChestId);
+    updateInventoryHud();
+    const previousWorld={id:currentWorldId,name:currentWorldName,started};
+    const auditWorldId="structure-audit-"+Date.now();
+    currentWorldId=auditWorldId;currentWorldName="Structure regression";started=true;
+    openedStructureChests.add(lootChestId);
+    await saveWorldNow();
+    const saved=await withWorldStore("readonly",store=>store.get(auditWorldId));
+    lootPersistence=!!saved&&Array.isArray(saved.openedStructureChests)&&saved.openedStructureChests.includes(lootChestId);
+    await withWorldStore("readwrite",store=>store.delete(auditWorldId));
+    currentWorldId=previousWorld.id;currentWorldName=previousWorld.name;started=previousWorld.started;
+    if(!wasOpened)openedStructureChests.delete(lootChestId);
     updateInventoryHud();
    }
-   return {results,locateWorks,locateText:locateText.slice(-260),lootSingleUse,lootReward};
+   return {results,locateWorks,locateText:locateText.slice(-260),lootSingleUse,lootPersistence,lootReward};
   },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
