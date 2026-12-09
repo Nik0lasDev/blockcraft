@@ -4501,6 +4501,11 @@ function interact(e){
  }
  if(e.button!==2)return;
  const aimed=getTarget();
+ if(aimed?.block.type==='relic_pedestal'){
+  const {x,y,z}=aimed.block,rewards=['diamond','emerald','magic_ingot','netherite_ingot','glowstone_bow','ice_crystal'],reward=rewards[Math.floor(Math.abs(hash2(x+191,z-y-73))*rewards.length)],amount=reward==='diamond'||reward==='emerald'?2:1;
+  putBlock(x,y,z,'chiseled_stone');inventory[reward]=(inventory[reward]||0)+amount;if(!inventoryOrder.includes(reward))inventoryOrder.push(reward);
+  updateInventoryHud();saveWorldNow();triggerFirstPersonAction('use',.35);notify('Relíquia despertada: '+amount+'× '+(BLOCK_LABELS[reward]||reward)+'.');e.preventDefault();return;
+ }
  if(aimed?.block.type==='sealed_gate'){
   const gate=aimed.block,owner=getChunk(chunkCoord(gate.x),chunkCoord(gate.z));
   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=0;dz<=1;dz++){blockOverrides.set(key(gate.x+dx,gate.y+dy,gate.z+dz),null);removeBlock(gate.x+dx,gate.y+dy,gate.z+dz,false);}
