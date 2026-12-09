@@ -5313,7 +5313,7 @@ if(new URLSearchParams(location.search).has('test')){
      const count=expected.get(type)||0;if(count)totals[type]=(totals[type]||0)+count;
      if(type==='water'){
       const visibleIds=actual.get(type)||new Set(),missing=[...expectedVisibleWater].filter(id=>!visibleIds.has(id)),unexpected=[...visibleIds].filter(id=>!expectedVisibleWater.has(id));
-      if(missing.length||unexpected.length)issues.push({chunk:chunk.key,type,kind:'visible-water-face-mismatch',expectedVisible:expectedVisibleWater.size,renderedVisible:visibleIds.size,missing:missing.slice(0,8),unexpected:unexpected.slice(0,8)});
+      if(missing.length||unexpected.length)issues.push({chunk:chunk.key,type,kind:'visible-water-face-mismatch',expectedVisible:expectedVisibleWater.size,renderedVisible:visibleIds.size,missing:missing.slice(0,8),unexpected:unexpected.slice(0,8),unexpectedDetails:unexpected.slice(0,8).map(id=>{const block=blocks.get(id);if(!block)return {id,blockMissing:true};const above=blocks.get(key(block.x,block.y+1,block.z));return {id,height:terrainBlockHeight(block),level:fluidLevels.get(id)||0,above:above?.type||null,neighbors:waterDirections.map(([dx,dz])=>{const neighbor=blocks.get(key(block.x+dx,block.y,block.z+dz));return {type:neighbor?.type||null,height:neighbor?.type==='water'?terrainBlockHeight(neighbor):null};})};})});
      }else if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
