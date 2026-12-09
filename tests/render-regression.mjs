@@ -30,6 +30,8 @@ try {
     const audit = structureAudit.results[kind];
     if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
     else {
+      saveCanvas({ canvasPng: audit.screenshot }, 'test-results/structure-' + kind + '.png');
+      delete audit.screenshot;
       if (audit.chestCount < 2 || audit.chestCount > 5 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
       if (!audit.multipleLootLevels) failures.push('A estrutura ' + kind + ' não distribuiu baús em níveis diferentes.');
       if (!audit.floorChecks) failures.push('Os pisos dos níveis da estrutura ' + kind + ' não estão completos.');
