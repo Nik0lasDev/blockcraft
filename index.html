@@ -1876,7 +1876,7 @@ function spawnStructureEncounters(){
   const plan=structurePlanForCell(cx,cz);if(!plan||spawnedStructureEncounterIds.has(plan.id))continue;
   if(Math.hypot(plan.x-player.x,plan.z-player.z)>Math.min(30,reach))continue;
   spawnedStructureEncounterIds.add(plan.id);
-  const levels=plan.kind==="dungeon"?[-2,-6,-10]:plan.kind==="tower"?[2,6,10,14]:[1,4,7];
+  const levels=plan.kind==="dungeon"?[-1,-5,-9]:plan.kind==="tower"?[2,6,10,14]:[2,5,8];
   const types=plan.kind==="dungeon"?["zombie","skeleton","cave_spider","silverfish"]:plan.kind==="tower"?["skeleton","witch","blaze"]:["zombie","cave_spider","witch","enderman"];
   for(let level=0;level<levels.length;level++){
    const y=plan.surface+levels[level];
@@ -2649,8 +2649,9 @@ function createStructureBuilder(chunk){
  const put=(x,y,z,type)=>{if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||x<minX||x>maxX||z<minZ||z>maxZ||y<1||!BLOCK_TYPES.includes(type)||(type==='glowstone'&&y>=0))return false;const id=key(x,y,z);if(blockOverrides.has(id))return false;writes.set(id,{x,y,z,type});return true;};
  const box=(x1,y1,z1,x2,y2,z2,type,filter=null)=>{for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)for(let z=Math.min(z1,z2);z<=Math.max(z1,z2);z++)if(!filter||filter(x,y,z))put(x,y,z,type);};
  const pillar=(x,y,z,height,type)=>box(x,y,z,x,y+height-1,z,type);
+ const remove=(x,y,z)=>{const id=key(x,y,z),pending=writes.delete(id),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}return pending||existing?.chunkKey===chunk.key;};
  const commit=()=>{const ordered=[...writes.values()].sort((a,b)=>a.y-b.y||a.z-b.z||a.x-b.x);for(const b of ordered)addLoadedBlock(chunk,b.x,b.y,b.z,b.type);writes.clear();return ordered.length;};
- return {put,box,pillar,commit};
+ return {put,box,pillar,remove,commit};
 }
 
 function structurePlanForCell(cellX,cellZ){
@@ -2676,7 +2677,7 @@ function generateBiomeStructures(chunk){
   const floor=(y,r,type)=>b.box(x-r,y,z-r,x+r,y,z+r,type);
   const wall=(y,r,type)=>{for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)if(Math.abs(dx)===r||Math.abs(dz)===r)b.put(x+dx,y,z+dz,type);};
   const put=(dx,y,dz,type)=>b.put(x+dx,y,z+dz,type);
-  const clear=(dx,y,dz)=>{const wx=x+dx,wy=y,wz=z+dz,id=key(wx,wy,wz),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}};
+  const clear=(dx,y,dz)=>b.remove(x+dx,y,z+dz);
   const chest=(dx,y,dz)=>{const wx=x+dx, wz=z+dz, wy=y;put(dx,y,dz,"wood_crate");structureLootChestIds.add(key(wx,wy,wz));};
   const stone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
   if(kind==="dungeon"){
@@ -2688,9 +2689,12 @@ function generateBiomeStructures(chunk){
     const y=surface-2-level*4,r=6-level;
     floor(y,r,stone);for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);wall(y+1,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
-    // Open central shaft and stairwell connecting each floor.
-    for(let h=1;h<=4;h++)clear(-r+1,y+h,-r+1);
-    for(let step=0;step<4;step++)put(-r+2+step,y+1+step,-r+1,"cobblestone");
+    // Lower levels climb back to the level above through a cleared stair opening.
+    if(level>0)for(let step=0;step<4;step++){
+     const stairX=-r+2+step;
+     clear(stairX,y+4,-r+1);
+     put(stairX,y+1+step,-r+1,"cobblestone");
+    }
     if(level<2){chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);}else chest(0,y+1,0);
    }
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)===2||Math.abs(dz)===2)put(dx,surface-13,dz,stone);
@@ -2708,14 +2712,22 @@ function generateBiomeStructures(chunk){
    chest(0,surface+18,0);
    for(const [dx,dz] of [[-5,-5],[5,-5],[-5,5],[5,5]])put(dx,surface+17,dz,"glowstone");
   }else{
-   floor(surface+1,8,stone);wall(surface+2,8,stone);
    for(let room=0;room<3;room++){
     const y=surface+1+room*3,r=7-room;
-    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)clear(dx,y+1,dz);
-    for(let dx=-r;dx<=r;dx++){put(dx,y+2,-r,stone);put(dx,y+2,r,stone);}
-    for(let dz=-r;dz<=r;dz++){put(-r,y+2,dz,stone);put(r,y+2,dz,stone);}
+    if(room>0)floor(y,r,stone);
+    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=2;h++)clear(dx,y+h,dz);
+    wall(y+1,r,stone);wall(y+2,r,stone);
     put(0,y+2,0,"glowstone");
     if(room<2)chest(room===0?-5:5,y+1,room===0?4:-4);
+   }
+   // Three-step staircases pass through openings in the next floor.
+   for(let room=0;room<2;room++){
+    const y=surface+1+room*3;
+    for(let step=0;step<3;step++){
+     const stairX=-2+step;
+     clear(stairX,y+3,0);
+     put(stairX,y+1+step,0,stone);
+    }
    }
    chest(0,surface+7,0);chest(5,surface+7,5);
    for(const [dx,dz] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.pillar(x+dx,surface+1,z+dz,8,stone);put(dx, surface+9,dz,"glowstone");}
