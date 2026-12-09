@@ -2460,7 +2460,7 @@ function rebuildChunk(chunk){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const direction=directions.find(item=>item.id===part);
     for(let i=0;i<waterList.length;i++){
-     const block=waterList[i],height=terrainBlockHeight(block);
+     const block=waterList[i],height=1; // Água ocupa a altura completa do voxel para manter a superfície contínua.
      if(part==='top'){
       dummy.position.set(block.x-originX+.5,block.y+height,block.z-originZ+.5);
       dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(1,1,1);
@@ -2480,7 +2480,7 @@ function rebuildChunk(chunk){
     const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0x70bce5,transparent:true,opacity:.94,depthWrite:true,side:THREE.DoubleSide});
     makeWaterMesh(geometry,faceLists.get(direction.id),material,direction.id);
    }
-   const topMaterial=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0xd8f5ff,transparent:true,opacity:.94,depthWrite:true,side:THREE.FrontSide});
+   const topMaterial=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0xd8f5ff,transparent:true,opacity:.94,depthWrite:true,side:THREE.DoubleSide});
    makeWaterMesh(new THREE.PlaneGeometry(1,1),topList,topMaterial,'top');
    continue;
   }
