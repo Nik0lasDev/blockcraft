@@ -25,6 +25,33 @@ try {
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
+  const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
+  for (const kind of ['dungeon', 'tower', 'temple']) {
+    const audit = structureAudit.results[kind];
+    if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
+    else {
+      saveCanvas({ canvasPng: audit.screenshot }, 'test-results/structure-' + kind + '.png');
+      delete audit.screenshot;
+      if (audit.chestCount < 2 || audit.chestCount > 5 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
+      if (!audit.multipleLootLevels) failures.push('A estrutura ' + kind + ' não distribuiu baús em níveis diferentes.');
+      if (!audit.floorChecks) failures.push('Os pisos dos níveis da estrutura ' + kind + ' não estão completos.');
+      if (kind === 'dungeon' && !audit.stairAccess) failures.push('A escadaria da dungeon não conecta os níveis subterrâneos.');
+      if (kind === 'tower' && !audit.openShaft) failures.push('A escadaria da torre está bloqueada pelos pisos.');
+      if ((kind === 'temple' || kind === 'tower') && !audit.stairAccess) failures.push('A escada ou entrada da estrutura ' + kind + ' não está acessível.');
+      if (!audit.entrance) failures.push('A entrada da estrutura ' + kind + ' está bloqueada ou não foi aberta.');
+      if (!audit.walkable) failures.push('A escadaria ou plataforma da estrutura ' + kind + ' possui colisão que impede a passagem.');
+    }
+  }
+  for (const kind of ['dungeon', 'tower', 'temple']) {
+    const encounters = structureAudit.encounters[kind];
+    if (!encounters?.valid) failures.push('Os inimigos não foram distribuídos pelos pavimentos da estrutura ' + kind + ': ' + JSON.stringify(encounters));
+  }
+  if (!structureAudit.locateWorks) failures.push('O comando /locate não interpretou a expressão com distância e acento: ' + structureAudit.locateText);
+  if (!structureAudit.locateGrammar) failures.push('O comando /locate apresentou plural incorreto para distância de um bloco: ' + structureAudit.locateText);
+  if (!structureAudit.lootSingleUse) failures.push('O baú estrutural permitiu saque duplicado ou não concedeu recompensa uma única vez.');
+  if (!structureAudit.lootPersistence) failures.push('O estado de saque do baú não foi gravado no salvamento do mundo.');
+  console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
+
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
   saveCanvas({ canvasPng: waterAudit.waterAbovePng }, 'test-results/water-above.png');
   saveCanvas({ canvasPng: waterAudit.waterBelowPng }, 'test-results/water-below.png');
