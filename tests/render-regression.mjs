@@ -35,7 +35,8 @@ try {
       if (!audit.floorChecks) failures.push('Os pisos dos níveis da estrutura ' + kind + ' não estão completos.');
       if (kind === 'dungeon' && !audit.stairAccess) failures.push('A escadaria da dungeon não conecta os níveis subterrâneos.');
       if (kind === 'tower' && !audit.openShaft) failures.push('A escadaria da torre está bloqueada pelos pisos.');
-      if (kind === 'temple' && !audit.stairAccess) failures.push('As escadas do templo não conectam os três pavimentos.');
+      if ((kind === 'temple' || kind === 'tower') && !audit.stairAccess) failures.push('A escada ou entrada da estrutura ' + kind + ' não está acessível.');
+      if (!audit.entrance) failures.push('A entrada da estrutura ' + kind + ' está bloqueada ou não foi aberta.');
     }
   }
   if (!structureAudit.locateWorks) failures.push('O comando /locate não interpretou a expressão com distância e acento: ' + structureAudit.locateText);
