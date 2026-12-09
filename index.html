@@ -5398,7 +5398,7 @@ if(new URLSearchParams(location.search).has('test')){
     });
     const distinctChestYs=new Set(chestIds.map(id=>Number(id.split(",")[1])));
     let floorChecks=true,openShaft=true,stairAccess=true,walkable=true,entrance=true;const collisionSamples=[];
-    const expectedStone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
+    const expectedStone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";const expectedAged=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":"mossy_stone_bricks";
     if(kind==="dungeon"){
      for(const y of [plan.surface-4,plan.surface-8,plan.surface-12]){
       if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expectedStone)floorChecks=false;
@@ -5442,7 +5442,7 @@ if(new URLSearchParams(location.search).has('test')){
      if(blocks.get(key(plan.x,plan.surface-19,plan.z+9))?.type!=="sealed_gate")entrance=false;
     }
     if(kind==="crypt"){
-     for(const [y,expected] of [[plan.surface+1,"mossy_stone_bricks"],[plan.surface-5,"dark_bricks"],[plan.surface-9,"dark_bricks"]])if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expected)floorChecks=false;
+     for(const [y,expected] of [[plan.surface+1,expectedAged],[plan.surface-5,"dark_bricks"],[plan.surface-9,"dark_bricks"]])if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expected)floorChecks=false;
      for(let step=0;step<5;step++){const y=plan.surface-1-step;if(blocks.get(key(plan.x,y,plan.z+6))?.type!=="dark_bricks")stairAccess=false;if(collidesAt(plan.x+.5,y+1,plan.z+6.5)){walkable=false;collisionSamples.push({part:"crypt-stair",step});}}
      if(blocks.has(key(plan.x,plan.surface+1,plan.z+6))||blocks.has(key(plan.x,plan.surface+2,plan.z+6)))entrance=false;
     }
