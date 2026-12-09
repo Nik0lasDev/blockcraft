@@ -1,6 +1,12 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
+const htmlSource = fs.readFileSync('index.html', 'utf8');
+const moduleSource = htmlSource.match(/<script type="module">([\\s\\S]*?)<\\/script>/)?.[1];
+if (!moduleSource) throw new Error('Script principal do jogo não encontrado.');
+try { new Function(moduleSource.replace(/^import .*?;\\s*$/gm, '')); }
+catch (error) { throw new Error('Erro de sintaxe no módulo principal: ' + error.stack); }
+
 const failures = [];
 const pageErrors = [];
 fs.mkdirSync('test-results', { recursive: true });
@@ -23,7 +29,8 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
+  try { await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 }); }
+  catch (error) { throw new Error(error.message + '\\nErros do navegador: ' + pageErrors.join('\\n')); }
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
   for (const kind of ['dungeon', 'tower', 'temple']) {
