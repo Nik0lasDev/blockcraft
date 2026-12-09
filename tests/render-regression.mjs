@@ -52,6 +52,19 @@ try {
   if (!structureAudit.lootPersistence) failures.push('O estado de saque do baú não foi gravado no salvamento do mundo.');
   console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
 
+  const expandedStructureAudit = await page.evaluate(() => window.__blockcraftTest.auditExpandedStructures());
+  for (const kind of ['dungeon', 'tower', 'temple', 'stronghold', 'crypt', 'outpost']) {
+    const audit = expandedStructureAudit[kind];
+    if (!audit?.found || audit.blockCount < 100 || audit.chestCount < 2) failures.push('A estrutura ' + kind + ' não foi gerada com arquitetura e baús suficientes: ' + JSON.stringify(audit));
+    if (!audit?.required) failures.push('A estrutura ' + kind + ' não recebeu seus blocos arquitetônicos exclusivos: ' + JSON.stringify(audit));
+  }
+  console.log('Expanded structures regression:', JSON.stringify(expandedStructureAudit));
+
+  const chestInventoryAudit = await page.evaluate(() => window.__blockcraftTest.auditChestInventory());
+  if (!chestInventoryAudit.found || !chestInventoryAudit.gridSize || !chestInventoryAudit.transferToPlayer || !chestInventoryAudit.transferToChest || !chestInventoryAudit.persistence) failures.push('O inventário dos baús falhou em capacidade, transferência ou persistência: ' + JSON.stringify(chestInventoryAudit));
+  console.log('Chest inventory regression:', JSON.stringify(chestInventoryAudit));
+
+
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
   saveCanvas({ canvasPng: waterAudit.waterAbovePng }, 'test-results/water-above.png');
   saveCanvas({ canvasPng: waterAudit.waterBelowPng }, 'test-results/water-below.png');
