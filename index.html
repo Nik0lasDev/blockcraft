@@ -1880,8 +1880,8 @@ function spawnStructureEncounters(){
   const plan=structurePlanForCell(cx,cz);if(!plan||spawnedStructureEncounterIds.has(plan.id))continue;
   if(Math.hypot(plan.x-player.x,plan.z-player.z)>Math.min(30,reach))continue;
   spawnedStructureEncounterIds.add(plan.id);
-  const levels=plan.kind==="dungeon"?[-3,-7,-11]:plan.kind==="tower"?[2,6,10,14]:[2,5,8];
-  const types=plan.kind==="dungeon"?["zombie","skeleton","cave_spider","silverfish"]:plan.kind==="tower"?["skeleton","witch","blaze"]:["zombie","cave_spider","witch","enderman"];
+  const levels=plan.kind==="dungeon"?[-3,-7,-11]:plan.kind==="tower"?[2,6,10,14]:plan.kind==="temple"?[2,5,8]:plan.kind==="stronghold"?[-4,-9,-14,-19]:plan.kind==="crypt"?[2,-3,-7]:[2,6,10];
+  const types=plan.kind==="dungeon"?["zombie","skeleton","cave_spider","silverfish"]:plan.kind==="tower"?["skeleton","witch","blaze"]:plan.kind==="temple"?["zombie","cave_spider","witch","enderman"]:plan.kind==="stronghold"?["silverfish","skeleton","gloom","witch"]:plan.kind==="crypt"?["skeleton","zombie","gloom","cave_spider"]:["skeleton","witch","creeper","blaze"];
   for(let level=0;level<levels.length;level++){
    const y=plan.surface+levels[level];
    const count=level===levels.length-1?4:3;
@@ -3755,11 +3755,11 @@ function runCommand(raw){
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
  if(root==='locate'||root==='find'||root==='localizar'){
-  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',templo:'temple',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
+  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',stronghold:'stronghold',fortaleza:'stronghold',fortalezas:'stronghold',crypt:'crypt',cripta:'crypt',criptas:'crypt',outpost:'outpost',posto:'outpost',acampamento:'outpost',estrutura:'all',estruturas:'all',structure:'all',structures:'all};
   const normalizedArgs=args.map(v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
   const requested=normalizedArgs.find(v=>!['nearest','near','closest','proxima','proximo','mais','menos','ou','perto','prox','+','-'].includes(v));
   const target=aliases[requested];
-  if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|estrutura> [nearest]. Ex.: /locate dungeon','error');return;}
+  if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|fortaleza|cripta|posto|estrutura> [nearest]. Ex.: /locate fortaleza','error');return;}
   const cellSize=112,originX=Math.floor(player.x/cellSize),originZ=Math.floor(player.z/cellSize),searchCells=24,candidates=[];
   for(let cx=originX-searchCells;cx<=originX+searchCells;cx++)for(let cz=originZ-searchCells;cz<=originZ+searchCells;cz++){
    const plan=structurePlanForCell(cx,cz);
@@ -3769,7 +3769,7 @@ function runCommand(raw){
   }
   candidates.sort((a,b)=>a.distance-b.distance);
   if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'dungeon':target==='tower'?'torre':'templo')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
-  const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
+  const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo',stronghold:'Fortaleza',crypt:'Cripta',outpost:'Posto avançado'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
   addChatLine('Mais próxima: '+names[found.plan.kind]+'.');
   const distanceBlocks=Math.round(found.distance);
   addChatLine('Aproximadamente '+distanceBlocks+(distanceBlocks===1?' bloco':' blocos')+' a '+direction+'.');
@@ -4497,7 +4497,12 @@ function interact(e){
   e.preventDefault();return;
  }
  if(e.button!==2)return;
- const aimed=getTarget();
+ if(aimed?.block.type==='sealed_gate'){
+   const gate=aimed.block,owner=getChunk(chunkCoord(gate.x),chunkCoord(gate.z));
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=0;dz<=1;dz++)removeBlock(gate.x+dx,gate.y+dy,gate.z+dz,false);
+   if(owner)rebuildChunk(owner);saveWorldNow();triggerFirstPersonAction('use',.35);notify('O selo ancestral se rompeu. A câmara secreta foi revelada!');e.preventDefault();return;
+  }
+  const aimed=getTarget();
  if(aimed&&structureLootChestIds.has(key(aimed.block.x,aimed.block.y,aimed.block.z))){openStructureChest(key(aimed.block.x,aimed.block.y,aimed.block.z));triggerFirstPersonAction('use',.24);e.preventDefault();return;}
   const usingOffhand=!selected,useItem=selected||offhandItem;
  if(e.button===2&&aimed&&(aimed.block.type==='door_bottom'||aimed.block.type==='door_top')){toggleDoor(aimed.block);e.preventDefault();return;}
