@@ -404,6 +404,7 @@ let redstoneTickClock=0;
 const arrowProjectiles=[];
 const magicProjectiles=[];
 const mobs=[]; // Entidades do mundo inicializadas junto aos demais estados globais.
+const structureLootChestIds=new Set(),openedStructureChests=new Set();
 let iceBoss=null,iceBossSpawned=false,iceBossDefeated=false,iceBossPosition=null,iceCrystalsAwakened=false;
 let desertBoss=null,desertBossDefeated=false,desertBossPosition=null;
 const iceBossCage=new Set();
@@ -2635,91 +2636,61 @@ function structurePlanForCell(cellX,cellZ){
  const z=cellZ*112+18+Math.floor((hash2(cellX-811,cellZ+419)+1)*38);
  if(Math.hypot(x,z)<34)return null;
  const biome=biomeAt(x,z),surface=terrainHeight(x,z);
- if(villagePlanAt(x,z)||riverProfileAt(x,z)||isNearRiverWater(x,z,6))return null;
+ if(villagePlanAt(x,z)||riverProfileAt(x,z)||isNearRiverWater(x,z,8))return null;
  let low=Infinity,high=-Infinity;
- for(const [dx,dz] of [[-7,-7],[-7,7],[7,-7],[7,7],[0,0]]){
-  const h=terrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);
- }
+ for(const [dx,dz] of [[-7,-7],[-7,7],[7,-7],[7,7],[0,0]]){const h=terrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);}
  if(high-low>3)return null;
- const kinds={
-  desert:["desert_temple","desert_well","desert_ruins","desert_outpost"],
-  snowy:["frozen_shrine","snow_shelter","ice_obelisk","frozen_ruins"],
-  plains:["stone_circle","watchtower_ruin","woodland_camp","ancient_well"]
- };
- const choices=kinds[biome]||kinds.plains;
- const kind=choices[Math.floor(((hash2(cellX+1201,cellZ-733)+1)*.5)*choices.length)%choices.length];
- const radius={desert_temple:10,desert_well:6,desert_ruins:8,desert_outpost:8,frozen_shrine:9,snow_shelter:7,ice_obelisk:6,frozen_ruins:8,stone_circle:8,watchtower_ruin:7,woodland_camp:8,ancient_well:6}[kind]||8;
- return {id,x,z,biome,surface,kind,radius};
+ const rollKind=(hash2(cellX+1201,cellZ-733)+1)*.5;
+ const kind=rollKind<.42?"dungeon":rollKind<.72?"tower":"temple";
+ return {id,x,z,biome,surface,kind,radius:kind==="tower"?8:10};
 }
 function generateBiomeStructures(chunk){
- const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=112,margin=12,b=createStructureBuilder(chunk);
- for(let cx=Math.floor((sx-margin)/cell);cx<=Math.floor((ex+margin)/cell);cx++){
-  for(let cz=Math.floor((sz-margin)/cell);cz<=Math.floor((ez+margin)/cell);cz++){
-   const plan=structurePlanForCell(cx,cz);if(!plan)continue;
-   const {x,z,surface,kind}=plan;if(x+plan.radius<sx||x-plan.radius>ex||z+plan.radius<sz||z-plan.radius>ez)continue;
-   const y=surface+1,p=(dx,dy,dz,type)=>b.put(x+dx,y+dy,z+dz,type);
-   const post=(dx,dz,h,type)=>b.pillar(x+dx,y,z+dz,h,type);
-   const floor=(radius,type)=>b.box(x-radius,y,z-radius,x+radius,y,z+radius,type);
-   const ring=(r,h,type)=>{for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)if(Math.max(Math.abs(dx),Math.abs(dz))===r)p(dx,h,dz,type);};
-   if(kind==="desert_temple"){
-    floor(6,"sandstone");ring(6,1,"sandstone");
-    for(const [dx,dz] of [[-5,-5],[5,-5],[-5,5],[5,5]]){post(dx,dz,5,"sandstone");p(dx,5,dz,"glowstone");}
-    for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]])post(dx,dz,4,"sandstone");
-    for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if((Math.abs(dx)===4||Math.abs(dz)===4)&&(dx+dz)%3!==0)p(dx,2,dz,"sandstone");
-    p(0,1,0,"glowstone");p(0,2,0,"sandstone");
-    for(let step=1;step<=3;step++)for(let dx=-step;dx<=step;dx++)p(dx,1-step,6+step,"sandstone");
-   }else if(kind==="desert_well"||kind==="ancient_well"){
-    const stone=kind==="desert_well"?"sandstone":"mossy_cobblestone";
-    floor(3,stone);ring(3,1,stone);
-    for(const [dx,dz] of [[-2,-2],[2,-2],[-2,2],[2,2]]){post(dx,dz,4,stone);p(dx,4,dz,"glowstone");}
-    for(let dx=-3;dx<=3;dx++){p(dx,4,-3,"wood");p(dx,4,3,"wood");}
-    for(let dz=-2;dz<=2;dz++)p(0,4,dz,"wood");
-    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){p(dx,1,dz,"water");if(Math.abs(dx)===1||Math.abs(dz)===1)p(dx,2,dz,stone);}
-   }else if(kind==="desert_ruins"||kind==="frozen_ruins"){
-    const stone=kind==="desert_ruins"?"sandstone":"ice";
-    floor(5,kind==="desert_ruins"?"sand":"stone_bricks");
-    for(const [dx,dz,h] of [[-5,-5,5],[5,-5,3],[-5,5,2],[5,5,4],[-2,-5,3],[2,5,2]]){post(dx,dz,h,stone);if(h>3)p(dx,h,dz,"glowstone");}
-    for(let dx=-4;dx<=4;dx+=2){p(dx,2,-5,stone);p(dx,1,5,stone);}
-    for(let dz=-4;dz<=4;dz+=2){p(-5,2,dz,stone);p(5,1,dz,stone);}
-    p(0,1,0,"glowstone");
-   }else if(kind==="desert_outpost"){
-    floor(4,"sandstone");ring(4,1,"sandstone");
-    for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]])post(dx,dz,5,"sandstone");
-    for(let dx=-3;dx<=3;dx++)for(let h=2;h<=4;h++)p(dx,h,-4,"sandstone");
-    p(0,2,4,"door_bottom");p(0,3,4,"door_top");p(0,5,0,"glowstone");
-   }else if(kind==="frozen_shrine"){
-    floor(5,"stone_bricks");ring(5,1,"ice");
-    for(const [dx,dz] of [[-4,-4],[4,-4],[-4,4],[4,4]]){post(dx,dz,4,"ice");p(dx,4,dz,"glowstone");}
-    for(const [dx,dz] of [[-2,-2],[2,-2],[-2,2],[2,2]])post(dx,dz,3,"stone_bricks");
-    p(0,1,0,"glowstone");p(0,2,0,"ice");p(0,3,0,"ice_crystal");
-   }else if(kind==="snow_shelter"){
-    floor(4,"wood");ring(4,1,"wood");
-    b.box(x-3,y+2,z-3,x+3,y+3,z+3,"planks",(wx,wy,wz)=>Math.abs(wx-x)===3||Math.abs(wz-z)===3);
-    p(0,2,4,"door_bottom");p(0,3,4,"door_top");
-    for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)p(dx,4-Math.floor(Math.max(Math.abs(dx),Math.abs(dz))/2),dz,"snow");
-    post(3,-3,5,"cobblestone");p(3,6,-3,"glowstone");p(0,1,0,"glowstone");
-   }else if(kind==="ice_obelisk"){
-    floor(3,"stone_bricks");
-    for(let level=0;level<7;level++){const r=level<3?2:Math.max(0,2-Math.floor((level-2)/2));for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)if(Math.abs(dx)+Math.abs(dz)<=r+1)p(dx,level+1,dz,"ice");}
-    p(0,7,0,"ice_crystal");p(0,8,0,"glowstone");
-    for(const [dx,dz] of [[-3,0],[3,0],[0,-3],[0,3]])post(dx,dz,2,"ice");
-   }else if(kind==="stone_circle"){
-    for(let dx=-7;dx<=7;dx++)for(let dz=-7;dz<=7;dz++)if(dx*dx+dz*dz<=49&&dx*dx+dz*dz>=25)p(dx,0,dz,"coarse_dirt");
-    for(let i=0;i<12;i++){const a=i*Math.PI/6,dx=Math.round(Math.cos(a)*6),dz=Math.round(Math.sin(a)*6),h=i%3===0?4:2;post(dx,dz,h,i%3===0?"stone_bricks":"mossy_cobblestone");if(h===4)p(dx,h,dz,"glowstone");}
-    p(0,1,0,"stone_bricks");p(0,2,0,"glowstone");
-   }else if(kind==="watchtower_ruin"){
-    floor(3,"cobblestone");
-    for(let h=1;h<=7;h++)for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if((Math.abs(dx)===3||Math.abs(dz)===3)&&!(h>=5&&(dx+dz+h)%4===0))p(dx,h,dz,"stone_bricks");
-    for(const [dx,dz] of [[-2,-2],[2,-2],[-2,2],[2,2]])post(dx,dz,8,"wood");
-    for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)===3||Math.abs(dz)===3)p(dx,8,dz,"wood");
-    p(0,8,0,"glowstone");
-   }else if(kind==="woodland_camp"){
-    floor(5,"coarse_dirt");
-    for(const [dx,dz] of [[-4,-3],[4,-3],[-4,3],[4,3]])post(dx,dz,4,"wood");
-    for(let dx=-4;dx<=4;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)+Math.abs(dz)<=6)p(dx,4-Math.floor(Math.abs(dx)/3),dz,"wool");
-    for(const [dx,dz] of [[-2,-1],[2,-1],[-2,1],[2,1]])p(dx,1,dz,"wood_crate");
-    p(0,1,0,"glowstone");
+ const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=112,margin=14,b=createStructureBuilder(chunk);
+ for(let cx=Math.floor((sx-margin)/cell);cx<=Math.floor((ex+margin)/cell);cx++)for(let cz=Math.floor((sz-margin)/cell);cz<=Math.floor((ez+margin)/cell);cz++){
+  const plan=structurePlanForCell(cx,cz);if(!plan)continue;
+  const {x,z,surface,kind}=plan;if(x+plan.radius<sx||x-plan.radius>ex||z+plan.radius<sz||z-plan.radius>ez)continue;
+  const floor=(y,r,type)=>b.box(x-r,y,z-r,x+r,y,z+r,type);
+  const wall=(y,r,type)=>{for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)if(Math.abs(dx)===r||Math.abs(dz)===r)b.put(x+dx,y,z+dz,type);};
+  const put=(dx,y,dz,type)=>b.put(x+dx,y,z+dz,type);
+  const chest=(dx,y,dz)=>{const wx=x+dx, wz=z+dz, wy=y;put(dx,y,dz,"wood_crate");structureLootChestIds.add(key(wx,wy,wz));};
+  const stone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
+  if(kind==="dungeon"){
+   // Entrance chamber and three descending, connected levels.
+   floor(surface+1,7,stone);wall(surface+2,7,stone);
+   for(let level=0;level<3;level++){
+    const y=surface-2-level*4,r=6-level;
+    floor(y,r,stone);wall(y+1,r,stone);
+    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
+    // Open central shaft and stairwell connecting each floor.
+    for(let h=1;h<=5;h++)put(-r+1,y+h,-r+1,"air");
+    for(let step=0;step<4;step++)put(-r+2+step,y+1+step,-r+1,"cobblestone");
+    chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);
+    if(level===2)chest(0,y+1,0);
    }
+   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)===2||Math.abs(dz)===2)put(dx,surface-13,dz,stone);
+  }else if(kind==="tower"){
+   floor(surface+1,5,stone);
+   for(let level=0;level<4;level++){
+    const y=surface+1+level*4,r=5-level*.45;
+    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)for(let h=1;h<=3;h++)put(dx,y+h,dz,stone);
+    floor(y+4,5,stone);
+    for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
+    for(let step=0;step<4;step++)put(-3+step,y+1+step,0,"wood");
+    if(level===1||level===2)chest(level===1?-3:3,y+5,level===1?2:-2);
+   }
+   chest(0,surface+18,0);
+   for(const [dx,dz] of [[-5,-5],[5,-5],[-5,5],[5,5]])put(dx,surface+17,dz,"glowstone");
+  }else{
+   floor(surface+1,8,stone);wall(surface+2,8,stone);
+   for(let room=0;room<3;room++){
+    const y=surface+1+room*3,r=7-room;
+    for(let dx=-r;dx<=r;dx++){put(dx,y+2,-r,stone);put(dx,y+2,r,stone);}
+    for(let dz=-r;dz<=r;dz++){put(-r,y+2,dz,stone);put(r,y+2,dz,stone);}
+    put(0,y+2,0,"glowstone");
+    if(room<2)chest(room===0?-5:5,y+1,room===0?4:-4);
+   }
+   chest(0,surface+7,0);chest(5,surface+7,5);
+   for(const [dx,dz] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.pillar(x+dx,surface+1,z+dz,8,stone);put(dx, surface+9,dz,"glowstone");}
   }
  }
  b.commit();
@@ -3120,11 +3091,11 @@ const SAVE_DB='blockcraft-worlds',SAVE_STORE='worlds',SAVE_VERSION=1;
 function openSaveDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open(SAVE_DB,SAVE_VERSION);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(SAVE_STORE))db.createObjectStore(SAVE_STORE,{keyPath:'id'});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function withWorldStore(mode,operation){const db=await openSaveDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(SAVE_STORE,mode),store=tx.objectStore(SAVE_STORE);let result;try{result=operation(store);}catch(error){reject(error);return;}tx.oncomplete=()=>resolve(result?.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Transação cancelada'));});}finally{db.close();}}
 async function getSavedWorlds(){return withWorldStore('readonly',store=>store.getAll());}
-async function saveWorldNow(showStatus=false){if(!currentWorldId||!started)return saveInProgress;const snapshot={minecarts:minecarts.map(cart=>({x:cart.x,y:cart.y,z:cart.z,axis:cart.axis,velocity:cart.velocity})),redstoneDeviceStates:[...redstoneDeviceStates.entries()],doorStates:[...doorStates.entries()],id:currentWorldId,name:currentWorldName,seed:worldSeed,preset:worldPreset,mode:gameMode,equippedArmor:{...equippedArmor},armorDurability:{...armorDurability},quiverAmmo:{...quiverAmmo},toolDurability:{...toolDurability},furnaceProcess:{...furnaceProcess},furnaceFuelRemaining,iceBossDefeated,iceBossPosition,iceCrystalsAwakened,desertBossDefeated,desertBossPosition,inventory:{...inventory},inventoryOrder:[...inventoryOrder],hotbarSlots:[...hotbarSlots],selectedHotbarIndex,health,maxHealth,hunger,player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},selected,offhandItem,fluidSimulationVersion:1,fluidLevels:[...fluidLevels.entries()],fireTimers:[...fireTimers.entries()],speedMultiplier,jumpMultiplier,edits:[...blockOverrides.entries()],droppedItems:droppedItems.map(item=>({type:item.type,x:item.mesh.position.x,y:item.mesh.position.y,z:item.mesh.position.z,vx:item.vx,vy:item.vy,vz:item.vz})),updatedAt:Date.now()};saveInProgress=saveInProgress.catch(()=>{}).then(()=>withWorldStore('readwrite',store=>store.put(snapshot))).then(()=>{if(showStatus&&$('saveStatus'))$('saveStatus').textContent='Mundo salvo';return true;}).catch(error=>{console.error('Falha ao salvar mundo:',error);if(showStatus&&$('saveStatus'))$('saveStatus').textContent='Não foi possível salvar. Verifique o armazenamento do navegador.';return false;});return saveInProgress;}
+async function saveWorldNow(showStatus=false){if(!currentWorldId||!started)return saveInProgress;const snapshot={minecarts:minecarts.map(cart=>({x:cart.x,y:cart.y,z:cart.z,axis:cart.axis,velocity:cart.velocity})),redstoneDeviceStates:[...redstoneDeviceStates.entries()],doorStates:[...doorStates.entries()],openedStructureChests:[...openedStructureChests],id:currentWorldId,name:currentWorldName,seed:worldSeed,preset:worldPreset,mode:gameMode,equippedArmor:{...equippedArmor},armorDurability:{...armorDurability},quiverAmmo:{...quiverAmmo},toolDurability:{...toolDurability},furnaceProcess:{...furnaceProcess},furnaceFuelRemaining,iceBossDefeated,iceBossPosition,iceCrystalsAwakened,desertBossDefeated,desertBossPosition,inventory:{...inventory},inventoryOrder:[...inventoryOrder],hotbarSlots:[...hotbarSlots],selectedHotbarIndex,health,maxHealth,hunger,player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},selected,offhandItem,fluidSimulationVersion:1,fluidLevels:[...fluidLevels.entries()],fireTimers:[...fireTimers.entries()],speedMultiplier,jumpMultiplier,edits:[...blockOverrides.entries()],droppedItems:droppedItems.map(item=>({type:item.type,x:item.mesh.position.x,y:item.mesh.position.y,z:item.mesh.position.z,vx:item.vx,vy:item.vy,vz:item.vz})),updatedAt:Date.now()};saveInProgress=saveInProgress.catch(()=>{}).then(()=>withWorldStore('readwrite',store=>store.put(snapshot))).then(()=>{if(showStatus&&$('saveStatus'))$('saveStatus').textContent='Mundo salvo';return true;}).catch(error=>{console.error('Falha ao salvar mundo:',error);if(showStatus&&$('saveStatus'))$('saveStatus').textContent='Não foi possível salvar. Verifique o armazenamento do navegador.';return false;});return saveInProgress;}
 async function refreshWorldList(){const list=$('worldList');list.innerHTML='';$('worldSelectStatus').textContent='';try{const worlds=(await getSavedWorlds()).sort((a,b)=>b.updatedAt-a.updatedAt);if(!worlds.length){list.innerHTML='<div class="world-empty">Nenhum mundo salvo ainda.<br>Crie um novo mundo para começar.</div>';selectedWorldId=null;}else{if(!worlds.some(w=>w.id===selectedWorldId))selectedWorldId=worlds[0].id;for(const world of worlds){const button=document.createElement('button');button.type='button';button.className='world-entry'+(world.id===selectedWorldId?' selected':'');button.setAttribute('aria-pressed',String(world.id===selectedWorldId));const icon=document.createElement('span');icon.className='world-icon';const meta=document.createElement('span');meta.className='world-meta';const name=document.createElement('strong');name.textContent=world.name||'Mundo sem nome';const details=document.createElement('small');details.textContent='Seed: '+world.seed+' · '+(WORLD_PRESETS[world.preset]?.label||'Clássico')+'\n'+new Date(world.updatedAt).toLocaleString('pt-BR');meta.append(name,details);button.append(icon,meta);button.addEventListener('click',()=>{selectedWorldId=world.id;refreshWorldList();});list.append(button);}}const has=!!selectedWorldId;$('playWorldButton').disabled=!has;$('renameWorldButton').disabled=!has;$('deleteWorldButton').disabled=!has;}catch(error){console.error('Falha ao listar mundos:',error);list.innerHTML='<div class="world-empty">Não foi possível acessar os mundos salvos neste navegador.</div>';$('worldSelectStatus').textContent='O armazenamento local está indisponível.';}}
 function showScreen(id){for(const screen of ['startScreen','worldSelectScreen','createWorldScreen','optionsScreen','skinScreen','pauseScreen','deathScreen']){const element=$(screen);if(element)element.classList.toggle('hidden',screen!==id);}if(id!=='pauseScreen'||!started||dead){document.body.classList.remove('game-active');$('hotbar')?.classList.remove('inventory-open');}}
-async function createSavedWorld(name,seed,preset,mode,onProgress=()=>{}){dead=false;Object.assign(equippedArmor,{helmet:null,chestplate:null,leggings:null,boots:null});for(const type of Object.keys(armorDurability))delete armorDurability[type];for(const type of Object.keys(toolDurability))delete toolDurability[type];Object.assign(furnaceProcess,{input:null,inputCount:0,fuel:null,fuelCount:0,output:null,outputCount:0,burnRemaining:0,remaining:0,total:0});furnaceFuelRemaining=0;const id=crypto.randomUUID?crypto.randomUUID():'world-'+Date.now()+'-'+Math.random().toString(36).slice(2);currentWorldId=id;currentWorldName=name.trim().slice(0,32)||'Meu mundo';await generateWorldForCreation(seed,preset,onProgress);started=true;selected='grass';speedMultiplier=1;jumpMultiplier=1;inventory=Object.fromEntries(BLOCK_TYPES.map(type=>[type,0]));inventoryOrder=mode==="creative"?[...BLOCK_TYPES]:[];hotbarSlots=mode==="creative"?[...BLOCK_TYPES.slice(0,9)]:Array(9).fill(null);selectedHotbarIndex=0;health=20;hunger=20;hungerClock=0;regenClock=0;starveClock=0;setGameMode(mode);$('worldHud').textContent=currentWorldName+' · SEED '+worldSeed;spawnMobs();const saved=await saveWorldNow();if(!saved&&$('saveStatus'))$('saveStatus').textContent='Mundo criado, mas não foi possível salvá-lo neste navegador.';showScreen('pauseScreen');$('resumeButton').textContent='CONTINUAR';if(locked){$('pauseScreen').classList.add('hidden');$('hud').classList.remove('hidden');$('crosshair').classList.remove('hidden');}}
-async function loadSavedWorld(id){try{dead=false;const world=await withWorldStore('readonly',store=>store.get(id));if(!world)throw new Error('Mundo não encontrado');currentWorldId=world.id;currentWorldName=world.name||'Meu mundo';generateWorld(world.seed,world.preset);iceBossDefeated=!!world.iceBossDefeated;iceCrystalsAwakened=!!world.iceCrystalsAwakened;desertBossDefeated=!!world.desertBossDefeated;desertBossPosition=world.desertBossPosition&&Number.isFinite(world.desertBossPosition.x)&&Number.isFinite(world.desertBossPosition.z)&&Number.isInteger(world.desertBossPosition.y)?world.desertBossPosition:null;iceBossPosition=world.iceBossPosition&&Number.isFinite(world.iceBossPosition.x)&&Number.isFinite(world.iceBossPosition.z)?world.iceBossPosition:null;setGameMode(world.mode||'creative');inventory=Object.fromEntries(BLOCK_TYPES.map(type=>[type,Math.max(0,Math.min(64,Math.floor(Number(world.inventory?.[type])||0)))]));inventoryOrder=Array.isArray(world.inventoryOrder)?world.inventoryOrder.filter((type,index,array)=>BLOCK_TYPES.includes(type)&&array.indexOf(type)===index):[];Object.assign(equippedArmor,{helmet:null,chestplate:null,leggings:null,boots:null},world.equippedArmor||{});for(const type of Object.keys(quiverAmmo))delete quiverAmmo[type];for(const [type,value] of Object.entries(world.quiverAmmo||{}))if(['arrow','magic_arrow','crystal_arrow','cactus_arrow'].includes(type))quiverAmmo[type]=Math.max(0,Math.min(64,Math.floor(Number(value)||0)));for(const [type,value] of Object.entries(world.armorDurability||{}))if(armorSlotFor(type)&&Object.values(equippedArmor).includes(type))armorDurability[type]=Math.max(0,Math.min(armorMaxDurability(type),Math.floor(Number(value)||0)));for(const type of Object.values(equippedArmor))if(type&&!Number.isFinite(armorDurability[type]))armorDurability[type]=armorMaxDurability(type);for(const [type,value] of Object.entries(world.toolDurability||{}))if(TOOL_MAX_DURABILITY[type])toolDurability[type]=Math.max(0,Math.min(TOOL_MAX_DURABILITY[type],Number(value)||0));Object.assign(furnaceProcess,{input:null,output:null,remaining:0,total:0,count:0},world.furnaceProcess||{});furnaceFuelRemaining=Math.max(0,Math.min(8,Number(world.furnaceFuelRemaining)||0));for(const type of BLOCK_TYPES)if((gameMode==="creative"||(inventory[type]||0)>0)&&!inventoryOrder.includes(type))inventoryOrder.push(type);hotbarSlots=Array.isArray(world.hotbarSlots)?Array.from({length:9},(_,index)=>BLOCK_TYPES.includes(world.hotbarSlots[index])?world.hotbarSlots[index]:null):Array.from({length:9},(_,index)=>inventoryOrder[index]||null);selectedHotbarIndex=Number.isInteger(world.selectedHotbarIndex)&&world.selectedHotbarIndex>=0&&world.selectedHotbarIndex<9?world.selectedHotbarIndex:Math.max(0,hotbarSlots.indexOf(world.selected));selected=hotbarSlots[selectedHotbarIndex]||null;offhandItem=BLOCK_TYPES.includes(world.offhandItem)?world.offhandItem:null;fluidLevels.clear();for(const [id,level] of world.fluidLevels||[])if(Number.isFinite(level)){const block=blocks.get(id),legacySource=world.fluidSimulationVersion!==1&&((block?.type==='water'&&level>=4)||(block?.type==='lava'&&level>=2));fluidLevels.set(id,legacySource?0:Math.max(0,level));}fireTimers.clear();for(const [id,time] of world.fireTimers||[])if(Number.isFinite(time))fireTimers.set(id,Math.max(0,time));maxHealth=Math.max(20,Math.min(100,Number.isFinite(world.maxHealth)?world.maxHealth:20));health=Math.max(0,Math.min(maxHealth,Number.isFinite(world.health)?world.health:20));hunger=Math.max(0,Math.min(20,Number.isFinite(world.hunger)?world.hunger:20));hungerClock=0;regenClock=0;starveClock=0;updateModeHud();redstoneDeviceStates.clear();for(const [id,state] of world.redstoneDeviceStates||[])redstoneDeviceStates.set(id,state);doorStates.clear();for(const [id,state] of world.doorStates||[])if(state&&Number.isFinite(state.facing))doorStates.set(id,{facing:state.facing,open:!!state.open,hinge:state.hinge===1?1:-1});redstoneTimers.clear();redstonePowered.clear();blockOverrides.clear();for(const [blockId,type] of world.edits||[])if(type===null||PLACEABLE_BLOCK_TYPES.includes(type))blockOverrides.set(blockId,type);for(const [blockId,type] of blockOverrides){const [x,y,z]=blockId.split(',').map(Number);if(!chunks.has(chunkKey(chunkCoord(x),chunkCoord(z))))continue;if(type===null)removeBlock(x,y,z,false);else putBlock(x,y,z,type,false);}clearMinecarts();for(const cart of Array.isArray(world.minecarts)?world.minecarts:[])if([cart.x,cart.y,cart.z].every(Number.isFinite)&&findRailAt(cart.x,cart.z,cart.y))spawnMinecart(cart.x,cart.y,cart.z,cart.axis,cart.velocity);for(const item of Array.isArray(world.droppedItems)?world.droppedItems:[]){if(BLOCK_TYPES.includes(item.type)&&[item.x,item.y,item.z].every(Number.isFinite))spawnDroppedItem(item.type,item.x,item.y,item.z,{vx:item.vx,vy:item.vy,vz:item.vz});}const p=world.player||{};player.x=Number.isFinite(p.x)?p.x:0;player.y=Number.isFinite(p.y)?p.y:findSpawnHeight(0,0);player.z=Number.isFinite(p.z)?p.z:0;player.yaw=Number.isFinite(p.yaw)?p.yaw:0;player.pitch=Number.isFinite(p.pitch)?p.pitch:0;player.vx=0;player.vy=0;updateChunkWindow(true);if(collidesAt(player.x,player.y,player.z))player.y=findSpawnHeight(player.x,player.z);camera.position.set(player.x,player.y+eyeHeight,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');spawnMobs();restoreDesertBoss();selectBlock(BLOCK_TYPES.includes(world.selected)?world.selected:'grass');speedMultiplier=Number.isFinite(world.speedMultiplier)&&world.speedMultiplier>0?world.speedMultiplier:1;jumpMultiplier=Number.isFinite(world.jumpMultiplier)&&world.jumpMultiplier>0?world.jumpMultiplier:1;started=true;$('worldHud').textContent=currentWorldName+' · SEED '+worldSeed;showScreen('pauseScreen');$('resumeButton').textContent='CONTINUAR';if(locked){$('pauseScreen').classList.add('hidden');$('hud').classList.remove('hidden');$('crosshair').classList.remove('hidden');}}catch(error){console.error('Falha ao carregar mundo:',error);$('worldSelectStatus').textContent='Não foi possível carregar este mundo.';}}
+async function createSavedWorld(name,seed,preset,mode,onProgress=()=>{}){dead=false;Object.assign(equippedArmor,{helmet:null,chestplate:null,leggings:null,boots:null});for(const type of Object.keys(armorDurability))delete armorDurability[type];for(const type of Object.keys(toolDurability))delete toolDurability[type];Object.assign(furnaceProcess,{input:null,inputCount:0,fuel:null,fuelCount:0,output:null,outputCount:0,burnRemaining:0,remaining:0,total:0});furnaceFuelRemaining=0;const id=crypto.randomUUID?crypto.randomUUID():'world-'+Date.now()+'-'+Math.random().toString(36).slice(2);currentWorldId=id;currentWorldName=name.trim().slice(0,32)||'Meu mundo';await generateWorldForCreation(seed,preset,onProgress);started=true;selected='grass';speedMultiplier=1;jumpMultiplier=1;inventory=Object.fromEntries([...BLOCK_TYPES,...ITEM_TYPES].map(type=>[type,0]));inventoryOrder=mode==="creative"?[...BLOCK_TYPES]:[];hotbarSlots=mode==="creative"?[...BLOCK_TYPES.slice(0,9)]:Array(9).fill(null);selectedHotbarIndex=0;health=20;hunger=20;hungerClock=0;regenClock=0;starveClock=0;setGameMode(mode);$('worldHud').textContent=currentWorldName+' · SEED '+worldSeed;spawnMobs();const saved=await saveWorldNow();if(!saved&&$('saveStatus'))$('saveStatus').textContent='Mundo criado, mas não foi possível salvá-lo neste navegador.';showScreen('pauseScreen');$('resumeButton').textContent='CONTINUAR';if(locked){$('pauseScreen').classList.add('hidden');$('hud').classList.remove('hidden');$('crosshair').classList.remove('hidden');}}
+async function loadSavedWorld(id){try{dead=false;const world=await withWorldStore('readonly',store=>store.get(id));if(!world)throw new Error('Mundo não encontrado');currentWorldId=world.id;currentWorldName=world.name||'Meu mundo';generateWorld(world.seed,world.preset);openedStructureChests.clear();for(const chestId of Array.isArray(world.openedStructureChests)?world.openedStructureChests:[])if(typeof chestId==='string')openedStructureChests.add(chestId);iceBossDefeated=!!world.iceBossDefeated;iceCrystalsAwakened=!!world.iceCrystalsAwakened;desertBossDefeated=!!world.desertBossDefeated;desertBossPosition=world.desertBossPosition&&Number.isFinite(world.desertBossPosition.x)&&Number.isFinite(world.desertBossPosition.z)&&Number.isInteger(world.desertBossPosition.y)?world.desertBossPosition:null;iceBossPosition=world.iceBossPosition&&Number.isFinite(world.iceBossPosition.x)&&Number.isFinite(world.iceBossPosition.z)?world.iceBossPosition:null;setGameMode(world.mode||'creative');inventory=Object.fromEntries([...BLOCK_TYPES,...ITEM_TYPES].map(type=>[type,Math.max(0,Math.min(999,Math.floor(Number(world.inventory?.[type])||0)))]));inventoryOrder=Array.isArray(world.inventoryOrder)?world.inventoryOrder.filter((type,index,array)=>BLOCK_TYPES.includes(type)&&array.indexOf(type)===index):[];Object.assign(equippedArmor,{helmet:null,chestplate:null,leggings:null,boots:null},world.equippedArmor||{});for(const type of Object.keys(quiverAmmo))delete quiverAmmo[type];for(const [type,value] of Object.entries(world.quiverAmmo||{}))if(['arrow','magic_arrow','crystal_arrow','cactus_arrow'].includes(type))quiverAmmo[type]=Math.max(0,Math.min(64,Math.floor(Number(value)||0)));for(const [type,value] of Object.entries(world.armorDurability||{}))if(armorSlotFor(type)&&Object.values(equippedArmor).includes(type))armorDurability[type]=Math.max(0,Math.min(armorMaxDurability(type),Math.floor(Number(value)||0)));for(const type of Object.values(equippedArmor))if(type&&!Number.isFinite(armorDurability[type]))armorDurability[type]=armorMaxDurability(type);for(const [type,value] of Object.entries(world.toolDurability||{}))if(TOOL_MAX_DURABILITY[type])toolDurability[type]=Math.max(0,Math.min(TOOL_MAX_DURABILITY[type],Number(value)||0));Object.assign(furnaceProcess,{input:null,output:null,remaining:0,total:0,count:0},world.furnaceProcess||{});furnaceFuelRemaining=Math.max(0,Math.min(8,Number(world.furnaceFuelRemaining)||0));for(const type of BLOCK_TYPES)if((gameMode==="creative"||(inventory[type]||0)>0)&&!inventoryOrder.includes(type))inventoryOrder.push(type);hotbarSlots=Array.isArray(world.hotbarSlots)?Array.from({length:9},(_,index)=>BLOCK_TYPES.includes(world.hotbarSlots[index])?world.hotbarSlots[index]:null):Array.from({length:9},(_,index)=>inventoryOrder[index]||null);selectedHotbarIndex=Number.isInteger(world.selectedHotbarIndex)&&world.selectedHotbarIndex>=0&&world.selectedHotbarIndex<9?world.selectedHotbarIndex:Math.max(0,hotbarSlots.indexOf(world.selected));selected=hotbarSlots[selectedHotbarIndex]||null;offhandItem=BLOCK_TYPES.includes(world.offhandItem)?world.offhandItem:null;fluidLevels.clear();for(const [id,level] of world.fluidLevels||[])if(Number.isFinite(level)){const block=blocks.get(id),legacySource=world.fluidSimulationVersion!==1&&((block?.type==='water'&&level>=4)||(block?.type==='lava'&&level>=2));fluidLevels.set(id,legacySource?0:Math.max(0,level));}fireTimers.clear();for(const [id,time] of world.fireTimers||[])if(Number.isFinite(time))fireTimers.set(id,Math.max(0,time));maxHealth=Math.max(20,Math.min(100,Number.isFinite(world.maxHealth)?world.maxHealth:20));health=Math.max(0,Math.min(maxHealth,Number.isFinite(world.health)?world.health:20));hunger=Math.max(0,Math.min(20,Number.isFinite(world.hunger)?world.hunger:20));hungerClock=0;regenClock=0;starveClock=0;updateModeHud();redstoneDeviceStates.clear();for(const [id,state] of world.redstoneDeviceStates||[])redstoneDeviceStates.set(id,state);doorStates.clear();for(const [id,state] of world.doorStates||[])if(state&&Number.isFinite(state.facing))doorStates.set(id,{facing:state.facing,open:!!state.open,hinge:state.hinge===1?1:-1});redstoneTimers.clear();redstonePowered.clear();blockOverrides.clear();for(const [blockId,type] of world.edits||[])if(type===null||PLACEABLE_BLOCK_TYPES.includes(type))blockOverrides.set(blockId,type);for(const [blockId,type] of blockOverrides){const [x,y,z]=blockId.split(',').map(Number);if(!chunks.has(chunkKey(chunkCoord(x),chunkCoord(z))))continue;if(type===null)removeBlock(x,y,z,false);else putBlock(x,y,z,type,false);}clearMinecarts();for(const cart of Array.isArray(world.minecarts)?world.minecarts:[])if([cart.x,cart.y,cart.z].every(Number.isFinite)&&findRailAt(cart.x,cart.z,cart.y))spawnMinecart(cart.x,cart.y,cart.z,cart.axis,cart.velocity);for(const item of Array.isArray(world.droppedItems)?world.droppedItems:[]){if(BLOCK_TYPES.includes(item.type)&&[item.x,item.y,item.z].every(Number.isFinite))spawnDroppedItem(item.type,item.x,item.y,item.z,{vx:item.vx,vy:item.vy,vz:item.vz});}const p=world.player||{};player.x=Number.isFinite(p.x)?p.x:0;player.y=Number.isFinite(p.y)?p.y:findSpawnHeight(0,0);player.z=Number.isFinite(p.z)?p.z:0;player.yaw=Number.isFinite(p.yaw)?p.yaw:0;player.pitch=Number.isFinite(p.pitch)?p.pitch:0;player.vx=0;player.vy=0;updateChunkWindow(true);if(collidesAt(player.x,player.y,player.z))player.y=findSpawnHeight(player.x,player.z);camera.position.set(player.x,player.y+eyeHeight,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');spawnMobs();restoreDesertBoss();selectBlock(BLOCK_TYPES.includes(world.selected)?world.selected:'grass');speedMultiplier=Number.isFinite(world.speedMultiplier)&&world.speedMultiplier>0?world.speedMultiplier:1;jumpMultiplier=Number.isFinite(world.jumpMultiplier)&&world.jumpMultiplier>0?world.jumpMultiplier:1;started=true;$('worldHud').textContent=currentWorldName+' · SEED '+worldSeed;showScreen('pauseScreen');$('resumeButton').textContent='CONTINUAR';if(locked){$('pauseScreen').classList.add('hidden');$('hud').classList.remove('hidden');$('crosshair').classList.remove('hidden');}}catch(error){console.error('Falha ao carregar mundo:',error);$('worldSelectStatus').textContent='Não foi possível carregar este mundo.';}}
 setInterval(()=>{if(started)saveWorldNow();},15000);
 addEventListener('pagehide',()=>{if(!currentWorldId||!started)return;const snapshot={redstoneDeviceStates:[...redstoneDeviceStates.entries()],doorStates:[...doorStates.entries()],id:currentWorldId,name:currentWorldName,seed:worldSeed,preset:worldPreset,mode:gameMode,equippedArmor:{...equippedArmor},toolDurability:{...toolDurability},furnaceProcess:{...furnaceProcess},furnaceFuelRemaining,desertBossDefeated,desertBossPosition,inventory:{...inventory},inventoryOrder:[...inventoryOrder],hotbarSlots:[...hotbarSlots],selectedHotbarIndex,health,hunger,player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},selected,speedMultiplier,jumpMultiplier,edits:[...blockOverrides.entries()],droppedItems:droppedItems.map(item=>({type:item.type,x:item.mesh.position.x,y:item.mesh.position.y,z:item.mesh.position.z,vx:item.vx,vy:item.vy,vz:item.vz})),updatedAt:Date.now()};try{const request=indexedDB.open(SAVE_DB,SAVE_VERSION);request.onsuccess=()=>{const db=request.result;db.transaction(SAVE_STORE,'readwrite').objectStore(SAVE_STORE).put(snapshot);};}catch(error){console.error(error);}});
 const DEFAULT_SETTINGS={fov:78,sensitivity:1,distance:260,quality:100,invertMouse:false,coordinates:true};
@@ -4406,7 +4377,19 @@ function interact(e){
   e.preventDefault();return;
  }
  if(e.button!==2)return;
- const aimed=getTarget(),usingOffhand=!selected,useItem=selected||offhandItem;
+ const aimed=getTarget();
+ if(aimed&&structureLootChestIds.has(key(aimed.block.x,aimed.block.y,aimed.block.z))){
+  const chestId=key(aimed.block.x,aimed.block.y,aimed.block.z);
+  if(openedStructureChests.has(chestId)){notify("Este baú já foi saqueado.");e.preventDefault();return;}
+  const tier=Math.max(0,Math.min(2,Math.floor((hash2(aimed.block.x+worldSeed.length,aimed.block.z-aimed.block.y)+1)*1.5)));
+  const pools=[["bread","apple","iron_ingot","coal"],["diamond","emerald","gold_ingot","magic_ingot"],["netherite_ingot","diamond","magic_ingot","glowstone_bow"]];
+  const reward=pools[tier][Math.floor((Math.abs(hash2(aimed.block.x*17,aimed.block.z*31))+1)*.5*pools[tier].length)%pools[tier].length];
+  const amount=tier===0?3+tier:tier===1?2:1;
+  inventory[reward]=(inventory[reward]||0)+amount;if(!inventoryOrder.includes(reward))inventoryOrder.push(reward);
+  openedStructureChests.add(chestId);updateInventoryHud();saveWorldNow();triggerFirstPersonAction("use",.24);
+  notify("Baú saqueado: "+amount+"× "+(BLOCK_LABELS[reward]||reward)+".");e.preventDefault();return;
+ }
+ const usingOffhand=!selected,useItem=selected||offhandItem;
  if(e.button===2&&aimed&&(aimed.block.type==='door_bottom'||aimed.block.type==='door_top')){toggleDoor(aimed.block);e.preventDefault();return;}
  const aimedMob=getMobTarget();if(aimedMob?.type==='villager'){openVillagerTrade(aimedMob);e.preventDefault();return;}
 
