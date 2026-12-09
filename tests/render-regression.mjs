@@ -46,6 +46,10 @@ try {
   if (!waterPhysics.descendingSurfaceHeights) failures.push('Os níveis de água não produzem alturas progressivamente menores.');
   console.log('Water physics regression:', JSON.stringify(waterPhysics));
 
+  const riverWaterAudit = await page.evaluate(() => window.__blockcraftTest.auditRiverWaterCoverage());
+  if (!riverWaterAudit.passed) failures.push('Há colunas ou blocos de superfície faltando nos canais dos rios: ' + JSON.stringify(riverWaterAudit));
+  console.log('River water coverage regression:', JSON.stringify(riverWaterAudit));
+
   const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(12));
   const selectedVillages = [];
   for (const village of villages) {
