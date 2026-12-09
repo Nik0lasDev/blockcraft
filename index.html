@@ -2716,7 +2716,7 @@ function generateBiomeStructures(chunk){
     }
     floor(y+4,5,stone);clear(0,y+4,0);
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
-    for(let step=0;step<4;step++)put(-3+step,y+1+step,0,"wood");
+    for(let step=0;step<4;step++){const stairX=-3+step;clear(stairX,y+4,0);put(stairX,y+1+step,0,"wood");}
     if(level===1||level===2)chest(level===1?-3:3,y+1,level===1?2:-2);
    }
    chest(0,surface+18,0);
@@ -5318,7 +5318,7 @@ if(new URLSearchParams(location.search).has('test')){
      return Math.abs(x-plan.x)<=11&&Math.abs(z-plan.z)<=11&&y>=plan.surface-16&&y<=plan.surface+24&&blocks.get(id)?.type==="wood_crate";
     });
     const distinctChestYs=new Set(chestIds.map(id=>Number(id.split(",")[1])));
-    let floorChecks=true,openShaft=true,stairAccess=true,walkable=true;
+    let floorChecks=true,openShaft=true,stairAccess=true,walkable=true;const collisionSamples=[];
     const expectedStone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
     if(kind==="dungeon"){
      for(const y of [plan.surface-4,plan.surface-8,plan.surface-12]){
@@ -5327,9 +5327,9 @@ if(new URLSearchParams(location.search).has('test')){
      for(const [level,r] of [[1,5],[2,4]])for(let step=0;step<4;step++){
       const stairX=plan.x-r+2+step,stairY=plan.surface-3-level*4+step,stair=blocks.get(key(stairX,stairY,plan.z-r+1));
       if(stair?.type!=="cobblestone")stairAccess=false;
-      if(collidesAt(stairX+.5,stairY+1,plan.z-r+1+.5))walkable=false;
+      if(collidesAt(stairX+.5,stairY+1,plan.z-r+1+.5)){walkable=false;collisionSamples.push({part:"dungeon-stair",x:stairX,y:stairY+1,z:plan.z-r+1});}
      }
-     for(let step=0;step<4;step++)if(collidesAt(plan.x+5-step+.5,plan.surface-step,plan.z+.5))walkable=false;
+     for(let step=0;step<4;step++)if(collidesAt(plan.x+5-step+.5,plan.surface-step,plan.z+.5)){walkable=false;collisionSamples.push({part:"dungeon-entry",step});}
     }
     if(kind==="tower"){
      for(const y of [plan.surface+1,plan.surface+5,plan.surface+9,plan.surface+13,plan.surface+17]){
@@ -5340,10 +5340,10 @@ if(new URLSearchParams(location.search).has('test')){
      }
      for(let level=0;level<4;level++)for(let step=0;step<4;step++){
       const stairX=plan.x-3+step,stairY=plan.surface+2+level*4+step;
-      if(collidesAt(stairX+.5,stairY+1,plan.z+.5))walkable=false;
+      if(collidesAt(stairX+.5,stairY+1,plan.z+.5)){walkable=false;collisionSamples.push({part:"tower-stair",level,step});}
      }
      if(blocks.has(key(plan.x,plan.surface+2,plan.z+5))||blocks.has(key(plan.x,plan.surface+3,plan.z+5))||blocks.get(key(plan.x,plan.surface+1,plan.z+6))?.type!=="cobblestone")stairAccess=false;
-     if(collidesAt(plan.x+.5,plan.surface+2,plan.z+6.5))walkable=false;
+     if(collidesAt(plan.x+.5,plan.surface+2,plan.z+6.5)){walkable=false;collisionSamples.push({part:"tower-entry"});}
     }
     if(kind==="temple"){
      for(const y of [plan.surface+1,plan.surface+4,plan.surface+7]){
@@ -5352,10 +5352,10 @@ if(new URLSearchParams(location.search).has('test')){
      for(let room=0;room<2;room++)for(let step=0;step<3;step++){
       const y=plan.surface+2+room*3+step,x=plan.x-2+step;
       if(blocks.get(key(x,y,plan.z))?.type!==expectedStone)stairAccess=false;
-      if(collidesAt(x+.5,y+1,plan.z+.5))walkable=false;
+      if(collidesAt(x+.5,y+1,plan.z+.5)){walkable=false;collisionSamples.push({part:"temple-stair",room,step});}
      }
      if(blocks.has(key(plan.x,plan.surface+2,plan.z+7))||blocks.has(key(plan.x,plan.surface+3,plan.z+7))||blocks.get(key(plan.x,plan.surface+1,plan.z+8))?.type!=="cobblestone")stairAccess=false;
-     if(collidesAt(plan.x+.5,plan.surface+2,plan.z+8.5))walkable=false;
+     if(collidesAt(plan.x+.5,plan.surface+2,plan.z+8.5)){walkable=false;collisionSamples.push({part:"temple-entry"});}
     }
     let entrance=true;
     if(kind==="dungeon"){
@@ -5370,7 +5370,7 @@ if(new URLSearchParams(location.search).has('test')){
      camera.updateMatrixWorld(true);
      renderer.render(scene,camera);screenshot=renderer.domElement.toDataURL("image/png");
     }finally{camera.position.copy(previousCameraPosition);camera.quaternion.copy(previousCameraQuaternion);camera.updateMatrixWorld(true);}
-    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,walkable,entrance,screenshot};
+    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,walkable,collisionSamples,entrance,screenshot};
    }
    const encounters={},previousPlayer={x:player.x,y:player.y,z:player.z},previousEncounterIds=[...spawnedStructureEncounterIds],originalMobs=[...mobs];
    for(const kind of Object.keys(plans)){
