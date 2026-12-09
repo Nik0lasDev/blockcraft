@@ -2229,8 +2229,14 @@ function villagePlanAt(x,z){
 function terrainHeight(x,z,riverProfile=undefined){
  const baseHeight=baseTerrainHeight(x,z),river=riverProfile===undefined?riverProfileAt(x,z,baseHeight):riverProfile;
  let height=baseHeight;
- if(river){const t=THREE.MathUtils.clamp(river.distance/.115,0,1),smooth=t*t*(3-2*t);height=Math.min(baseHeight,Math.round(THREE.MathUtils.lerp(river.bedHeight,baseHeight,smooth)));}
- const village=villagePlanAt(x,z);
+ if(river){
+  const t=THREE.MathUtils.clamp(river.distance/.115,0,1),smooth=t*t*(3-2*t);
+  height=Math.min(baseHeight,Math.round(THREE.MathUtils.lerp(river.bedHeight,baseHeight,smooth)));
+  // O canal tem prioridade sobre o nivelamento de vilas e sobre o relevo local.
+  // Garante ao menos uma coluna de água abaixo do nível da superfície do rio.
+  if(river.channel)height=Math.min(height,river.waterLevel-1);
+ }
+ const village=river?null:villagePlanAt(x,z);
  if(village){const distance=Math.hypot(x-village.x,z-village.z),blend=THREE.MathUtils.clamp((village.radius-10-distance)/8,0,1),weight=blend*blend*(3-2*blend);height=Math.round(THREE.MathUtils.lerp(height,village.baseHeight,weight));}
  return height;
 }
@@ -5236,6 +5242,31 @@ if(new URLSearchParams(location.search).has('test')){
     for(const id of [...chunk.blockKeys]){const block=blocks.get(id);if(block&&created.includes(id))chunk.blockKeys.delete(id);}
     chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
    }
+  },
+  auditRiverWaterCoverage(){
+   const selected=new Map();
+   for(let x=-512;x<=512&&selected.size<3;x+=2)for(let z=-512;z<=512&&selected.size<3;z+=2){
+    const base=baseTerrainHeight(x,z),profile=riverProfileAt(x,z,base);
+    if(!profile?.channel)continue;
+    const cx=chunkCoord(x),cz=chunkCoord(z),id=chunkKey(cx,cz);
+    if(!selected.has(id))selected.set(id,{cx,cz});
+   }
+   let channelCells=0,missingColumns=0,missingTopBlocks=0,raisedBeds=0;
+   const checkedChunks=[];
+   for(const {cx,cz} of selected.values()){
+    const chunk=generateChunk(cx,cz);checkedChunks.push(chunk.key);
+    const startX=cx*CHUNK_SIZE,startZ=cz*CHUNK_SIZE;
+    for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
+     const base=baseTerrainHeight(x,z),profile=riverProfileAt(x,z,base);
+     if(!profile?.channel)continue;
+     channelCells++;
+     const surface=riverSurfaceAt(x,z,base,profile),bed=terrainHeight(x,z,profile);
+     if(bed>=surface)raisedBeds++;
+     if(blocks.get(key(x,surface,z))?.type!=='water')missingTopBlocks++;
+     for(let y=bed+1;y<=surface;y++)if(blocks.get(key(x,y,z))?.type!=='water')missingColumns++;
+    }
+   }
+   return {checkedChunks,channelCells,missingColumns,missingTopBlocks,raisedBeds,passed:selected.size>0&&channelCells>0&&missingColumns===0&&missingTopBlocks===0&&raisedBeds===0};
   },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
