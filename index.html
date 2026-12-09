@@ -3691,6 +3691,7 @@ function commandHelp(){
  addChatLine('JOGADOR: /gamemode survival|creative · /tp x y z · /spawn · /speed valor · /jump valor · /heal');
  addChatLine('ITENS: /give <item> [quantidade] · /summon <criatura> [x y z] · /kill [tipo|@e]');
  addChatLine('MUNDO: /seed · /world info|seed <texto>|preset <tipo> · /time set day|night|noon|midnight');
+ addChatLine('EXPLORAÇÃO: /locate <dungeon|torre|templo> [nearest] · /find <estrutura> — encontra a mais próxima.');
  addChatLine('BLOCOS: /setblock x y z <bloco> · /fill x1 y1 z1 x2 y2 z2 <bloco> (máximo 512 blocos)');
  addChatLine('JOGADOR: /player spawn|tp x y z|speed valor|jump valor · /w = /world · /p = /player');
  addChatLine('Utilize IDs em inglês, como diamond, stone, zombie, iron_golem e wooden_pickaxe.');
@@ -3704,6 +3705,26 @@ function runCommand(raw){
  const number=value=>value!==undefined&&value.trim()!==''&&Number.isFinite(Number(value))?Number(value):null;
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
+ if(root==='locate'||root==='find'||root==='localizar'){
+  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',templo:'temple',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
+  const requested=args.map(v=>v.toLowerCase()).find(v=>!['nearest','near','proxima','proximo','mais','proxima','proximo'].includes(v));
+  const target=aliases[requested];
+  if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|estrutura> [nearest]. Ex.: /locate dungeon','error');return;}
+  const cellSize=112,originX=Math.floor(player.x/cellSize),originZ=Math.floor(player.z/cellSize),searchCells=24,candidates=[];
+  for(let cx=originX-searchCells;cx<=originX+searchCells;cx++)for(let cz=originZ-searchCells;cz<=originZ+searchCells;cz++){
+   const plan=structurePlanForCell(cx,cz);
+   if(!plan||(target!=='all'&&plan.kind!==target))continue;
+   const dx=plan.x-player.x,dz=plan.z-player.z,distance=Math.hypot(dx,dz);
+   if(distance<=searchCells*cellSize)candidates.push({plan,distance,dx,dz});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);
+  if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'dungeon':target==='tower'?'torre':'templo')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
+  const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
+  addChatLine('Mais próxima: '+names[found.plan.kind]+'.');
+  addChatLine('Aproximadamente '+Math.round(found.distance)+' blocos a '+direction+'.');
+  addChatLine('Coordenadas: X '+Math.round(found.plan.x)+' · Y '+Math.round(found.plan.surface)+' · Z '+Math.round(found.plan.z)+'.');
+  return;
+ }
  if(root==='diagnostics'||root==='diag'){
   const report=window.blockcraftRenderDiagnostics(),totals=new Map(),meshSamples=new Map();
   let invalid=0;
