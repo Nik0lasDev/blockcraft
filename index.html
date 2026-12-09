@@ -2305,6 +2305,14 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  return "stone";
 }
 function getChunk(cx,cz){return chunks.get(chunkKey(cx,cz));}
+function markNeighborChunksForRebuild(x,z,ownerKey=null){
+ const cx=chunkCoord(x),cz=chunkCoord(z),localX=((x%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE,localZ=((z%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE;
+ const mark=(nx,nz)=>{const neighbor=chunks.get(chunkKey(nx,nz));if(neighbor&&neighbor.key!==ownerKey)neighbor.needsRebuild=true;};
+ if(localX===0)mark(cx-1,cz);
+ if(localX===CHUNK_SIZE-1)mark(cx+1,cz);
+ if(localZ===0)mark(cx,cz-1);
+ if(localZ===CHUNK_SIZE-1)mark(cx,cz+1);
+}
 function addLoadedBlock(chunk,x,y,z,type){
  if(!chunk||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||!BLOCK_TYPES.includes(type))return false;
  const id=key(x,y,z),owner=chunks.get(chunkKey(chunkCoord(x),chunkCoord(z)))||chunk,previous=blocks.get(id);
@@ -2312,13 +2320,26 @@ function addLoadedBlock(chunk,x,y,z,type){
  if((type==='water'||(type==='lava'&&y!==-30))&&!fluidLevels.has(id))fluidLevels.set(id,0);
  blocks.set(id,{x,y,z,type,chunkKey:owner.key});owner.blockKeys.add(id);owner.revision=(owner.revision||0)+1;
  if(owner!==chunk)owner.needsRebuild=true;
+ // Faces na borda dependem do bloco do chunk vizinho; invalida-o ao carregar.
+ markNeighborChunksForRebuild(x,z,owner.key);
  return true;
 }
 
+const WATER_MAX_FLOW_LEVEL=7;
+function waterSurfaceHeight(level){
+ if(level<0)return 1;
+ return Math.max(2/9,1-Math.max(0,level)/9);
+}
 function terrainBlockHeight(block){
- if(block.type==='water'){const level=fluidLevels.get(key(block.x,block.y,block.z))||0;return Math.max(.28,1-level*.18);}
+ if(block.type==='water')return waterSurfaceHeight(fluidLevels.get(key(block.x,block.y,block.z))??0);
  if(block.type.startsWith('snow_layer_'))return Number(block.type.slice(-1))/5;
  return 1;
+}
+function isPointUnderwater(x,y,z){
+ const block=blocks.get(key(Math.floor(x),Math.floor(y),Math.floor(z)));
+ if(block?.type!=='water')return false;
+ const surfaceY=block.y+terrainBlockHeight(block);
+ return y>=block.y+.015&&y<surfaceY-.015;
 }
 
 function disposeChunkMesh(node){
@@ -2436,7 +2457,9 @@ function rebuildChunk(chunk){
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
   if(type==='water'){
-   // Renderiza somente faces expostas: elimina paredes internas entre voxels de água.
+   // A água usa a altura real do nível do fluido. Faces internas entre volumes
+   // equivalentes são removidas; quando dois níveis diferem, só a faixa exposta
+   // entre as duas superfícies é desenhada.
    const directions=[
     {id:'east',dx:1,dz:0,yaw:Math.PI/2},
     {id:'west',dx:-1,dz:0,yaw:-Math.PI/2},
@@ -2444,44 +2467,56 @@ function rebuildChunk(chunk){
     {id:'north',dx:0,dz:-1,yaw:Math.PI}
    ];
    const transparentNeighbors=new Set(['glass','leaves','ice']);
-   const faceLists=new Map(directions.map(direction=>[direction.id,[]]));
-   const topList=[];
+   const faceSegments=new Map(directions.map(direction=>[direction.id,[]]));
+   const topSegments=[];
    for(const block of list){
-    if(!blocks.has(key(block.x,block.y+1,block.z)))topList.push(block);
+    const height=terrainBlockHeight(block),surfaceY=block.y+height;
+    const above=blocks.get(key(block.x,block.y+1,block.z));
+    if(!above||transparentNeighbors.has(above.type))topSegments.push({block,bottom:surfaceY,height:0});
     for(const direction of directions){
      const neighbor=blocks.get(key(block.x+direction.dx,block.y,block.z+direction.dz));
-     if(!neighbor||transparentNeighbors.has(neighbor.type))faceLists.get(direction.id).push(block);
+     let bottom=block.y;
+     if(neighbor?.type==='water'){
+      const neighborSurface=neighbor.y+terrainBlockHeight(neighbor);
+      if(neighborSurface>=surfaceY-.001)continue;
+      bottom=Math.max(bottom,neighborSurface);
+     }else if(neighbor&&!transparentNeighbors.has(neighbor.type))continue;
+     const exposedHeight=surfaceY-bottom;
+     if(exposedHeight>.001)faceSegments.get(direction.id).push({block,bottom,height:exposedHeight});
     }
    }
-   const makeWaterMesh=(geometry,waterList,material,part)=>{
-    if(!waterList.length){geometry.dispose();material.dispose();return;}
-    const mesh=new THREE.InstancedMesh(geometry,material,waterList.length);
+   const makeWaterMesh=(geometry,segments,material,part)=>{
+    if(!segments.length){geometry.dispose();material.dispose();return;}
+    const waterList=segments.map(segment=>segment.block);
+    const mesh=new THREE.InstancedMesh(geometry,material,segments.length);
     mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const direction=directions.find(item=>item.id===part);
-    for(let i=0;i<waterList.length;i++){
-     const block=waterList[i],height=1; // Água ocupa a altura completa do voxel para manter a superfície contínua.
+    for(let i=0;i<segments.length;i++){
+     const {block,bottom,height}=segments[i];
      if(part==='top'){
-      dummy.position.set(block.x-originX+.5,block.y+height,block.z-originZ+.5);
+      dummy.position.set(block.x-originX+.5,bottom,block.z-originZ+.5);
       dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(1,1,1);
      }else{
-      dummy.position.set(block.x-originX+.5+direction.dx*.5,block.y+height/2,block.z-originZ+.5+direction.dz*.5);
+      dummy.position.set(block.x-originX+.5+direction.dx*.5,bottom+height/2,block.z-originZ+.5+direction.dz*.5);
       dummy.rotation.set(0,direction.yaw,0);dummy.scale.set(1,height,1);
      }
      dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
     }
     dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
-    mesh.userData.blockList=waterList;mesh.userData.waterPart=part;mesh.userData.ownsGeometry=true;mesh.userData.ownsMaterial=true;
+    mesh.userData.blockList=waterList;mesh.userData.waterFaceSegments=segments;mesh.userData.waterPart=part;mesh.userData.ownsGeometry=true;mesh.userData.ownsMaterial=true;
     mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
     addMesh(mesh);
    };
    for(const direction of directions){
-    const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0x70bce5,transparent:true,opacity:.94,depthWrite:true,side:THREE.DoubleSide});
-    makeWaterMesh(geometry,faceLists.get(direction.id),material,direction.id);
+    const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0x70bce5,transparent:true,opacity:.78,depthWrite:false,side:THREE.DoubleSide,emissive:0x164e70,emissiveIntensity:.18});
+    makeWaterMesh(geometry,faceSegments.get(direction.id),material,direction.id);
    }
-   const topMaterial=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0xd8f5ff,transparent:true,opacity:.94,depthWrite:true,side:THREE.DoubleSide});
-   makeWaterMesh(new THREE.PlaneGeometry(1,1),topList,topMaterial,'top');
+   // Não existe face inferior. A face superior mais alta permanece visível
+   // dos dois lados, inclusive quando a câmera está submersa.
+   const topMaterial=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0xd8f5ff,transparent:true,opacity:.78,depthWrite:false,side:THREE.DoubleSide,emissive:0x2a7396,emissiveIntensity:.28});
+   makeWaterMesh(new THREE.PlaneGeometry(1,1),topSegments,topMaterial,'top');
    continue;
   }
   const mesh=new THREE.InstancedMesh(cube,materials[type],list.length);mesh.frustumCulled=false;
@@ -2874,7 +2909,7 @@ function removeBlock(x,y,z,save=true){
   const bottomY=existing.type==='door_top'?y-1:y,baseId=key(x,bottomY,z),topId=key(x,bottomY+1,z),owner=getChunk(cx,cz);
   doorStates.delete(baseId);
   for(const partId of [baseId,topId]){if(!blocks.has(partId))continue;if(save)blockOverrides.set(partId,null);blocks.delete(partId);owner?.blockKeys.delete(partId);}
-  if(owner)rebuildChunk(owner);return;
+  markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);return;
  }
  notifyAdjacentObservers(x,y,z);
  redstoneDeviceStates.delete(id);redstoneTimers.delete(id);redstonePowered.delete(id);
@@ -2884,7 +2919,8 @@ function removeBlock(x,y,z,save=true){
  if(!chunk)return;
  blocks.delete(id);
  chunk.blockKeys.delete(id);
- rebuildChunk(chunk);
+ markNeighborChunksForRebuild(x,z,chunk.key);
+  rebuildChunk(chunk);
 }
 // A posição inicial será calculada pela geração do mundo após os chunks serem carregados.
 
@@ -4623,59 +4659,88 @@ function updateMining(dt){
 renderer.domElement.addEventListener('mousedown',interact);
 document.addEventListener('mouseup',e=>{if(e.button===0){if(magicCharging&&magicChargeKind==='wand')releaseMagicWand();resetMining();}if(e.button===2&&magicCharging&&magicChargeKind==='ice_book')releaseMagicWand();});
 window.addEventListener('blur',()=>{cancelMagicCharge();resetMining();});
+function updateFluidBlock(block,level){
+ const {x,y,z}=block,id=key(x,y,z),type=block.type;
+ if(y<=1)return;
+ const max=type==='water'?WATER_MAX_FLOW_LEVEL:2,belowId=key(x,y-1,z);
+ let below=blocks.get(belowId);
+ // A água e a lava descem antes de se espalhar. O nível -1 identifica
+ // uma coluna em queda: ela permanece cheia e não cria fontes laterais.
+ if(!below){
+  if(getChunk(chunkCoord(x),chunkCoord(z))){
+   fluidLevels.set(belowId,-1);
+   putBlock(x,y-1,z,type,false);
+  }
+  return;
+ }
+ if(below.type==='fire'&&type==='water'){
+  removeBlock(x,y-1,z,false);fluidLevels.set(belowId,-1);putBlock(x,y-1,z,type,false);return;
+ }
+ if(below.type!==type&&['water','lava'].includes(below.type)){
+  putBlock(x,y-1,z,type==='lava'?'obsidian':'cobblestone',false);return;
+ }
+ if(['water','lava','fire'].includes(below.type))return;
+ if(type==='water'&&level<0){
+  level=1;fluidLevels.set(id,level);
+  const owner=getChunk(chunkCoord(x),chunkCoord(z));markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);
+ }
+ // Duas fontes adjacentes sobre um suporte sólido formam uma nova fonte.
+ if(type==='water'&&level>0){
+  let sourceNeighbors=0;
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const neighborId=key(x+dx,y,z+dz),neighbor=blocks.get(neighborId);
+   if(neighbor?.type==='water'&&(fluidLevels.get(neighborId)??0)===0)sourceNeighbors++;
+  }
+  if(sourceNeighbors>=2){
+   level=0;fluidLevels.set(id,0);
+   const owner=getChunk(chunkCoord(x),chunkCoord(z));markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);
+  }
+ }
+ if(level>=max)return;
+ for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const nx=x+dx,nz=z+dz,neighborId=key(nx,y,nz),neighbor=blocks.get(neighborId);
+  if(neighbor){
+   if(neighbor.type==='fire'&&type==='water'){removeBlock(nx,y,nz,false);continue;}
+   if(['water','lava'].includes(neighbor.type)&&neighbor.type!==type){
+    putBlock(nx,y,nz,type==='lava'?'obsidian':'cobblestone',false);continue;
+   }
+   if(neighbor.type===type){
+    // Um caminho mais curto atualiza o nível do fluido já existente.
+    if(type==='water'){
+     const neighborLevel=fluidLevels.get(neighborId)??0;
+     if(neighborLevel>0&&neighborLevel>=0&&level+1<neighborLevel){
+      fluidLevels.set(neighborId,level+1);
+      const neighborChunk=getChunk(chunkCoord(nx),chunkCoord(nz));markNeighborChunksForRebuild(nx,nz,neighborChunk?.key||null);if(neighborChunk)rebuildChunk(neighborChunk);
+     }
+    }
+    continue;
+   }
+   continue;
+  }
+  if(!getChunk(chunkCoord(nx),chunkCoord(nz)))continue;
+  const support=blocks.get(key(nx,y-1,nz));
+  if(!support){
+   if(y>1){fluidLevels.set(neighborId,-1);putBlock(nx,y,nz,type,false);}
+   continue;
+  }
+  if(['water','lava','fire'].includes(support.type))continue;
+  fluidLevels.set(neighborId,level+1);
+  putBlock(nx,y,nz,type,false);
+ }
+}
 function updateFluids(dt){
  fluidTickClock+=dt;
  if(fluidTickClock<.35)return;
  fluidTickClock=0;
- // Snapshot evita que um bloco recém-criado flua várias vezes no mesmo tick.
+ // Snapshot impede que um bloco recém-criado flua várias vezes no mesmo tick.
  const fluidBlocks=[];
- for(const [id,level] of fluidLevels){
+ for(const [id] of fluidLevels){
   const block=blocks.get(id);
-  if(block&&(block.type==='water'||block.type==='lava'))fluidBlocks.push({block,id,level});
+  if(block&&(block.type==='water'||block.type==='lava'))fluidBlocks.push({block,id});
  }
  for(const entry of fluidBlocks){
-  const {block,id,level}=entry,type=block.type;
-  if(block.y<=1)continue;
-  const max=type==='water'?4:2;
-  const belowId=key(block.x,block.y-1,block.z);
-  const below=blocks.get(belowId);
-  // A gravidade tem prioridade: líquidos descem antes de se espalhar lateralmente.
-  if(!below){
-   if(getChunk(chunkCoord(block.x),chunkCoord(block.z))){
-    fluidLevels.set(belowId,0);
-    putBlock(block.x,block.y-1,block.z,type,false);
-   }
-   continue;
-  }
-  if(below.type!==type&&['water','lava'].includes(below.type)){
-   putBlock(block.x,block.y-1,block.z,type==='lava'?'obsidian':'cobblestone',false);
-   continue;
-  }
-  if(['water','lava','fire'].includes(below.type))continue;
-  if(level>=max)continue;
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=block.x+dx,z=block.z+dz,neighborId=key(x,block.y,z),neighbor=blocks.get(neighborId);
-   if(neighbor){
-    if(neighbor.type==='fire'&&type==='water')removeBlock(x,block.y,z,false);
-    else if(['water','lava'].includes(neighbor.type)&&neighbor.type!==type)
-     putBlock(x,block.y,z,type==='lava'?'obsidian':'cobblestone',false);
-    continue;
-   }
-   // Não cria fluidos em chunks fora da área carregada.
-   if(!getChunk(chunkCoord(x),chunkCoord(z)))continue;
-   const support=blocks.get(key(x,block.y-1,z));
-   if(!support){
-    const dropId=key(x,block.y-1,z);
-    if(block.y>1&&!blocks.has(dropId)){
-     putBlock(x,block.y-1,z,type,false);
-     fluidLevels.set(dropId,0);
-    }
-    continue;
-   }
-   if(['water','lava','fire'].includes(support.type))continue;
-   fluidLevels.set(neighborId,level+1);
-   putBlock(x,block.y,z,type,false);
-  }
+  const block=blocks.get(entry.id);
+  if(block&&(block.type==='water'||block.type==='lava'))updateFluidBlock(block,fluidLevels.get(entry.id)??0);
  }
 }
 function updateFire(dt){
@@ -4903,20 +4968,10 @@ function animate(now){
  }
  // Reconstrói uma única vez cada chunk que recebeu blocos de uma geração vizinha.
  for(const chunk of chunks.values())if(chunk.needsRebuild)rebuildChunk(chunk);
- // Visão submersa: procura água na coluna dos olhos e tolera pequenas diferenças de altura/posição.
+ // O estado submerso depende do bloco que contém os olhos do jogador.
  const underwaterOverlay=$('underwaterOverlay');
- if(underwaterOverlay&&started&&locked){
-  const eyeY=camera.position.y,waterX=Math.floor(camera.position.x),waterZ=Math.floor(camera.position.z);
-  let underwater=false;
-  for(let waterY=Math.floor(eyeY);waterY>=Math.floor(eyeY)-2&&!underwater;waterY--){
-   const waterBlock=blocks.get(key(waterX,waterY,waterZ));
-   if(waterBlock?.type==='water'){
-    const surfaceY=waterBlock.y+terrainBlockHeight(waterBlock);
-    underwater=eyeY>=waterBlock.y+.015&&eyeY<surfaceY-.015;
-   }
-  }
-  underwaterOverlay.classList.toggle('active',underwater);
- }else if(underwaterOverlay)underwaterOverlay.classList.remove('active');
+ if(underwaterOverlay&&started&&locked)underwaterOverlay.classList.toggle('active',isPointUnderwater(camera.position.x,camera.position.y,camera.position.z));
+ else if(underwaterOverlay)underwaterOverlay.classList.remove('active');
  renderer.render(scene,camera);
  const renderInfo=renderer.info.render;
  if(IS_TEST_MODE){
@@ -5139,6 +5194,94 @@ if(new URLSearchParams(location.search).has('test')){
    const probeId=key(1,-29,1);putBlock(1,-29,1,'lava',false);const dynamicLavaTracked=fluidLevels.has(probeId);removeBlock(1,-29,1,false);
    return {chunkLoaded:true,netherrack,lava,bedrock,staticLavaSimulationEntries,dynamicLavaTracked,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
   },
+  auditWaterPhysics(){
+   const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+1,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+1,y=terrainHeight(x,z)+12;
+   const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z)),created=[];
+   const add=(bx,by,bz,type,level=0)=>{const id=key(bx,by,bz);addLoadedBlock(chunk,bx,by,bz,type);if(type==='water')fluidLevels.set(id,level);created.push(id);};
+   try{
+    for(let dx=5;dx<=13;dx++){add(x+dx,y-1,z+4,'stone');add(x+dx,y,z+3,'stone');add(x+dx,y,z+5,'stone');}
+    add(x+4,y,z+4,'stone');
+    add(x+5,y,z+4,'water',0);
+    rebuildChunk(chunk);
+    for(let dx=0;dx<=7;dx++){
+     const block=blocks.get(key(x+5+dx,y,z+4));
+     if(block?.type==='water')updateFluidBlock(block,fluidLevels.get(key(block.x,block.y,block.z))??0);
+    }
+    const seventh=blocks.get(key(x+12,y,z+4)),eighth=blocks.get(key(x+13,y,z+4));
+    const flowReachesSeven=seventh?.type==='water'&&fluidLevels.get(key(x+12,y,z+4))===7;
+    const flowStopsAtEight=eighth?.type!=='water';
+    // Dois blocos-fonte com suporte sólido devem regenerar a água entre eles.
+    for(let dx=5;dx<=7;dx++)add(x+dx,y-1,z+8,'stone');
+    add(x+5,y,z+7,'stone');add(x+5,y,z+9,'stone');add(x+6,y,z+7,'stone');add(x+6,y,z+9,'stone');add(x+7,y,z+7,'stone');add(x+7,y,z+9,'stone');
+    add(x+5,y,z+8,'water',0);add(x+7,y,z+8,'water',0);
+    updateFluidBlock(blocks.get(key(x+5,y,z+8)),0);
+    const middle=blocks.get(key(x+6,y,z+8));
+    if(middle?.type==='water')updateFluidBlock(middle,fluidLevels.get(key(x+6,y,z+8))??1);
+    const sourceRegeneration=middle?.type==='water'&&fluidLevels.get(key(x+6,y,z+8))===0;
+    // Uma coluna em queda mantém altura total e só se espalha ao encontrar apoio.
+    add(x+5,y+3,z+12,'water',0);
+    updateFluidBlock(blocks.get(key(x+5,y+3,z+12)),0);
+    const falling=blocks.get(key(x+5,y+2,z+12)),fallingLevel=falling?.type==='water'?fluidLevels.get(key(x+5,y+2,z+12)):null;
+    for(let dx=5;dx<=12;dx++)created.push(key(x+dx,y,z+4));
+    created.push(key(x+6,y,z+8),key(x+5,y+2,z+12));
+    return {
+     maxHorizontalFlow:WATER_MAX_FLOW_LEVEL,
+     flowReachesSeven,flowStopsAtEight,
+     fallingWaterFullHeight:falling?.type==='water'&&fallingLevel===-1&&waterSurfaceHeight(fallingLevel)===1,
+     sourceRegeneration,
+     descendingSurfaceHeights:waterSurfaceHeight(1)>waterSurfaceHeight(7)&&waterSurfaceHeight(7)>0
+    };
+   }finally{
+    for(const id of created){blocks.delete(id);chunk.blockKeys.delete(id);fluidLevels.delete(id);}
+    for(const id of [...chunk.blockKeys]){const block=blocks.get(id);if(block&&created.includes(id))chunk.blockKeys.delete(id);}
+    chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
+   }
+  },
+  auditWaterGeometry(){
+   const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
+   const fixtures=[[0,0,0,0],[1,0,0,2],[2,0,0,4],[0,1,0,0],[1,1,0,0],[2,1,0,0],[4,0,0,0],[4,0,1,0],[4,0,2,0]];
+   const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z));
+   try{
+    for(const [dx,dz,dy,level] of fixtures){addLoadedBlock(chunk,x+dx,y+dy,z+dz,'water');fluidLevels.set(key(x+dx,y+dy,z+dz),level);}
+    rebuildChunk(chunk);
+    const meshes=chunk.meshes.filter(mesh=>mesh.userData?.waterPart),top=meshes.find(mesh=>mesh.userData.waterPart==='top');
+    const sideMeshes=meshes.filter(mesh=>mesh.userData.waterPart!=='top');
+    const sideHeights=sideMeshes.flatMap(mesh=>(mesh.userData.waterFaceSegments||[]).map(segment=>segment.height));
+    const topIds=new Set((top?.userData.blockList||[]).map(block=>key(block.x,block.y,block.z)));
+    const stackedTopOnly=topIds.has(key(x+4,y+2,z))&&!topIds.has(key(x+4,y,z))&&!topIds.has(key(x+4,y+1,z));
+    const invalidInternalFaces=sideMeshes.flatMap(mesh=>(mesh.userData.waterFaceSegments||[]).map(segment=>({mesh,segment}))).filter(({mesh,segment})=>{
+     const direction=({east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]})[mesh.userData.waterPart];
+     if(!direction)return true;
+     const neighbor=blocks.get(key(segment.block.x+direction[0],segment.block.y,segment.block.z+direction[1]));
+     return neighbor?.type==='water'&&neighbor.y+terrainBlockHeight(neighbor)>=segment.block.y+terrainBlockHeight(segment.block)-.001;
+    }).length;
+    const underwaterAtLowerBlock=isPointUnderwater(x+4.5,y+2.5,z+.5);
+    const aboveWaterIsDry=!isPointUnderwater(x+4.5,y+3.5,z+.5);
+    const previousCameraPosition=camera.position.clone(),previousCameraQuaternion=camera.quaternion.clone();
+    let waterAbovePng=null,waterBelowPng=null;
+    try{
+     camera.position.set(x+1.5,y+5,z+4);camera.lookAt(x+1.5,y+.5,z+.5);camera.updateMatrixWorld(true);
+     renderer.render(scene,camera);waterAbovePng=renderer.domElement.toDataURL('image/png');
+     camera.position.set(x+4.5,y+1.5,z+.5);camera.lookAt(x+4.5,y+4,z+.5);camera.updateMatrixWorld(true);
+     renderer.render(scene,camera);waterBelowPng=renderer.domElement.toDataURL('image/png');
+    }finally{
+     camera.position.copy(previousCameraPosition);camera.quaternion.copy(previousCameraQuaternion);camera.updateMatrixWorld(true);
+    }
+    return {
+     waterAbovePng,waterBelowPng,
+     expectedWaterBlocks:fixtures.length,topFaceCount:top?.count||0,highestSurfaceOnly:stackedTopOnly,
+     noBottomFace:meshes.every(mesh=>mesh.userData.waterPart!=='bottom'),
+     topVisibleFromBothSides:top?.material?.side===THREE.DoubleSide,
+     sideFacesVisibleFromBothSides:sideMeshes.length>0&&sideMeshes.every(mesh=>mesh.material.side===THREE.DoubleSide),
+     partialFlowHeights:sideHeights.some(height=>height>.001&&height<.999),
+     internalFacesSuppressed:invalidInternalFaces===0,underwaterDetection:underwaterAtLowerBlock&&aboveWaterIsDry,
+     invalidInternalFaces,sideFaceCount:sideMeshes.reduce((sum,mesh)=>sum+mesh.count,0)
+    };
+   }finally{
+    for(const [dx,dz,dy] of fixtures){const id=key(x+dx,y+dy,z+dz);blocks.delete(id);chunk.blockKeys.delete(id);fluidLevels.delete(id);}
+    chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
+   }
+  },
   findRiver(radius=1024,step=8){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
     const base=baseTerrainHeight(x,z),profile=riverProfileAt(x,z,base);
@@ -5192,6 +5335,7 @@ if(new URLSearchParams(location.search).has('test')){
    started=true;magicMenuShowcase.visible=false;document.getElementById('startScreen')?.classList.add('hidden');firstPersonArm.visible=false;firstPersonOffhandArm.visible=false;
    const targetY=terrainHeight(x,z)+2;
    camera.position.set(x+18,targetY+13,z+22);camera.lookAt(x,targetY,z);camera.updateMatrixWorld(true);
+   for(const dirtyChunk of chunks.values())if(dirtyChunk.needsRebuild)rebuildChunk(dirtyChunk);
    let renderError=null,renderFailureObject=null;
    const originalRenderBufferDirect=renderer.renderBufferDirect;
    renderer.renderBufferDirect=function(activeCamera,activeScene,geometry,material,object,group){
@@ -5218,11 +5362,22 @@ if(new URLSearchParams(location.search).has('test')){
    const totals={},issues=[],chunkReports=[];
    for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++){
     const chunk=chunks.get(chunkKey(cx+dx,cz+dz));if(!chunk)continue;
-    const expected=new Map(),actual=new Map();
+    const expected=new Map(),actual=new Map(),expectedVisibleWater=new Set(),actualWaterParts=new Map();
+    const waterDirections=[[1,0],[-1,0],[0,1],[0,-1]],transparentWaterNeighbors=new Set(['glass','leaves','ice']);
     for(const id of chunk.blockKeys){
      const block=blocks.get(id);
      if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz){issues.push({chunk:chunk.key,kind:'invalid-block-reference',id});continue;}
      if(watched.has(block.type))expected.set(block.type,(expected.get(block.type)||0)+1);
+     if(block.type==='water'){
+      const surface=block.y+terrainBlockHeight(block),above=blocks.get(key(block.x,block.y+1,block.z));
+      let exposed=!above||transparentWaterNeighbors.has(above.type);
+      for(const [dx,dz] of waterDirections){
+       const neighbor=blocks.get(key(block.x+dx,block.y,block.z+dz));
+       if(neighbor?.type==='water'){if(neighbor.y+terrainBlockHeight(neighbor)<surface-.001)exposed=true;}
+       else if(!neighbor||transparentWaterNeighbors.has(neighbor.type))exposed=true;
+      }
+      if(exposed)expectedVisibleWater.add(id);
+     }
     }
     for(const mesh of chunk.meshes){
      const list=mesh.userData?.blockList;if(!Array.isArray(list))continue;
@@ -5231,7 +5386,7 @@ if(new URLSearchParams(location.search).has('test')){
       const refs=list.filter(block=>block?.type===type);
       if(type==='water'){
        let ids=actual.get(type);if(!(ids instanceof Set)){ids=new Set();actual.set(type,ids);}
-       for(const block of refs)ids.add(key(block.x,block.y,block.z));
+       for(const block of refs){const id=key(block.x,block.y,block.z);ids.add(id);let parts=actualWaterParts.get(id);if(!parts){parts=new Set();actualWaterParts.set(id,parts);}parts.add(mesh.userData.waterPart||'unknown');}
       }else actual.set(type,(actual.get(type)||0)+refs.length);
       if(!mesh.isInstancedMesh||mesh.count!==list.length)issues.push({chunk:chunk.key,type,kind:'wrong-mesh-type-or-count',instanced:!!mesh.isInstancedMesh,count:mesh.count,listLength:list.length});
       if(!chunk.renderRoot||chunk.renderRoot.parent!==scene||!chunk.renderRoot.visible||!mesh.visible||!mesh.layers.test(camera.layers))issues.push({chunk:chunk.key,type,kind:'not-attached-or-visible'});
@@ -5255,7 +5410,10 @@ if(new URLSearchParams(location.search).has('test')){
     }
     for(const type of watched){
      const count=expected.get(type)||0;if(count)totals[type]=(totals[type]||0)+count;
-     if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
+     if(type==='water'){
+      const visibleIds=actual.get(type)||new Set(),missing=[...expectedVisibleWater].filter(id=>!visibleIds.has(id)),unexpected=[...visibleIds].filter(id=>!expectedVisibleWater.has(id));
+      if(missing.length||unexpected.length)issues.push({chunk:chunk.key,type,kind:'visible-water-face-mismatch',expectedVisible:expectedVisibleWater.size,renderedVisible:visibleIds.size,missing:missing.slice(0,8),unexpected:unexpected.slice(0,8),unexpectedDetails:unexpected.slice(0,8).map(id=>{const block=blocks.get(id);if(!block)return {id,blockMissing:true};const above=blocks.get(key(block.x,block.y+1,block.z));return {id,parts:[...(actualWaterParts.get(id)||[])],height:terrainBlockHeight(block),level:fluidLevels.get(id)||0,above:above?.type||null,neighbors:waterDirections.map(([dx,dz])=>{const neighbor=blocks.get(key(block.x+dx,block.y,block.z+dz));return {type:neighbor?.type||null,height:neighbor?.type==='water'?terrainBlockHeight(neighbor):null};})};})});
+     }else if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
    }
