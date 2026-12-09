@@ -5317,11 +5317,11 @@ if(new URLSearchParams(location.search).has('test')){
     let floorChecks=true,openShaft=true,stairAccess=true;
     const expectedStone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
     if(kind==="dungeon"){
-     for(const y of [plan.surface-2,plan.surface-6,plan.surface-10]){
+     for(const y of [plan.surface-4,plan.surface-8,plan.surface-12]){
       if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expectedStone)floorChecks=false;
      }
      for(const [level,r] of [[1,5],[2,4]])for(let step=0;step<4;step++){
-      const stair=blocks.get(key(plan.x-r+2+step,plan.surface-1-level*4+step,plan.z-r+1));
+      const stair=blocks.get(key(plan.x-r+2+step,plan.surface-3-level*4+step,plan.z-r+1));
       if(stair?.type!=="cobblestone")stairAccess=false;
      }
     }
@@ -5332,6 +5332,7 @@ if(new URLSearchParams(location.search).has('test')){
      for(const y of [plan.surface+5,plan.surface+9,plan.surface+13,plan.surface+17]){
       if(blocks.get(key(plan.x,y,plan.z))?.type!=="wood")openShaft=false;
      }
+     if(blocks.has(key(plan.x,plan.surface+2,plan.z+5))||blocks.has(key(plan.x,plan.surface+3,plan.z+5))||blocks.get(key(plan.x,plan.surface+1,plan.z+6))?.type!=="cobblestone")stairAccess=false;
     }
     if(kind==="temple"){
      for(const y of [plan.surface+1,plan.surface+4,plan.surface+7]){
@@ -5341,8 +5342,14 @@ if(new URLSearchParams(location.search).has('test')){
       const y=plan.surface+2+room*3+step,x=plan.x-2+step;
       if(blocks.get(key(x,y,plan.z))?.type!==expectedStone)stairAccess=false;
      }
+     if(blocks.has(key(plan.x,plan.surface+2,plan.z+7))||blocks.has(key(plan.x,plan.surface+3,plan.z+7))||blocks.get(key(plan.x,plan.surface+1,plan.z+8))?.type!=="cobblestone")stairAccess=false;
     }
-    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess};
+    let entrance=true;
+    if(kind==="dungeon"){
+     for(let step=0;step<4;step++)if(blocks.get(key(plan.x+5-step,plan.surface-1-step,plan.z))?.type!==expectedStone)entrance=false;
+     if(!blocks.has(key(plan.x+1,plan.surface,plan.z+1))||blocks.has(key(plan.x+1,plan.surface-1,plan.z+1)))entrance=false;
+    }
+    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,entrance};
    }
    const selected=plans.dungeon||plans.tower||plans.temple;
    let locateWorks=false,locateText="";
