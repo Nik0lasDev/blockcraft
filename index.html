@@ -2671,6 +2671,8 @@ function structurePlanForCell(cellX,cellZ){
  if(high-low>3)return null;
  const rollKind=(hash2(cellX+1201,cellZ-733)+1)*.5;
  const kind=rollKind<.20?"dungeon":rollKind<.37?"tower":rollKind<.52?"temple":rollKind<.70?"stronghold":rollKind<.85?"crypt":"outpost";
+ if(kind==="stronghold"&&surface<22)return null;
+ if(kind==="crypt"&&surface<11)return null;
  const radius=kind==="stronghold"?14:kind==="outpost"?12:kind==="crypt"?11:kind==="tower"?8:10;
  return {id,x,z,biome,surface,kind,radius};
 }
