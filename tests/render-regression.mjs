@@ -2,9 +2,9 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 
 const htmlSource = fs.readFileSync('index.html', 'utf8');
-const moduleSource = htmlSource.match(/<script type="module">([\\s\\S]*?)<\\/script>/)?.[1];
+const moduleSource = htmlSource.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 if (!moduleSource) throw new Error('Script principal do jogo não encontrado.');
-try { new Function(moduleSource.replace(/^import .*?;\\s*$/gm, '')); }
+try { new Function(moduleSource.replace(/^import .*?;\s*$/gm, '')); }
 catch (error) { throw new Error('Erro de sintaxe no módulo principal: ' + error.stack); }
 
 const failures = [];
