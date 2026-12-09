@@ -5262,11 +5262,22 @@ if(new URLSearchParams(location.search).has('test')){
    const totals={},issues=[],chunkReports=[];
    for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++){
     const chunk=chunks.get(chunkKey(cx+dx,cz+dz));if(!chunk)continue;
-    const expected=new Map(),actual=new Map();
+    const expected=new Map(),actual=new Map(),expectedVisibleWater=new Set();
+    const waterDirections=[[1,0],[-1,0],[0,1],[0,-1]],transparentWaterNeighbors=new Set(['glass','leaves','ice']);
     for(const id of chunk.blockKeys){
      const block=blocks.get(id);
      if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz){issues.push({chunk:chunk.key,kind:'invalid-block-reference',id});continue;}
      if(watched.has(block.type))expected.set(block.type,(expected.get(block.type)||0)+1);
+     if(block.type==='water'){
+      const surface=block.y+terrainBlockHeight(block),above=blocks.get(key(block.x,block.y+1,block.z));
+      let exposed=!above||transparentWaterNeighbors.has(above.type);
+      for(const [dx,dz] of waterDirections){
+       const neighbor=blocks.get(key(block.x+dx,block.y,block.z+dz));
+       if(neighbor?.type==='water'){if(neighbor.y+terrainBlockHeight(neighbor)<surface-.001)exposed=true;}
+       else if(!neighbor||transparentWaterNeighbors.has(neighbor.type))exposed=true;
+      }
+      if(exposed)expectedVisibleWater.add(id);
+     }
     }
     for(const mesh of chunk.meshes){
      const list=mesh.userData?.blockList;if(!Array.isArray(list))continue;
@@ -5299,7 +5310,10 @@ if(new URLSearchParams(location.search).has('test')){
     }
     for(const type of watched){
      const count=expected.get(type)||0;if(count)totals[type]=(totals[type]||0)+count;
-     if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
+     if(type==='water'){
+      const visibleIds=actual.get(type)||new Set(),missing=[...expectedVisibleWater].filter(id=>!visibleIds.has(id)),unexpected=[...visibleIds].filter(id=>!expectedVisibleWater.has(id));
+      if(missing.length||unexpected.length)issues.push({chunk:chunk.key,type,kind:'visible-water-face-mismatch',expectedVisible:expectedVisibleWater.size,renderedVisible:visibleIds.size,missing:missing.slice(0,8),unexpected:unexpected.slice(0,8)});
+     }else if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
    }
