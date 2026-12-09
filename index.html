@@ -1868,7 +1868,31 @@ function mobMovementBlocked(x,y,z){
  }
  return true;
 }
+const spawnedStructureEncounterIds=new Set();
+function spawnStructureEncounters(){
+ if(player.y<0||mobs.length>85)return;
+ const reach=RENDER_DISTANCE*CHUNK_SIZE-8;
+ for(let cx=Math.floor((player.x-reach-112)/112);cx<=Math.floor((player.x+reach+112)/112);cx++)for(let cz=Math.floor((player.z-reach-112)/112);cz<=Math.floor((player.z+reach+112)/112);cz++){
+  const plan=structurePlanForCell(cx,cz);if(!plan||spawnedStructureEncounterIds.has(plan.id))continue;
+  if(Math.hypot(plan.x-player.x,plan.z-player.z)>Math.min(30,reach))continue;
+  spawnedStructureEncounterIds.add(plan.id);
+  const levels=plan.kind==="dungeon"?[-2,-6,-10]:plan.kind==="tower"?[2,6,10,14]:[1,4,7];
+  const types=plan.kind==="dungeon"?["zombie","skeleton","cave_spider","silverfish"]:plan.kind==="tower"?["skeleton","witch","blaze"]:["zombie","cave_spider","witch","enderman"];
+  for(let level=0;level<levels.length;level++){
+   const y=plan.surface+levels[level];
+   const count=level===levels.length-1?4:3;
+   for(let i=0;i<count;i++){
+    if(mobs.length>95)break;
+    const angle=(i/count)*Math.PI*2+level*.7, radius=level===levels.length-1?2.5:4.5;
+    const x=plan.x+Math.cos(angle)*radius,z=plan.z+Math.sin(angle)*radius;
+    if(y<1)continue;
+    createMob(types[(i+level)%types.length],x,y,z);
+   }
+  }
+ }
+}
 function updateMobs(dt){
+ spawnStructureEncounters();
  const dimension=mobSpawnDimensionAt(player.y);
  if(mobSpawnDimension!==dimension){mobSpawnDimension=dimension;hostileSpawnClock=0;if(dimension==='nether')spawnNetherWave(10);else spawnVillagePopulation();}
  if(dimension==='nether'){
@@ -2662,7 +2686,7 @@ function generateBiomeStructures(chunk){
     floor(y,r,stone);wall(y+1,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
     // Open central shaft and stairwell connecting each floor.
-    for(let h=1;h<=5;h++)put(-r+1,y+h,-r+1,"air");
+    for(let h=1;h<=5;h++)put(-r+1,y+h,-r+1,"glowstone");
     for(let step=0;step<4;step++)put(-r+2+step,y+1+step,-r+1,"cobblestone");
     chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);
     if(level===2)chest(0,y+1,0);
@@ -4381,7 +4405,7 @@ function interact(e){
  if(aimed&&structureLootChestIds.has(key(aimed.block.x,aimed.block.y,aimed.block.z))){
   const chestId=key(aimed.block.x,aimed.block.y,aimed.block.z);
   if(openedStructureChests.has(chestId)){notify("Este baú já foi saqueado.");e.preventDefault();return;}
-  const tier=Math.max(0,Math.min(2,Math.floor((hash2(aimed.block.x+worldSeed.length,aimed.block.z-aimed.block.y)+1)*1.5)));
+  const tier=Math.max(0,Math.min(2,Math.floor((hash2(aimed.block.x+731,aimed.block.z-aimed.block.y)+1)*1.5)));
   const pools=[["bread","apple","iron_ingot","coal"],["diamond","emerald","gold_ingot","magic_ingot"],["netherite_ingot","diamond","magic_ingot","glowstone_bow"]];
   const reward=pools[tier][Math.floor((Math.abs(hash2(aimed.block.x*17,aimed.block.z*31))+1)*.5*pools[tier].length)%pools[tier].length];
   const amount=tier===0?3+tier:tier===1?2:1;
