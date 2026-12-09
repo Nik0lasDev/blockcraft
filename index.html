@@ -5314,7 +5314,7 @@ if(new URLSearchParams(location.search).has('test')){
       if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expectedStone)floorChecks=false;
      }
      for(const [level,r] of [[1,5],[2,4]])for(let step=0;step<4;step++){
-      const stair=blocks.get(key(plan.x-r+2+step,plan.surface-6*level+1+step,plan.z-r+1));
+      const stair=blocks.get(key(plan.x-r+2+step,plan.surface-1-level*4+step,plan.z-r+1));
       if(stair?.type!=="cobblestone")stairAccess=false;
      }
     }
