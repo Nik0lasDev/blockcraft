@@ -25,6 +25,21 @@ try {
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
+  const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
+  for (const kind of ['dungeon', 'tower', 'temple']) {
+    const audit = structureAudit.results[kind];
+    if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
+    else {
+      if (audit.chestCount < 2 || audit.chestCount > 5 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
+      if (!audit.multipleLootLevels) failures.push('A estrutura ' + kind + ' não distribuiu baús em níveis diferentes.');
+      if (kind === 'dungeon' && !audit.floorChecks) failures.push('Os três níveis da dungeon não possuem pisos válidos.');
+      if (kind === 'tower' && !audit.openShaft) failures.push('A escadaria da torre está bloqueada pelos pisos.');
+    }
+  }
+  if (!structureAudit.locateWorks) failures.push('O comando /locate não interpretou a expressão com distância e acento: ' + structureAudit.locateText);
+  if (!structureAudit.lootSingleUse) failures.push('O baú estrutural permitiu saque duplicado ou não concedeu recompensa uma única vez.');
+  console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
+
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
   saveCanvas({ canvasPng: waterAudit.waterAbovePng }, 'test-results/water-above.png');
   saveCanvas({ canvasPng: waterAudit.waterBelowPng }, 'test-results/water-below.png');
