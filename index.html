@@ -3745,7 +3745,8 @@ function runCommand(raw){
   if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'dungeon':target==='tower'?'torre':'templo')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
   const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
   addChatLine('Mais próxima: '+names[found.plan.kind]+'.');
-  addChatLine('Aproximadamente '+Math.round(found.distance)+' blocos a '+direction+'.');
+  const distanceBlocks=Math.round(found.distance);
+  addChatLine('Aproximadamente '+distanceBlocks+(distanceBlocks===1?' bloco':' blocos')+' a '+direction+'.');
   addChatLine('Coordenadas: X '+Math.round(found.plan.x)+' · Y '+Math.round(found.plan.surface)+' · Z '+Math.round(found.plan.z)+'.');
   return;
  }
@@ -5426,7 +5427,8 @@ if(new URLSearchParams(location.search).has('test')){
     if(!wasOpened)openedStructureChests.delete(lootChestId);
     updateInventoryHud();
    }
-   return {results,encounters,locateWorks,locateText:locateText.slice(-260),lootSingleUse,lootPersistence,lootReward};
+   const locateGrammar=!/\b1 blocos\b/.test(locateText);
+   return {results,encounters,locateWorks,locateGrammar,locateText:locateText.slice(-260),lootSingleUse,lootPersistence,lootReward};
   },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
