@@ -2320,6 +2320,12 @@ function terrainBlockHeight(block){
  if(block.type.startsWith('snow_layer_'))return Number(block.type.slice(-1))/5;
  return 1;
 }
+function isPointUnderwater(x,y,z){
+ const block=blocks.get(key(Math.floor(x),Math.floor(y),Math.floor(z)));
+ if(block?.type!=='water')return false;
+ const surfaceY=block.y+terrainBlockHeight(block);
+ return y>=block.y+.015&&y<surfaceY-.015;
+}
 
 function disposeChunkMesh(node){
  if(!node)return;
@@ -2436,7 +2442,9 @@ function rebuildChunk(chunk){
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
   if(type==='water'){
-   // Renderiza somente faces expostas: elimina paredes internas entre voxels de água.
+   // A água usa a altura real do nível do fluido. Faces internas entre volumes
+   // equivalentes são removidas; quando dois níveis diferem, só a faixa exposta
+   // entre as duas superfícies é desenhada.
    const directions=[
     {id:'east',dx:1,dz:0,yaw:Math.PI/2},
     {id:'west',dx:-1,dz:0,yaw:-Math.PI/2},
@@ -2444,44 +2452,56 @@ function rebuildChunk(chunk){
     {id:'north',dx:0,dz:-1,yaw:Math.PI}
    ];
    const transparentNeighbors=new Set(['glass','leaves','ice']);
-   const faceLists=new Map(directions.map(direction=>[direction.id,[]]));
-   const topList=[];
+   const faceSegments=new Map(directions.map(direction=>[direction.id,[]]));
+   const topSegments=[];
    for(const block of list){
-    if(!blocks.has(key(block.x,block.y+1,block.z)))topList.push(block);
+    const height=terrainBlockHeight(block),surfaceY=block.y+height;
+    const above=blocks.get(key(block.x,block.y+1,block.z));
+    if(!above||transparentNeighbors.has(above.type))topSegments.push({block,bottom:surfaceY,height:0});
     for(const direction of directions){
      const neighbor=blocks.get(key(block.x+direction.dx,block.y,block.z+direction.dz));
-     if(!neighbor||transparentNeighbors.has(neighbor.type))faceLists.get(direction.id).push(block);
+     let bottom=block.y;
+     if(neighbor?.type==='water'){
+      const neighborSurface=neighbor.y+terrainBlockHeight(neighbor);
+      if(neighborSurface>=surfaceY-.001)continue;
+      bottom=Math.max(bottom,neighborSurface);
+     }else if(neighbor&&!transparentNeighbors.has(neighbor.type))continue;
+     const exposedHeight=surfaceY-bottom;
+     if(exposedHeight>.001)faceSegments.get(direction.id).push({block,bottom,height:exposedHeight});
     }
    }
-   const makeWaterMesh=(geometry,waterList,material,part)=>{
-    if(!waterList.length){geometry.dispose();material.dispose();return;}
-    const mesh=new THREE.InstancedMesh(geometry,material,waterList.length);
+   const makeWaterMesh=(geometry,segments,material,part)=>{
+    if(!segments.length){geometry.dispose();material.dispose();return;}
+    const waterList=segments.map(segment=>segment.block);
+    const mesh=new THREE.InstancedMesh(geometry,material,segments.length);
     mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const direction=directions.find(item=>item.id===part);
-    for(let i=0;i<waterList.length;i++){
-     const block=waterList[i],height=1; // Água ocupa a altura completa do voxel para manter a superfície contínua.
+    for(let i=0;i<segments.length;i++){
+     const {block,bottom,height}=segments[i];
      if(part==='top'){
-      dummy.position.set(block.x-originX+.5,block.y+height,block.z-originZ+.5);
+      dummy.position.set(block.x-originX+.5,bottom,block.z-originZ+.5);
       dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(1,1,1);
      }else{
-      dummy.position.set(block.x-originX+.5+direction.dx*.5,block.y+height/2,block.z-originZ+.5+direction.dz*.5);
+      dummy.position.set(block.x-originX+.5+direction.dx*.5,bottom+height/2,block.z-originZ+.5+direction.dz*.5);
       dummy.rotation.set(0,direction.yaw,0);dummy.scale.set(1,height,1);
      }
      dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
     }
     dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
-    mesh.userData.blockList=waterList;mesh.userData.waterPart=part;mesh.userData.ownsGeometry=true;mesh.userData.ownsMaterial=true;
+    mesh.userData.blockList=waterList;mesh.userData.waterFaceSegments=segments;mesh.userData.waterPart=part;mesh.userData.ownsGeometry=true;mesh.userData.ownsMaterial=true;
     mesh.onBeforeRender=()=>{mesh.userData.renderCalls=(mesh.userData.renderCalls||0)+1;mesh.userData.lastRenderedAt=performance.now();};
     addMesh(mesh);
    };
    for(const direction of directions){
     const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0x70bce5,transparent:true,opacity:.94,depthWrite:true,side:THREE.DoubleSide});
-    makeWaterMesh(geometry,faceLists.get(direction.id),material,direction.id);
+    makeWaterMesh(geometry,faceSegments.get(direction.id),material,direction.id);
    }
+   // Não existe face inferior. A face superior mais alta permanece visível
+   // dos dois lados, inclusive quando a câmera está submersa.
    const topMaterial=new THREE.MeshLambertMaterial({map:waterSurfaceTexture,color:0xd8f5ff,transparent:true,opacity:.94,depthWrite:true,side:THREE.DoubleSide});
-   makeWaterMesh(new THREE.PlaneGeometry(1,1),topList,topMaterial,'top');
+   makeWaterMesh(new THREE.PlaneGeometry(1,1),topSegments,topMaterial,'top');
    continue;
   }
   const mesh=new THREE.InstancedMesh(cube,materials[type],list.length);mesh.frustumCulled=false;
@@ -4903,20 +4923,10 @@ function animate(now){
  }
  // Reconstrói uma única vez cada chunk que recebeu blocos de uma geração vizinha.
  for(const chunk of chunks.values())if(chunk.needsRebuild)rebuildChunk(chunk);
- // Visão submersa: procura água na coluna dos olhos e tolera pequenas diferenças de altura/posição.
+ // O estado submerso depende do bloco que contém os olhos do jogador.
  const underwaterOverlay=$('underwaterOverlay');
- if(underwaterOverlay&&started&&locked){
-  const eyeY=camera.position.y,waterX=Math.floor(camera.position.x),waterZ=Math.floor(camera.position.z);
-  let underwater=false;
-  for(let waterY=Math.floor(eyeY);waterY>=Math.floor(eyeY)-2&&!underwater;waterY--){
-   const waterBlock=blocks.get(key(waterX,waterY,waterZ));
-   if(waterBlock?.type==='water'){
-    const surfaceY=waterBlock.y+terrainBlockHeight(waterBlock);
-    underwater=eyeY>=waterBlock.y+.015&&eyeY<surfaceY-.015;
-   }
-  }
-  underwaterOverlay.classList.toggle('active',underwater);
- }else if(underwaterOverlay)underwaterOverlay.classList.remove('active');
+ if(underwaterOverlay&&started&&locked)underwaterOverlay.classList.toggle('active',isPointUnderwater(camera.position.x,camera.position.y,camera.position.z));
+ else if(underwaterOverlay)underwaterOverlay.classList.remove('active');
  renderer.render(scene,camera);
  const renderInfo=renderer.info.render;
  if(IS_TEST_MODE){
@@ -5138,6 +5148,38 @@ if(new URLSearchParams(location.search).has('test')){
    const staticLavaSimulationEntries=[...chunk.blockKeys].filter(id=>{const block=blocks.get(id);return block?.type==='lava'&&block.y===-30&&fluidLevels.has(id);}).length;
    const probeId=key(1,-29,1);putBlock(1,-29,1,'lava',false);const dynamicLavaTracked=fluidLevels.has(probeId);removeBlock(1,-29,1,false);
    return {chunkLoaded:true,netherrack,lava,bedrock,staticLavaSimulationEntries,dynamicLavaTracked,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
+  },
+  auditWaterGeometry(){
+   const x=Math.floor(player.x)+70,z=Math.floor(player.z)+70,y=terrainHeight(x,z)+12;
+   const fixtures=[[0,0,0],[1,0,2],[2,0,4],[0,1,0],[1,1,0],[2,1,0],[4,0,0],[4,1,0],[4,2,0]];
+   try{
+    for(const [dx,dy,level] of fixtures){putBlock(x+dx,y+dy,z,'water',false);fluidLevels.set(key(x+dx,y+dy,z),level);}
+    const chunk=getChunk(chunkCoord(x),chunkCoord(z));rebuildChunk(chunk);
+    const meshes=chunk.meshes.filter(mesh=>mesh.userData?.waterPart),top=meshes.find(mesh=>mesh.userData.waterPart==='top');
+    const sideMeshes=meshes.filter(mesh=>mesh.userData.waterPart!=='top');
+    const sideHeights=sideMeshes.flatMap(mesh=>(mesh.userData.waterFaceSegments||[]).map(segment=>segment.height));
+    const topIds=new Set((top?.userData.blockList||[]).map(block=>key(block.x,block.y,block.z)));
+    const stackedTopOnly=topIds.has(key(x+4,y+2,z))&&!topIds.has(key(x+4,y,z))&&!topIds.has(key(x+4,y+1,z));
+    const invalidInternalFaces=sideMeshes.flatMap(mesh=>mesh.userData.waterFaceSegments||[]).filter(segment=>{
+     const direction=({east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]})[mesh.userData.waterPart];
+     if(!direction)return true;
+     const neighbor=blocks.get(key(segment.block.x+direction[0],segment.block.y,segment.block.z+direction[1]));
+     return neighbor?.type==='water'&&neighbor.y+terrainBlockHeight(neighbor)>=segment.block.y+terrainBlockHeight(segment.block)-.001;
+    }).length;
+    const underwaterAtLowerBlock=isPointUnderwater(x+4.5,y+2.5,z+.5);
+    const aboveWaterIsDry=!isPointUnderwater(x+4.5,y+3.5,z+.5);
+    return {
+     expectedWaterBlocks:fixtures.length,topFaceCount:top?.count||0,highestSurfaceOnly:stackedTopOnly,
+     noBottomFace:meshes.every(mesh=>mesh.userData.waterPart!=='bottom'),
+     topVisibleFromBothSides:top?.material?.side===THREE.DoubleSide,
+     sideFacesVisibleFromBothSides:sideMeshes.length>0&&sideMeshes.every(mesh=>mesh.material.side===THREE.DoubleSide),
+     partialFlowHeights:sideHeights.some(height=>height>.001&&height<.999),
+     internalFacesSuppressed:invalidInternalFaces===0,underwaterDetection:underwaterAtLowerBlock&&aboveWaterIsDry,
+     invalidInternalFaces,sideFaceCount:sideMeshes.reduce((sum,mesh)=>sum+mesh.count,0)
+    };
+   }finally{
+    for(const [dx,dy] of fixtures)removeBlock(x+dx,y+dy,z,false);
+   }
   },
   findRiver(radius=1024,step=8){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
