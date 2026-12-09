@@ -47,6 +47,7 @@ try {
     if (!encounters?.valid) failures.push('Os inimigos não foram distribuídos pelos pavimentos da estrutura ' + kind + ': ' + JSON.stringify(encounters));
   }
   if (!structureAudit.locateWorks) failures.push('O comando /locate não interpretou a expressão com distância e acento: ' + structureAudit.locateText);
+  if (!structureAudit.locateGrammar) failures.push('O comando /locate apresentou plural incorreto para distância de um bloco: ' + structureAudit.locateText);
   if (!structureAudit.lootSingleUse) failures.push('O baú estrutural permitiu saque duplicado ou não concedeu recompensa uma única vez.');
   if (!structureAudit.lootPersistence) failures.push('O estado de saque do baú não foi gravado no salvamento do mundo.');
   console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
