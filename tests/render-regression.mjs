@@ -25,6 +25,16 @@ try {
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
+  const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
+  if (waterAudit.expectedWaterBlocks !== 9 || waterAudit.topFaceCount !== 7) failures.push('A superfície da água não foi gerada somente nos sete topos expostos do cenário de teste: ' + JSON.stringify(waterAudit));
+  if (!waterAudit.highestSurfaceOnly) failures.push('A coluna de água está desenhando superfícies intermediárias em vez de somente a superfície mais alta.');
+  if (!waterAudit.noBottomFace || !waterAudit.topVisibleFromBothSides) failures.push('A superfície da água possui face inferior ou não pode ser vista debaixo d’água.');
+  if (!waterAudit.sideFacesVisibleFromBothSides) failures.push('As faces laterais da água não estão visíveis pelos dois lados.');
+  if (!waterAudit.partialFlowHeights) failures.push('Os níveis parciais de água não estão gerando faixas laterais proporcionais.');
+  if (!waterAudit.internalFacesSuppressed || waterAudit.invalidInternalFaces) failures.push('A água está renderizando faces internas entre blocos adjacentes.');
+  if (!waterAudit.underwaterDetection) failures.push('A detecção de submersão falha em uma coluna de água com três blocos de profundidade.');
+  console.log('Water geometry regression:', JSON.stringify(waterAudit));
+
   const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(12));
   const selectedVillages = [];
   for (const village of villages) {
