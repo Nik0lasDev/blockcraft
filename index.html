@@ -5160,7 +5160,7 @@ if(new URLSearchParams(location.search).has('test')){
     const sideHeights=sideMeshes.flatMap(mesh=>(mesh.userData.waterFaceSegments||[]).map(segment=>segment.height));
     const topIds=new Set((top?.userData.blockList||[]).map(block=>key(block.x,block.y,block.z)));
     const stackedTopOnly=topIds.has(key(x+4,y+2,z))&&!topIds.has(key(x+4,y,z))&&!topIds.has(key(x+4,y+1,z));
-    const invalidInternalFaces=sideMeshes.flatMap(mesh=>mesh.userData.waterFaceSegments||[]).filter(segment=>{
+    const invalidInternalFaces=sideMeshes.flatMap(mesh=>(mesh.userData.waterFaceSegments||[]).map(segment=>({mesh,segment}))).filter(({mesh,segment})=>{
      const direction=({east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]})[mesh.userData.waterPart];
      if(!direction)return true;
      const neighbor=blocks.get(key(segment.block.x+direction[0],segment.block.y,segment.block.z+direction[1]));
