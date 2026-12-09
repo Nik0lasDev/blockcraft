@@ -3758,7 +3758,7 @@ function runCommand(raw){
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
  if(root==='locate'||root==='find'||root==='localizar'){
-  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',stronghold:'stronghold',fortaleza:'stronghold',fortalezas:'stronghold',crypt:'crypt',cripta:'crypt',criptas:'crypt',outpost:'outpost',posto:'outpost',acampamento:'outpost',estrutura:'all',estruturas:'all',structure:'all',structures:'all};
+  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',stronghold:'stronghold',fortaleza:'stronghold',fortalezas:'stronghold',crypt:'crypt',cripta:'crypt',criptas:'crypt',outpost:'outpost',posto:'outpost',acampamento:'outpost',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
   const normalizedArgs=args.map(v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
   const requested=normalizedArgs.find(v=>!['nearest','near','closest','proxima','proximo','mais','menos','ou','perto','prox','+','-'].includes(v));
   const target=aliases[requested];
