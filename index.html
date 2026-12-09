@@ -2681,16 +2681,17 @@ function generateBiomeStructures(chunk){
   const stone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
   if(kind==="dungeon"){
    // Entrance chamber and three descending, connected levels.
-   floor(surface+1,7,stone);wall(surface+2,7,stone);
+   wall(surface+1,7,stone);
+   // Entrada em escadaria aberta na superfície, conectando o exterior ao primeiro nível.
+   for(let step=0;step<4;step++){clear(5-step,surface-step,0);clear(5-step,surface-step+1,0);put(5-step,surface-step,1,stone);}
    for(let level=0;level<3;level++){
     const y=surface-2-level*4,r=6-level;
     floor(y,r,stone);for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);wall(y+1,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
     // Open central shaft and stairwell connecting each floor.
-    for(let h=1;h<=5;h++)put(-r+1,y+h,-r+1,"glowstone");
+    for(let h=1;h<=4;h++)clear(-r+1,y+h,-r+1);
     for(let step=0;step<4;step++)put(-r+2+step,y+1+step,-r+1,"cobblestone");
-    chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);
-    if(level===2)chest(0,y+1,0);
+    if(level<2){chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);}else chest(0,y+1,0);
    }
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)===2||Math.abs(dz)===2)put(dx,surface-13,dz,stone);
   }else if(kind==="tower"){
