@@ -1876,7 +1876,7 @@ function spawnStructureEncounters(){
   const plan=structurePlanForCell(cx,cz);if(!plan||spawnedStructureEncounterIds.has(plan.id))continue;
   if(Math.hypot(plan.x-player.x,plan.z-player.z)>Math.min(30,reach))continue;
   spawnedStructureEncounterIds.add(plan.id);
-  const levels=plan.kind==="dungeon"?[-1,-5,-9]:plan.kind==="tower"?[2,6,10,14]:[2,5,8];
+  const levels=plan.kind==="dungeon"?[-3,-7,-11]:plan.kind==="tower"?[2,6,10,14]:[2,5,8];
   const types=plan.kind==="dungeon"?["zombie","skeleton","cave_spider","silverfish"]:plan.kind==="tower"?["skeleton","witch","blaze"]:["zombie","cave_spider","witch","enderman"];
   for(let level=0;level<levels.length;level++){
    const y=plan.surface+levels[level];
@@ -2681,29 +2681,35 @@ function generateBiomeStructures(chunk){
   const chest=(dx,y,dz)=>{const wx=x+dx, wz=z+dz, wy=y;put(dx,y,dz,"wood_crate");structureLootChestIds.add(key(wx,wy,wz));};
   const stone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
   if(kind==="dungeon"){
-   // Entrance chamber and three descending, connected levels.
-   wall(surface+1,7,stone);
-   // Entrada em escadaria aberta na superfície, conectando o exterior ao primeiro nível.
-   for(let step=0;step<4;step++){clear(5-step,surface-step,0);clear(5-step,surface-step+1,0);put(5-step,surface-step,1,stone);}
+   // Three underground chambers; the untouched surface layer is the roof of level one.
    for(let level=0;level<3;level++){
-    const y=surface-2-level*4,r=6-level;
-    floor(y,r,stone);for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);wall(y+1,r,stone);
+    const y=surface-4-level*4,r=6-level;
+    floor(y,r,stone);
+    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
+    wall(y+1,r,stone);wall(y+2,r,stone);wall(y+3,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
-    // Lower levels climb back to the level above through a cleared stair opening.
     if(level>0)for(let step=0;step<4;step++){
      const stairX=-r+2+step;
      clear(stairX,y+4,-r+1);
      put(stairX,y+1+step,-r+1,"cobblestone");
     }
+    if(level===0){
+     // A narrow descending stair cuts through the natural surface roof.
+     for(let step=0;step<4;step++){
+      const stairX=5-step,stairY=surface-1-step;
+      clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);
+      put(stairX,stairY,0,stone);
+     }
+    }
     if(level<2){chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);}else chest(0,y+1,0);
    }
-   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)if(Math.abs(dx)===2||Math.abs(dz)===2)put(dx,surface-13,dz,stone);
   }else if(kind==="tower"){
    floor(surface+1,5,stone);
    for(let level=0;level<4;level++){
     const y=surface+1+level*4,r=5-level*.45;
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
     for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)for(let h=1;h<=3;h++)put(dx,y+h,dz,stone);
+    if(level===0){clear(0,y+1,5);clear(0,y+2,5);put(0,surface+1,6,"cobblestone");}
     floor(y+4,5,stone);clear(0,y+4,0);
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
     for(let step=0;step<4;step++)put(-3+step,y+1+step,0,"wood");
@@ -2717,6 +2723,7 @@ function generateBiomeStructures(chunk){
     if(room>0)floor(y,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=2;h++)clear(dx,y+h,dz);
     wall(y+1,r,stone);wall(y+2,r,stone);
+    if(room===0){clear(0,y+1,r);clear(0,y+2,r);put(0,surface+1,r+1,"cobblestone");}
     put(0,y+2,0,"glowstone");
     if(room<2)chest(room===0?-5:5,y+1,room===0?4:-4);
    }
