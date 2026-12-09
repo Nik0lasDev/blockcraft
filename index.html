@@ -2739,15 +2739,16 @@ function generateBiomeStructures(chunk){
     if(level===0)for(let step=0;step<4;step++){const sx=5-step,sy=surface-1-step;clear(sx,sy+1,0);clear(sx,sy+2,0);put(sx,sy,0,stone);}
    }
    for(let dx=-5;dx<=5;dx++)for(let dy=1;dy<=4;dy++)put(dx,surface-19+dy,9,"dark_bricks");
-   put(0,surface-19,9,"sealed_gate");floor(surface-20,5,"dark_bricks");
+   put(0,surface-19,9,"sealed_gate");floorAt(0,12,surface-20,4,"dark_bricks");floorAt(0,12,surface-16,4,"dark_bricks");
    for(let dx=-4;dx<=4;dx++)for(let dz=10;dz<=14;dz++)for(let h=1;h<=4;h++)clear(dx,surface-20+h,dz);
+   for(let dy=1;dy<=4;dy++){put(-4,surface-20+dy,12,"dark_bricks");put(4,surface-20+dy,12,"dark_bricks");put(0,surface-20+dy,14,"dark_bricks");}
    chest(0,surface-19,13);put(0,surface-19,12,"relic_pedestal");
   }else if(kind==="crypt"){
    floor(surface+1,8,aged);
    for(let dx=-7;dx<=7;dx++)for(let dz=-7;dz<=7;dz++)if(Math.abs(dx)===7||Math.abs(dz)===7)for(let h=1;h<=4;h++)put(dx,surface+h,dz,stone);
    for(const [px,pz] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.pillar(x+px,surface+1,z+pz,6,trim);put(px,surface+7,pz,"glowstone");}
    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)put(dx,surface+5,dz,"dark_bricks");
-   for(let step=0;step<5;step++){const sy=surface-1-step;clear(0,sy+1,6);put(0,sy,6,"dark_bricks");}
+   clear(0,surface+1,6);clear(0,surface+2,6);for(let step=0;step<5;step++){const sy=surface-1-step;clear(0,sy+1,6);put(0,sy,6,"dark_bricks");}
    for(let level=0;level<2;level++){
     const y=surface-5-level*4,r=7-level;floor(y,r,"dark_bricks");
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
@@ -4497,12 +4498,12 @@ function interact(e){
   e.preventDefault();return;
  }
  if(e.button!==2)return;
+ const aimed=getTarget();
  if(aimed?.block.type==='sealed_gate'){
-   const gate=aimed.block,owner=getChunk(chunkCoord(gate.x),chunkCoord(gate.z));
-   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=0;dz<=1;dz++)removeBlock(gate.x+dx,gate.y+dy,gate.z+dz,false);
-   if(owner)rebuildChunk(owner);saveWorldNow();triggerFirstPersonAction('use',.35);notify('O selo ancestral se rompeu. A câmara secreta foi revelada!');e.preventDefault();return;
+  const gate=aimed.block,owner=getChunk(chunkCoord(gate.x),chunkCoord(gate.z));
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=0;dz<=1;dz++){blockOverrides.set(key(gate.x+dx,gate.y+dy,gate.z+dz),null);removeBlock(gate.x+dx,gate.y+dy,gate.z+dz,false);}
+  if(owner)rebuildChunk(owner);saveWorldNow();triggerFirstPersonAction('use',.35);notify('O selo ancestral se rompeu. A câmara secreta foi revelada!');e.preventDefault();return;
   }
-  const aimed=getTarget();
  if(aimed&&structureLootChestIds.has(key(aimed.block.x,aimed.block.y,aimed.block.z))){openStructureChest(key(aimed.block.x,aimed.block.y,aimed.block.z));triggerFirstPersonAction('use',.24);e.preventDefault();return;}
   const usingOffhand=!selected,useItem=selected||offhandItem;
  if(e.button===2&&aimed&&(aimed.block.type==='door_bottom'||aimed.block.type==='door_top')){toggleDoor(aimed.block);e.preventDefault();return;}
