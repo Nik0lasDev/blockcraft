@@ -4682,7 +4682,7 @@ function updateFluidBlock(block,level){
  if(['water','lava','fire'].includes(below.type))return;
  if(type==='water'&&level<0){
   level=1;fluidLevels.set(id,level);
-  const owner=getChunk(chunkCoord(x),chunkCoord(z));if(owner)rebuildChunk(owner);
+  const owner=getChunk(chunkCoord(x),chunkCoord(z));markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);
  }
  // Duas fontes adjacentes sobre um suporte sólido formam uma nova fonte.
  if(type==='water'&&level>0){
@@ -4693,7 +4693,7 @@ function updateFluidBlock(block,level){
   }
   if(sourceNeighbors>=2){
    level=0;fluidLevels.set(id,0);
-   const owner=getChunk(chunkCoord(x),chunkCoord(z));if(owner)rebuildChunk(owner);
+   const owner=getChunk(chunkCoord(x),chunkCoord(z));markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);
   }
  }
  if(level>=max)return;
@@ -4710,7 +4710,7 @@ function updateFluidBlock(block,level){
      const neighborLevel=fluidLevels.get(neighborId)??0;
      if(neighborLevel>0&&neighborLevel>=0&&level+1<neighborLevel){
       fluidLevels.set(neighborId,level+1);
-      const neighborChunk=getChunk(chunkCoord(nx),chunkCoord(nz));if(neighborChunk)rebuildChunk(neighborChunk);
+      const neighborChunk=getChunk(chunkCoord(nx),chunkCoord(nz));markNeighborChunksForRebuild(nx,nz,neighborChunk?.key||null);if(neighborChunk)rebuildChunk(neighborChunk);
      }
     }
     continue;
@@ -5193,6 +5193,47 @@ if(new URLSearchParams(location.search).has('test')){
    const staticLavaSimulationEntries=[...chunk.blockKeys].filter(id=>{const block=blocks.get(id);return block?.type==='lava'&&block.y===-30&&fluidLevels.has(id);}).length;
    const probeId=key(1,-29,1);putBlock(1,-29,1,'lava',false);const dynamicLavaTracked=fluidLevels.has(probeId);removeBlock(1,-29,1,false);
    return {chunkLoaded:true,netherrack,lava,bedrock,staticLavaSimulationEntries,dynamicLavaTracked,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
+  },
+  auditWaterPhysics(){
+   const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+1,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+1,y=terrainHeight(x,z)+12;
+   const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z)),created=[];
+   const add=(bx,by,bz,type,level=0)=>{const id=key(bx,by,bz);addLoadedBlock(chunk,bx,by,bz,type);if(type==='water')fluidLevels.set(id,level);created.push(id);};
+   try{
+    for(let dx=5;dx<=13;dx++){add(x+dx,y-1,z+4,'stone');add(x+dx,y,z+3,'stone');add(x+dx,y,z+5,'stone');}
+    add(x+4,y,z+4,'stone');
+    add(x+5,y,z+4,'water',0);
+    rebuildChunk(chunk);
+    for(let dx=0;dx<=7;dx++){
+     const block=blocks.get(key(x+5+dx,y,z+4));
+     if(block?.type==='water')updateFluidBlock(block,fluidLevels.get(key(block.x,block.y,block.z))??0);
+    }
+    const seventh=blocks.get(key(x+12,y,z+4)),eighth=blocks.get(key(x+13,y,z+4));
+    const flowReachesSeven=seventh?.type==='water'&&fluidLevels.get(key(x+12,y,z+4))===7;
+    const flowStopsAtEight=eighth?.type!=='water';
+    // Dois blocos-fonte com suporte sólido devem regenerar a água entre eles.
+    for(let dx=5;dx<=7;dx++)add(x+dx,y-1,z+8,'stone');
+    add(x+5,y,z+7,'stone');add(x+5,y,z+9,'stone');add(x+6,y,z+7,'stone');add(x+6,y,z+9,'stone');add(x+7,y,z+7,'stone');add(x+7,y,z+9,'stone');
+    add(x+5,y,z+8,'water',0);add(x+7,y,z+8,'water',0);
+    updateFluidBlock(blocks.get(key(x+5,y,z+8)),0);
+    const middle=blocks.get(key(x+6,y,z+8));
+    if(middle?.type==='water')updateFluidBlock(middle,fluidLevels.get(key(x+6,y,z+8))??1);
+    const sourceRegeneration=middle?.type==='water'&&fluidLevels.get(key(x+6,y,z+8))===0;
+    // Uma coluna em queda mantém altura total e só se espalha ao encontrar apoio.
+    add(x+5,y+3,z+12,'water',0);
+    updateFluidBlock(blocks.get(key(x+5,y+3,z+12)),0);
+    const falling=blocks.get(key(x+5,y+2,z+12)),fallingLevel=falling?.type==='water'?fluidLevels.get(key(x+5,y+2,z+12)):null;
+    return {
+     maxHorizontalFlow:WATER_MAX_FLOW_LEVEL,
+     flowReachesSeven,flowStopsAtEight,
+     fallingWaterFullHeight:falling?.type==='water'&&fallingLevel===-1&&waterSurfaceHeight(fallingLevel)===1,
+     sourceRegeneration,
+     descendingSurfaceHeights:waterSurfaceHeight(1)>waterSurfaceHeight(7)&&waterSurfaceHeight(7)>0
+    };
+   }finally{
+    for(const id of created){blocks.delete(id);chunk.blockKeys.delete(id);fluidLevels.delete(id);}
+    for(const id of [...chunk.blockKeys]){const block=blocks.get(id);if(block&&created.includes(id))chunk.blockKeys.delete(id);}
+    chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
+   }
   },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
