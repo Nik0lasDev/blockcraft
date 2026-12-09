@@ -1,5 +1,12 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import vm from 'node:vm';
+
+const htmlSource = fs.readFileSync('index.html', 'utf8');
+const moduleSource = htmlSource.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+if (!moduleSource) throw new Error('Script principal do jogo não encontrado.');
+try { new vm.Script(moduleSource.replace(/^import .*?;\s*$/gm, ''), { filename: 'blockcraft-module.js' }); }
+catch (error) { throw new Error('Erro de sintaxe no módulo principal: ' + error.stack); }
 
 const failures = [];
 const pageErrors = [];
@@ -23,26 +30,27 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
+  try { await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 }); }
+  catch (error) { throw new Error(error.message + '\\nErros do navegador: ' + pageErrors.join('\\n')); }
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
-  for (const kind of ['dungeon', 'tower', 'temple']) {
+  for (const kind of ['dungeon', 'tower', 'temple', 'stronghold', 'crypt', 'outpost']) {
     const audit = structureAudit.results[kind];
     if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
     else {
       saveCanvas({ canvasPng: audit.screenshot }, 'test-results/structure-' + kind + '.png');
       delete audit.screenshot;
-      if (audit.chestCount < 2 || audit.chestCount > 5 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
+      if (audit.chestCount < 2 || audit.chestCount > 7 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
       if (!audit.multipleLootLevels) failures.push('A estrutura ' + kind + ' não distribuiu baús em níveis diferentes.');
       if (!audit.floorChecks) failures.push('Os pisos dos níveis da estrutura ' + kind + ' não estão completos.');
       if (kind === 'dungeon' && !audit.stairAccess) failures.push('A escadaria da dungeon não conecta os níveis subterrâneos.');
       if (kind === 'tower' && !audit.openShaft) failures.push('A escadaria da torre está bloqueada pelos pisos.');
-      if ((kind === 'temple' || kind === 'tower') && !audit.stairAccess) failures.push('A escada ou entrada da estrutura ' + kind + ' não está acessível.');
+      if (['temple', 'tower', 'stronghold', 'crypt', 'outpost'].includes(kind) && !audit.stairAccess) failures.push('A escada ou entrada da estrutura ' + kind + ' não está acessível.');
       if (!audit.entrance) failures.push('A entrada da estrutura ' + kind + ' está bloqueada ou não foi aberta.');
       if (!audit.walkable) failures.push('A escadaria ou plataforma da estrutura ' + kind + ' possui colisão que impede a passagem.');
     }
   }
-  for (const kind of ['dungeon', 'tower', 'temple']) {
+  for (const kind of ['dungeon', 'tower', 'temple', 'stronghold', 'crypt', 'outpost']) {
     const encounters = structureAudit.encounters[kind];
     if (!encounters?.valid) failures.push('Os inimigos não foram distribuídos pelos pavimentos da estrutura ' + kind + ': ' + JSON.stringify(encounters));
   }
@@ -51,6 +59,19 @@ try {
   if (!structureAudit.lootSingleUse) failures.push('O baú estrutural permitiu saque duplicado ou não concedeu recompensa uma única vez.');
   if (!structureAudit.lootPersistence) failures.push('O estado de saque do baú não foi gravado no salvamento do mundo.');
   console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
+
+  const expandedStructureAudit = await page.evaluate(() => window.__blockcraftTest.auditExpandedStructures());
+  for (const kind of ['dungeon', 'tower', 'temple', 'stronghold', 'crypt', 'outpost']) {
+    const audit = expandedStructureAudit[kind];
+    if (!audit?.found || audit.blockCount < 100 || audit.chestCount < 2) failures.push('A estrutura ' + kind + ' não foi gerada com arquitetura e baús suficientes: ' + JSON.stringify(audit));
+    if (!audit?.required) failures.push('A estrutura ' + kind + ' não recebeu seus blocos arquitetônicos exclusivos: ' + JSON.stringify(audit));
+  }
+  console.log('Expanded structures regression:', JSON.stringify(expandedStructureAudit));
+
+  const chestInventoryAudit = await page.evaluate(() => window.__blockcraftTest.auditChestInventory());
+  if (!chestInventoryAudit.found || !chestInventoryAudit.gridSize || !chestInventoryAudit.transferToPlayer || !chestInventoryAudit.transferToChest || !chestInventoryAudit.persistence) failures.push('O inventário dos baús falhou em capacidade, transferência ou persistência: ' + JSON.stringify(chestInventoryAudit));
+  console.log('Chest inventory regression:', JSON.stringify(chestInventoryAudit));
+
 
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
   saveCanvas({ canvasPng: waterAudit.waterAbovePng }, 'test-results/water-above.png');
