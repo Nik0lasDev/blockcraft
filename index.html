@@ -2305,6 +2305,14 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  return "stone";
 }
 function getChunk(cx,cz){return chunks.get(chunkKey(cx,cz));}
+function markNeighborChunksForRebuild(x,z,ownerKey=null){
+ const cx=chunkCoord(x),cz=chunkCoord(z),localX=((x%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE,localZ=((z%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE;
+ const mark=(nx,nz)=>{const neighbor=chunks.get(chunkKey(nx,nz));if(neighbor&&neighbor.key!==ownerKey)neighbor.needsRebuild=true;};
+ if(localX===0)mark(cx-1,cz);
+ if(localX===CHUNK_SIZE-1)mark(cx+1,cz);
+ if(localZ===0)mark(cx,cz-1);
+ if(localZ===CHUNK_SIZE-1)mark(cx,cz+1);
+}
 function addLoadedBlock(chunk,x,y,z,type){
  if(!chunk||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||!BLOCK_TYPES.includes(type))return false;
  const id=key(x,y,z),owner=chunks.get(chunkKey(chunkCoord(x),chunkCoord(z)))||chunk,previous=blocks.get(id);
@@ -2312,6 +2320,8 @@ function addLoadedBlock(chunk,x,y,z,type){
  if((type==='water'||(type==='lava'&&y!==-30))&&!fluidLevels.has(id))fluidLevels.set(id,0);
  blocks.set(id,{x,y,z,type,chunkKey:owner.key});owner.blockKeys.add(id);owner.revision=(owner.revision||0)+1;
  if(owner!==chunk)owner.needsRebuild=true;
+ // Faces na borda dependem do bloco do chunk vizinho; invalida-o ao carregar.
+ markNeighborChunksForRebuild(x,z,owner.key);
  return true;
 }
 
@@ -2894,7 +2904,7 @@ function removeBlock(x,y,z,save=true){
   const bottomY=existing.type==='door_top'?y-1:y,baseId=key(x,bottomY,z),topId=key(x,bottomY+1,z),owner=getChunk(cx,cz);
   doorStates.delete(baseId);
   for(const partId of [baseId,topId]){if(!blocks.has(partId))continue;if(save)blockOverrides.set(partId,null);blocks.delete(partId);owner?.blockKeys.delete(partId);}
-  if(owner)rebuildChunk(owner);return;
+  markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);return;
  }
  notifyAdjacentObservers(x,y,z);
  redstoneDeviceStates.delete(id);redstoneTimers.delete(id);redstonePowered.delete(id);
@@ -2904,7 +2914,8 @@ function removeBlock(x,y,z,save=true){
  if(!chunk)return;
  blocks.delete(id);
  chunk.blockKeys.delete(id);
- rebuildChunk(chunk);
+ markNeighborChunksForRebuild(x,z,chunk.key);
+  rebuildChunk(chunk);
 }
 // A posição inicial será calculada pela geração do mundo após os chunks serem carregados.
 
