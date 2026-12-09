@@ -26,6 +26,10 @@ try {
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
+  saveCanvas({ canvasPng: waterAudit.waterAbovePng }, 'test-results/water-above.png');
+  saveCanvas({ canvasPng: waterAudit.waterBelowPng }, 'test-results/water-below.png');
+  delete waterAudit.waterAbovePng;
+  delete waterAudit.waterBelowPng;
   if (waterAudit.expectedWaterBlocks !== 9 || waterAudit.topFaceCount !== 7) failures.push('A superfície da água não foi gerada somente nos sete topos expostos do cenário de teste: ' + JSON.stringify(waterAudit));
   if (!waterAudit.highestSurfaceOnly) failures.push('A coluna de água está desenhando superfícies intermediárias em vez de somente a superfície mais alta.');
   if (!waterAudit.noBottomFace || !waterAudit.topVisibleFromBothSides) failures.push('A superfície da água possui face inferior ou não pode ser vista debaixo d’água.');
