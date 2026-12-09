@@ -5349,7 +5349,13 @@ if(new URLSearchParams(location.search).has('test')){
      for(let step=0;step<4;step++)if(blocks.get(key(plan.x+5-step,plan.surface-1-step,plan.z))?.type!==expectedStone)entrance=false;
      if(!blocks.has(key(plan.x+1,plan.surface,plan.z+1))||blocks.has(key(plan.x+1,plan.surface-1,plan.z+1)))entrance=false;
     }
-    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,entrance};
+    const previousCameraPosition=camera.position.clone(),previousCameraQuaternion=camera.quaternion.clone();
+    let screenshot=null;
+    try{
+     camera.position.set(plan.x+22,plan.surface+17,plan.z+22);camera.lookAt(plan.x,plan.surface+3,plan.z);camera.updateMatrixWorld(true);
+     renderer.render(scene,camera);screenshot=renderer.domElement.toDataURL("image/png");
+    }finally{camera.position.copy(previousCameraPosition);camera.quaternion.copy(previousCameraQuaternion);camera.updateMatrixWorld(true);}
+    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,entrance,screenshot};
    }
    const selected=plans.dungeon||plans.tower||plans.temple;
    let locateWorks=false,locateText="";
