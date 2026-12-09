@@ -2711,8 +2711,9 @@ function generateBiomeStructures(chunk){
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
     for(let step=0;step<4;step++){const stairX=-3+step;clear(stairX,y+4,0);put(stairX,y+1+step,0,"wood");}
     if(level===1||level===2)chest(level===1?-3:3,y+1,level===1?2:-2);
-    if(level===0||level===3)put(0,y+2,0,"rune_block");
+    if(level===0||level===3)put(3,y+2,3,"rune_block");
    }
+   for(let level=0;level<4;level++){const y=surface+1+level*4;for(let step=0;step<4;step++){const stairX=-3+step;clear(stairX,y+4,0);put(stairX,y+1+step,0,"wood");}}
    chest(2,surface+18,2);
    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if((Math.abs(dx)===5||Math.abs(dz)===5)&&(dx+dz)%2===0)put(dx,surface+18,dz,stone);
    for(const [dx,dz] of [[-4,-4],[4,-4],[-4,4],[4,4]]){b.pillar(x+dx,surface+1,z+dz,18,trim);put(dx,surface+19,dz,"glowstone");}
@@ -2722,7 +2723,7 @@ function generateBiomeStructures(chunk){
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=2;h++)clear(dx,y+h,dz);
     wall(y+1,r,aged);wall(y+2,r,stone);
     if(room===0){clear(0,y+1,r);clear(0,y+2,r);put(0,surface+1,r+1,"cobblestone");}
-    put(0,y+2,0,"glowstone");put(0,y+1,0,"relic_pedestal");
+    put(r-2,y+2,r-2,"glowstone");put(r-2,y+1,r-2,"relic_pedestal");
     if(room<2)chest(room===0?-5:5,y+1,room===0?4:-4);
    }
    for(let room=0;room<2;room++){const y=surface+1+room*3;for(let step=0;step<3;step++){const stairX=-2+step;clear(stairX,y+3,0);put(stairX,y+1+step,0,stone);}}
@@ -2755,7 +2756,7 @@ function generateBiomeStructures(chunk){
     const y=surface-5-level*4,r=7-level;floor(y,r,"dark_bricks");
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
     wall(y+1,r,aged);wall(y+2,r,stone);wall(y+3,r,stone);
-    for(const dx of [-4,0,4]){put(dx,y+1,0,"relic_pedestal");put(dx,y+2,0,"rune_block");}
+    for(const dx of [-4,0,4]){put(dx,y+1,0,"relic_pedestal");put(dx,y+2,1,"rune_block");}
     chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);
    }
    chest(0,surface-9,0);
@@ -2770,7 +2771,7 @@ function generateBiomeStructures(chunk){
    for(let h=1;h<=4;h++){clear(0,surface+h,9);clear(1,surface+h,9);}
    for(let step=0;step<6;step++){const sx=-4+step;put(sx,surface+1+step,0,"wood");clear(sx,surface+2+step,0);}
    floor(surface+7,4,"planks");put(0,surface+8,0,"rune_block");chest(2,surface+8,2);
-   put(-2,surface+2,-2,"relic_pedestal");put(-2,surface+3,-2,"glowstone");
+   put(-2,surface+2,-2,"relic_pedestal");put(-2,surface+3,-1,"glowstone");
   }
  }
  b.commit();
@@ -5368,7 +5369,7 @@ if(new URLSearchParams(location.search).has('test')){
     const index=slots.findIndex(Boolean),item=slots[index];
     if(index>=0&&item){inventory[item.type]=0;inventoryOrder=inventoryOrder.filter(type=>type!==item.type);renderChestInventory();$('chestStorageGrid').children[index].click();transferToPlayer=(inventory[item.type]||0)>0&&slots[index]===null;}
     inventory.stone=5;if(!inventoryOrder.includes('stone'))inventoryOrder.push('stone');renderChestInventory();
-    const playerIndex=inventoryOrder.filter(type=>(inventory[type]||0)>0).indexOf('stone');$('chestPlayerGrid').children[playerIndex]?.click();transferToChest=inventory.stone===0&&slots.some(item=>item?.type==='stone');
+    const playerIndex=inventoryOrder.filter(type=>(inventory[type]||0)>0).indexOf('stone');$('chestPlayerGrid').children[playerIndex]?.click();transferToChest=!inventory.stone&&slots.some(item=>item?.type==='stone');
     const auditId='chest-audit-'+Date.now();currentWorldId=auditId;currentWorldName='Chest inventory regression';started=true;await saveWorldNow();
     const saved=await withWorldStore('readonly',store=>store.get(auditId));persistence=Array.isArray(saved?.chestInventories)&&saved.chestInventories.some(entry=>entry[0]===chestId&&entry[1].length===27);
     await withWorldStore('readwrite',store=>store.delete(auditId));
@@ -5457,7 +5458,7 @@ if(new URLSearchParams(location.search).has('test')){
     spawnedStructureEncounterIds.delete(plan.id);
     spawnStructureEncounters();
     const created=mobs.filter(mob=>!originalMobs.includes(mob)&&Math.hypot(mob.homeX-plan.x,mob.homeZ-plan.z)<8);
-    const expectedYs=kind==="dungeon"?[plan.surface-3,plan.surface-7,plan.surface-11]:kind==="tower"?[plan.surface+2,plan.surface+6,plan.surface+10,plan.surface+14]:[plan.surface+2,plan.surface+5,plan.surface+8];
+    const expectedYs=kind==="dungeon"?[plan.surface-3,plan.surface-7,plan.surface-11]:kind==="tower"?[plan.surface+2,plan.surface+6,plan.surface+10,plan.surface+14]:kind==="temple"?[plan.surface+2,plan.surface+5,plan.surface+8]:kind==="stronghold"?[plan.surface-4,plan.surface-9,plan.surface-14,plan.surface-19]:kind==="crypt"?[plan.surface+2,plan.surface-3,plan.surface-7]:[plan.surface+2,plan.surface+6,plan.surface+10];
     const perLevel=expectedYs.map(y=>created.filter(mob=>Math.abs(mob.mesh.position.y-(mob.groundOffset||0)-(mob.flightHeight||0)-y)<.2).length);
     encounters[kind]={count:created.length,perLevel,valid:perLevel.length===expectedYs.length&&perLevel.every(count=>count>=3)};
     for(const mob of created){
