@@ -5222,6 +5222,8 @@ if(new URLSearchParams(location.search).has('test')){
     add(x+5,y+3,z+12,'water',0);
     updateFluidBlock(blocks.get(key(x+5,y+3,z+12)),0);
     const falling=blocks.get(key(x+5,y+2,z+12)),fallingLevel=falling?.type==='water'?fluidLevels.get(key(x+5,y+2,z+12)):null;
+    for(let dx=5;dx<=12;dx++)created.push(key(x+dx,y,z+4));
+    created.push(key(x+6,y,z+8),key(x+5,y+2,z+12));
     return {
      maxHorizontalFlow:WATER_MAX_FLOW_LEVEL,
      flowReachesSeven,flowStopsAtEight,
