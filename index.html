@@ -5263,7 +5263,7 @@ if(new URLSearchParams(location.search).has('test')){
    const totals={},issues=[],chunkReports=[];
    for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++){
     const chunk=chunks.get(chunkKey(cx+dx,cz+dz));if(!chunk)continue;
-    const expected=new Map(),actual=new Map(),expectedVisibleWater=new Set();
+    const expected=new Map(),actual=new Map(),expectedVisibleWater=new Set(),actualWaterParts=new Map();
     const waterDirections=[[1,0],[-1,0],[0,1],[0,-1]],transparentWaterNeighbors=new Set(['glass','leaves','ice']);
     for(const id of chunk.blockKeys){
      const block=blocks.get(id);
@@ -5287,7 +5287,7 @@ if(new URLSearchParams(location.search).has('test')){
       const refs=list.filter(block=>block?.type===type);
       if(type==='water'){
        let ids=actual.get(type);if(!(ids instanceof Set)){ids=new Set();actual.set(type,ids);}
-       for(const block of refs)ids.add(key(block.x,block.y,block.z));
+       for(const block of refs){const id=key(block.x,block.y,block.z);ids.add(id);let parts=actualWaterParts.get(id);if(!parts){parts=new Set();actualWaterParts.set(id,parts);}parts.add(mesh.userData.waterPart||'unknown');}
       }else actual.set(type,(actual.get(type)||0)+refs.length);
       if(!mesh.isInstancedMesh||mesh.count!==list.length)issues.push({chunk:chunk.key,type,kind:'wrong-mesh-type-or-count',instanced:!!mesh.isInstancedMesh,count:mesh.count,listLength:list.length});
       if(!chunk.renderRoot||chunk.renderRoot.parent!==scene||!chunk.renderRoot.visible||!mesh.visible||!mesh.layers.test(camera.layers))issues.push({chunk:chunk.key,type,kind:'not-attached-or-visible'});
@@ -5313,7 +5313,7 @@ if(new URLSearchParams(location.search).has('test')){
      const count=expected.get(type)||0;if(count)totals[type]=(totals[type]||0)+count;
      if(type==='water'){
       const visibleIds=actual.get(type)||new Set(),missing=[...expectedVisibleWater].filter(id=>!visibleIds.has(id)),unexpected=[...visibleIds].filter(id=>!expectedVisibleWater.has(id));
-      if(missing.length||unexpected.length)issues.push({chunk:chunk.key,type,kind:'visible-water-face-mismatch',expectedVisible:expectedVisibleWater.size,renderedVisible:visibleIds.size,missing:missing.slice(0,8),unexpected:unexpected.slice(0,8),unexpectedDetails:unexpected.slice(0,8).map(id=>{const block=blocks.get(id);if(!block)return {id,blockMissing:true};const above=blocks.get(key(block.x,block.y+1,block.z));return {id,height:terrainBlockHeight(block),level:fluidLevels.get(id)||0,above:above?.type||null,neighbors:waterDirections.map(([dx,dz])=>{const neighbor=blocks.get(key(block.x+dx,block.y,block.z+dz));return {type:neighbor?.type||null,height:neighbor?.type==='water'?terrainBlockHeight(neighbor):null};})};})});
+      if(missing.length||unexpected.length)issues.push({chunk:chunk.key,type,kind:'visible-water-face-mismatch',expectedVisible:expectedVisibleWater.size,renderedVisible:visibleIds.size,missing:missing.slice(0,8),unexpected:unexpected.slice(0,8),unexpectedDetails:unexpected.slice(0,8).map(id=>{const block=blocks.get(id);if(!block)return {id,blockMissing:true};const above=blocks.get(key(block.x,block.y+1,block.z));return {id,parts:[...(actualWaterParts.get(id)||[])],height:terrainBlockHeight(block),level:fluidLevels.get(id)||0,above:above?.type||null,neighbors:waterDirections.map(([dx,dz])=>{const neighbor=blocks.get(key(block.x+dx,block.y,block.z+dz));return {type:neighbor?.type||null,height:neighbor?.type==='water'?terrainBlockHeight(neighbor):null};})};})});
      }else if(count!==(actual.get(type)||0))issues.push({chunk:chunk.key,type,kind:'block-mesh-count-mismatch',blocks:count,meshes:actual.get(type)||0});
     }
     chunkReports.push({chunk:chunk.key,blocks:chunk.blockKeys.size,meshes:chunk.meshes.length});
