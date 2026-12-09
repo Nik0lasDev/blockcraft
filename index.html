@@ -5324,12 +5324,13 @@ if(new URLSearchParams(location.search).has('test')){
    const firstChest=Object.keys(results).map(kind=>plans[kind]).find(plan=>plan&&[...structureLootChestIds].some(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-plan.x)<=11&&Math.abs(Number(id.split(",")[2])-plan.z)<=11));
    if(firstChest){
     const chestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-firstChest.x)<=11&&Math.abs(Number(id.split(",")[2])-firstChest.z)<=11);
-    const previousInventory={...inventory},wasOpened=openedStructureChests.has(chestId);
+    const previousInventory={...inventory},previousOrder=[...inventoryOrder],wasOpened=openedStructureChests.has(chestId);
     openedStructureChests.delete(chestId);
     const first=lootStructureChest(chestId),afterFirst={...inventory},second=lootStructureChest(chestId);
     lootReward=first.reward;
-    lootSingleUse=first.ok&&!second.ok&&second.reason==="already-opened"&&Object.keys(afterFirst).every(type=>(afterFirst[type]||0)-(previousInventory[type]||0)===(inventory[type]||0)-(afterFirst[type]||0));
-    inventory=previousInventory;inventoryOrder=inventoryOrder.filter(type=>(inventory[type]||0)>0);
+    const itemTypes=new Set([...Object.keys(afterFirst),...Object.keys(inventory)]);
+    lootSingleUse=first.ok&&!second.ok&&second.reason==="already-opened"&&[...itemTypes].every(type=>(afterFirst[type]||0)===(inventory[type]||0));
+    inventory=previousInventory;inventoryOrder=previousOrder;
     if(wasOpened)openedStructureChests.add(chestId);else openedStructureChests.delete(chestId);
     updateInventoryHud();
    }
