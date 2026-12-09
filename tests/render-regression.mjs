@@ -39,6 +39,13 @@ try {
   if (!waterAudit.underwaterDetection) failures.push('A detecção de submersão falha em uma coluna de água com três blocos de profundidade.');
   console.log('Water geometry regression:', JSON.stringify(waterAudit));
 
+  const waterPhysics = await page.evaluate(() => window.__blockcraftTest.auditWaterPhysics());
+  if (waterPhysics.maxHorizontalFlow !== 7 || !waterPhysics.flowReachesSeven || !waterPhysics.flowStopsAtEight) failures.push('O alcance horizontal da água não corresponde a sete blocos: ' + JSON.stringify(waterPhysics));
+  if (!waterPhysics.fallingWaterFullHeight) failures.push('A coluna de água em queda não mantém altura total.');
+  if (!waterPhysics.sourceRegeneration) failures.push('Duas fontes com suporte sólido não regeneram uma fonte intermediária.');
+  if (!waterPhysics.descendingSurfaceHeights) failures.push('Os níveis de água não produzem alturas progressivamente menores.');
+  console.log('Water physics regression:', JSON.stringify(waterPhysics));
+
   const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(12));
   const selectedVillages = [];
   for (const village of villages) {
