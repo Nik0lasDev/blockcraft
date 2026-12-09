@@ -5372,6 +5372,23 @@ if(new URLSearchParams(location.search).has('test')){
     }finally{camera.position.copy(previousCameraPosition);camera.quaternion.copy(previousCameraQuaternion);camera.updateMatrixWorld(true);}
     results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,walkable,entrance,screenshot};
    }
+   const encounters={},previousPlayer={x:player.x,y:player.y,z:player.z},previousEncounterIds=[...spawnedStructureEncounterIds],originalMobs=[...mobs];
+   for(const kind of Object.keys(plans)){
+    const plan=plans[kind];if(!plan)continue;
+    player.x=plan.x+1;player.z=plan.z+1;player.y=plan.surface+2;
+    spawnedStructureEncounterIds.delete(plan.id);
+    spawnStructureEncounters();
+    const created=mobs.filter(mob=>!originalMobs.includes(mob)&&Math.hypot(mob.homeX-plan.x,mob.homeZ-plan.z)<8);
+    const expectedYs=kind==="dungeon"?[plan.surface-3,plan.surface-7,plan.surface-11]:kind==="tower"?[plan.surface+2,plan.surface+6,plan.surface+10,plan.surface+14]:[plan.surface+2,plan.surface+5,plan.surface+8];
+    const perLevel=expectedYs.map(y=>created.filter(mob=>Math.abs(mob.mesh.position.y-(mob.groundOffset||0)-(mob.flightHeight||0)-y)<.2).length);
+    encounters[kind]={count:created.length,perLevel,valid:perLevel.length===expectedYs.length&&perLevel.every(count=>count>=3)};
+    for(const mob of created){
+     scene.remove(mob.mesh);disposeMobMesh(mob.mesh);
+     const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
+    }
+    spawnedStructureEncounterIds.clear();for(const id of previousEncounterIds)spawnedStructureEncounterIds.add(id);
+   }
+   player.x=previousPlayer.x;player.y=previousPlayer.y;player.z=previousPlayer.z;
    const selected=plans.dungeon||plans.tower||plans.temple;
    let locateWorks=false,locateText="";
    if(selected){
@@ -5409,7 +5426,7 @@ if(new URLSearchParams(location.search).has('test')){
     if(!wasOpened)openedStructureChests.delete(lootChestId);
     updateInventoryHud();
    }
-   return {results,locateWorks,locateText:locateText.slice(-260),lootSingleUse,lootPersistence,lootReward};
+   return {results,encounters,locateWorks,locateText:locateText.slice(-260),lootSingleUse,lootPersistence,lootReward};
   },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
