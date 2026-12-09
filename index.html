@@ -5152,9 +5152,10 @@ if(new URLSearchParams(location.search).has('test')){
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
    const fixtures=[[0,0,0],[1,0,2],[2,0,4],[0,1,0],[1,1,0],[2,1,0],[4,0,0],[4,1,0],[4,2,0]];
+   const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z));
    try{
-    for(const [dx,dy,level] of fixtures){putBlock(x+dx,y+dy,z,'water',false);fluidLevels.set(key(x+dx,y+dy,z),level);}
-    const chunk=getChunk(chunkCoord(x),chunkCoord(z));rebuildChunk(chunk);
+    for(const [dx,dy,level] of fixtures){addLoadedBlock(chunk,x+dx,y+dy,z,'water');fluidLevels.set(key(x+dx,y+dy,z),level);}
+    rebuildChunk(chunk);
     const meshes=chunk.meshes.filter(mesh=>mesh.userData?.waterPart),top=meshes.find(mesh=>mesh.userData.waterPart==='top');
     const sideMeshes=meshes.filter(mesh=>mesh.userData.waterPart!=='top');
     const sideHeights=sideMeshes.flatMap(mesh=>(mesh.userData.waterFaceSegments||[]).map(segment=>segment.height));
@@ -5178,7 +5179,8 @@ if(new URLSearchParams(location.search).has('test')){
      invalidInternalFaces,sideFaceCount:sideMeshes.reduce((sum,mesh)=>sum+mesh.count,0)
     };
    }finally{
-    for(const [dx,dy] of fixtures)removeBlock(x+dx,y+dy,z,false);
+    for(const [dx,dy] of fixtures){const id=key(x+dx,y+dy,z);blocks.delete(id);chunk.blockKeys.delete(id);fluidLevels.delete(id);}
+    chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
    }
   },
   findRiver(radius=1024,step=8){
