@@ -1175,7 +1175,7 @@ function renderItemIcon(type){
  return inventoryTextureUrls[type];
 }
 function applyInventoryTextures(){
- const selectors='#hotbar .swatch, #quiverInventory .swatch, #inventoryGrid .swatch, #inventoryHotbar .swatch, #craftingMaterialsGrid .swatch, #craftingGrid .swatch, #craftingResultButton .swatch, #recipeList .swatch, #recipeDetails .swatch';
+ const selectors='#chestStorageGrid .swatch, #chestPlayerGrid .swatch, #hotbar .swatch, #quiverInventory .swatch, #inventoryGrid .swatch, #inventoryHotbar .swatch, #craftingMaterialsGrid .swatch, #craftingGrid .swatch, #craftingResultButton .swatch, #recipeList .swatch, #recipeDetails .swatch';
  const knownTypes=[...BLOCK_TYPES,...ITEM_TYPES];
  for(const swatch of document.querySelectorAll(selectors)){
   const type=knownTypes.find(name=>swatch.classList.contains(name));
