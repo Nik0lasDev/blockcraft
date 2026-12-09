@@ -5180,7 +5180,18 @@ if(new URLSearchParams(location.search).has('test')){
     }).length;
     const underwaterAtLowerBlock=isPointUnderwater(x+4.5,y+2.5,z+.5);
     const aboveWaterIsDry=!isPointUnderwater(x+4.5,y+3.5,z+.5);
+    const previousCameraPosition=camera.position.clone(),previousCameraQuaternion=camera.quaternion.clone();
+    let waterAbovePng=null,waterBelowPng=null;
+    try{
+     camera.position.set(x+1.5,y+5,z+4);camera.lookAt(x+1.5,y+.5,z+.5);camera.updateMatrixWorld(true);
+     renderer.render(scene,camera);waterAbovePng=renderer.domElement.toDataURL('image/png');
+     camera.position.set(x+4.5,y+1.5,z+.5);camera.lookAt(x+4.5,y+4,z+.5);camera.updateMatrixWorld(true);
+     renderer.render(scene,camera);waterBelowPng=renderer.domElement.toDataURL('image/png');
+    }finally{
+     camera.position.copy(previousCameraPosition);camera.quaternion.copy(previousCameraQuaternion);camera.updateMatrixWorld(true);
+    }
     return {
+     waterAbovePng,waterBelowPng,
      expectedWaterBlocks:fixtures.length,topFaceCount:top?.count||0,highestSurfaceOnly:stackedTopOnly,
      noBottomFace:meshes.every(mesh=>mesh.userData.waterPart!=='bottom'),
      topVisibleFromBothSides:top?.material?.side===THREE.DoubleSide,
