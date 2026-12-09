@@ -32,12 +32,15 @@ try {
     else {
       if (audit.chestCount < 2 || audit.chestCount > 5 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
       if (!audit.multipleLootLevels) failures.push('A estrutura ' + kind + ' não distribuiu baús em níveis diferentes.');
-      if (kind === 'dungeon' && !audit.floorChecks) failures.push('Os três níveis da dungeon não possuem pisos válidos.');
+      if (!audit.floorChecks) failures.push('Os pisos dos níveis da estrutura ' + kind + ' não estão completos.');
+      if (kind === 'dungeon' && !audit.stairAccess) failures.push('A escadaria da dungeon não conecta os níveis subterrâneos.');
       if (kind === 'tower' && !audit.openShaft) failures.push('A escadaria da torre está bloqueada pelos pisos.');
+      if (kind === 'temple' && !audit.stairAccess) failures.push('As escadas do templo não conectam os três pavimentos.');
     }
   }
   if (!structureAudit.locateWorks) failures.push('O comando /locate não interpretou a expressão com distância e acento: ' + structureAudit.locateText);
   if (!structureAudit.lootSingleUse) failures.push('O baú estrutural permitiu saque duplicado ou não concedeu recompensa uma única vez.');
+  if (!structureAudit.lootPersistence) failures.push('O estado de saque do baú não foi gravado no salvamento do mundo.');
   console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
 
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
