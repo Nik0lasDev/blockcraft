@@ -1,5 +1,8 @@
 name: Browser render regression
 on:
+  push:
+    branches:
+      - '**'
   workflow_call:
   workflow_dispatch:
 permissions:
