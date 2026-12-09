@@ -5397,7 +5397,7 @@ if(new URLSearchParams(location.search).has('test')){
      return Math.abs(x-plan.x)<=15&&Math.abs(z-plan.z)<=15&&y>=plan.surface-27&&y<=plan.surface+24&&blocks.get(id)?.type==="wood_crate";
     });
     const distinctChestYs=new Set(chestIds.map(id=>Number(id.split(",")[1])));
-    let floorChecks=true,openShaft=true,stairAccess=true,walkable=true;const collisionSamples=[];
+    let floorChecks=true,openShaft=true,stairAccess=true,walkable=true,entrance=true;const collisionSamples=[];
     const expectedStone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
     if(kind==="dungeon"){
      for(const y of [plan.surface-4,plan.surface-8,plan.surface-12]){
@@ -5452,7 +5452,6 @@ if(new URLSearchParams(location.search).has('test')){
      for(let h=1;h<=4;h++)if(blocks.has(key(plan.x,plan.surface+h,plan.z+9)))entrance=false;
      if(collidesAt(plan.x+.5,plan.surface+2,plan.z+9.5)){walkable=false;collisionSamples.push({part:"outpost-gate"});}
     }
-    let entrance=true;
     if(kind==="dungeon"){
      for(let step=0;step<4;step++)if(blocks.get(key(plan.x+5-step,plan.surface-1-step,plan.z))?.type!==expectedStone)entrance=false;
      if(!blocks.has(key(plan.x+1,plan.surface,plan.z+1))||blocks.has(key(plan.x+1,plan.surface-1,plan.z+1)))entrance=false;
