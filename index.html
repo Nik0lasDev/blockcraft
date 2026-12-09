@@ -2676,6 +2676,7 @@ function generateBiomeStructures(chunk){
   const floor=(y,r,type)=>b.box(x-r,y,z-r,x+r,y,z+r,type);
   const wall=(y,r,type)=>{for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)if(Math.abs(dx)===r||Math.abs(dz)===r)b.put(x+dx,y,z+dz,type);};
   const put=(dx,y,dz,type)=>b.put(x+dx,y,z+dz,type);
+  const clear=(dx,y,dz)=>{const wx=x+dx,wy=y,wz=z+dz,id=key(wx,wy,wz),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}};
   const chest=(dx,y,dz)=>{const wx=x+dx, wz=z+dz, wy=y;put(dx,y,dz,"wood_crate");structureLootChestIds.add(key(wx,wy,wz));};
   const stone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
   if(kind==="dungeon"){
@@ -2683,7 +2684,7 @@ function generateBiomeStructures(chunk){
    floor(surface+1,7,stone);wall(surface+2,7,stone);
    for(let level=0;level<3;level++){
     const y=surface-2-level*4,r=6-level;
-    floor(y,r,stone);wall(y+1,r,stone);
+    floor(y,r,stone);for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);wall(y+1,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
     // Open central shaft and stairwell connecting each floor.
     for(let h=1;h<=5;h++)put(-r+1,y+h,-r+1,"glowstone");
@@ -2696,6 +2697,7 @@ function generateBiomeStructures(chunk){
    floor(surface+1,5,stone);
    for(let level=0;level<4;level++){
     const y=surface+1+level*4,r=5-level*.45;
+    for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
     for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)for(let h=1;h<=3;h++)put(dx,y+h,dz,stone);
     floor(y+4,5,stone);
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
@@ -2708,6 +2710,7 @@ function generateBiomeStructures(chunk){
    floor(surface+1,8,stone);wall(surface+2,8,stone);
    for(let room=0;room<3;room++){
     const y=surface+1+room*3,r=7-room;
+    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)clear(dx,y+1,dz);
     for(let dx=-r;dx<=r;dx++){put(dx,y+2,-r,stone);put(dx,y+2,r,stone);}
     for(let dz=-r;dz<=r;dz++){put(-r,y+2,dz,stone);put(r,y+2,dz,stone);}
     put(0,y+2,0,"glowstone");
