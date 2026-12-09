@@ -2720,7 +2720,7 @@ function generateBiomeStructures(chunk){
   }else{
    for(let room=0;room<3;room++){
     const y=surface+1+room*3,r=7-room;
-    if(room>0)floor(y,r,stone);
+    floor(y,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=2;h++)clear(dx,y+h,dz);
     wall(y+1,r,stone);wall(y+2,r,stone);
     if(room===0){clear(0,y+1,r);clear(0,y+2,r);put(0,surface+1,r+1,"cobblestone");}
