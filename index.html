@@ -2700,7 +2700,7 @@ function generateBiomeStructures(chunk){
     const y=surface+1+level*4,r=5-level*.45;
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
     for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)for(let h=1;h<=3;h++)put(dx,y+h,dz,stone);
-    floor(y+4,5,stone);
+    floor(y+4,5,stone);clear(0,y+4,0);
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
     for(let step=0;step<4;step++)put(-3+step,y+1+step,0,"wood");
     if(level===1||level===2)chest(level===1?-3:3,y+5,level===1?2:-2);
@@ -3707,7 +3707,8 @@ function runCommand(raw){
  if(root==='help'||root==='?'){commandHelp();return;}
  if(root==='locate'||root==='find'||root==='localizar'){
   const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',templo:'temple',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
-  const requested=args.map(v=>v.toLowerCase()).find(v=>!['nearest','near','proxima','proximo','mais','proxima','proximo'].includes(v));
+  const normalizedArgs=args.map(v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+  const requested=normalizedArgs.find(v=>!['nearest','near','closest','proxima','proximo','mais','menos','ou','perto','prox','+','-'].includes(v));
   const target=aliases[requested];
   if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|estrutura> [nearest]. Ex.: /locate dungeon','error');return;}
   const cellSize=112,originX=Math.floor(player.x/cellSize),originZ=Math.floor(player.z/cellSize),searchCells=24,candidates=[];
@@ -4416,6 +4417,20 @@ function toggleDoor(block){
  const chunk=getChunk(chunkCoord(block.x),chunkCoord(block.z));if(chunk)rebuildChunk(chunk);
  saveWorldNow();triggerFirstPersonAction('use',.22);notify(state.open?'Porta aberta.':'Porta fechada.');
 }
+function lootStructureChest(chestId){
+ if(!structureLootChestIds.has(chestId))return {ok:false,reason:"not-structure-chest"};
+ if(openedStructureChests.has(chestId))return {ok:false,reason:"already-opened"};
+ const [x,y,z]=chestId.split(",").map(Number);
+ const tier=Math.max(0,Math.min(2,Math.floor((hash2(x+731,z-y)+1)*1.5)));
+ const pools=[["bread","apple","iron_ingot","coal"],["diamond","emerald","gold_ingot","magic_ingot"],["netherite_ingot","diamond","magic_ingot","glowstone_bow"]];
+ const reward=pools[tier][Math.floor((Math.abs(hash2(x*17,z*31))+1)*.5*pools[tier].length)%pools[tier].length];
+ const amount=tier===0?3:tier===1?2:1;
+ inventory[reward]=(inventory[reward]||0)+amount;
+ if(!inventoryOrder.includes(reward))inventoryOrder.push(reward);
+ openedStructureChests.add(chestId);updateInventoryHud();
+ if(currentWorldId&&started)saveWorldNow();
+ return {ok:true,reward,amount,tier};
+}
 function interact(e){
  if(!locked)return;
  if(e.button===0&&(selected==='bow'||BOW_STATS[selected])){shootArrow();e.preventDefault();return;}
@@ -4428,15 +4443,10 @@ function interact(e){
  if(e.button!==2)return;
  const aimed=getTarget();
  if(aimed&&structureLootChestIds.has(key(aimed.block.x,aimed.block.y,aimed.block.z))){
-  const chestId=key(aimed.block.x,aimed.block.y,aimed.block.z);
-  if(openedStructureChests.has(chestId)){notify("Este baú já foi saqueado.");e.preventDefault();return;}
-  const tier=Math.max(0,Math.min(2,Math.floor((hash2(aimed.block.x+731,aimed.block.z-aimed.block.y)+1)*1.5)));
-  const pools=[["bread","apple","iron_ingot","coal"],["diamond","emerald","gold_ingot","magic_ingot"],["netherite_ingot","diamond","magic_ingot","glowstone_bow"]];
-  const reward=pools[tier][Math.floor((Math.abs(hash2(aimed.block.x*17,aimed.block.z*31))+1)*.5*pools[tier].length)%pools[tier].length];
-  const amount=tier===0?3+tier:tier===1?2:1;
-  inventory[reward]=(inventory[reward]||0)+amount;if(!inventoryOrder.includes(reward))inventoryOrder.push(reward);
-  openedStructureChests.add(chestId);updateInventoryHud();saveWorldNow();triggerFirstPersonAction("use",.24);
-  notify("Baú saqueado: "+amount+"× "+(BLOCK_LABELS[reward]||reward)+".");e.preventDefault();return;
+  const result=lootStructureChest(key(aimed.block.x,aimed.block.y,aimed.block.z));
+  if(!result.ok)notify("Este baú já foi saqueado.");
+  else{triggerFirstPersonAction("use",.24);notify("Baú saqueado: "+result.amount+"× "+(BLOCK_LABELS[result.reward]||result.reward)+".");}
+  e.preventDefault();return;
  }
  const usingOffhand=!selected,useItem=selected||offhandItem;
  if(e.button===2&&aimed&&(aimed.block.type==='door_bottom'||aimed.block.type==='door_top')){toggleDoor(aimed.block);e.preventDefault();return;}
@@ -5268,6 +5278,62 @@ if(new URLSearchParams(location.search).has('test')){
     for(const id of [...chunk.blockKeys]){const block=blocks.get(id);if(block&&created.includes(id))chunk.blockKeys.delete(id);}
     chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
    }
+  },
+  auditStructuresAndLocate(){
+   const plans={dungeon:null,tower:null,temple:null};
+   for(let cx=-22;cx<=22;cx++)for(let cz=-22;cz<=22;cz++){
+    const plan=structurePlanForCell(cx,cz);
+    if(plan&&!plans[plan.kind])plans[plan.kind]=plan;
+   }
+   const results={};
+   for(const kind of Object.keys(plans)){
+    const plan=plans[kind];if(!plan){results[kind]={found:false};continue;}
+    for(let cx=Math.floor((plan.x-12)/CHUNK_SIZE);cx<=Math.floor((plan.x+12)/CHUNK_SIZE);cx++)
+     for(let cz=Math.floor((plan.z-12)/CHUNK_SIZE);cz<=Math.floor((plan.z+12)/CHUNK_SIZE);cz++)generateChunk(cx,cz);
+    const chestIds=[...structureLootChestIds].filter(id=>{
+     const [x,y,z]=id.split(",").map(Number);
+     return Math.abs(x-plan.x)<=11&&Math.abs(z-plan.z)<=11&&y>=plan.surface-16&&y<=plan.surface+24&&blocks.get(id)?.type==="wood_crate";
+    });
+    const distinctChestYs=new Set(chestIds.map(id=>Number(id.split(",")[1])));
+    let floorChecks=true,openShaft=true;
+    if(kind==="dungeon"){
+     for(const y of [plan.surface-2,plan.surface-6,plan.surface-10]){
+      if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!=="stone_bricks"&&blocks.get(key(plan.x+1,y,plan.z+1))?.type!=="sandstone"&&blocks.get(key(plan.x+1,y,plan.z+1))?.type!=="ice")floorChecks=false;
+     }
+    }
+    if(kind==="tower"){
+     for(const y of [plan.surface+5,plan.surface+9,plan.surface+13,plan.surface+17]){
+      if(blocks.has(key(plan.x,y,plan.z)))openShaft=false;
+     }
+    }
+    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft};
+   }
+   const selected=plans.dungeon||plans.tower||plans.temple;
+   let locateWorks=false,locateText="";
+   if(selected){
+    const old={x:player.x,y:player.y,z:player.z};
+    try{
+     player.x=selected.x+1;player.z=selected.z+1;
+     const expected=selected.kind==="dungeon"?"dungeon":selected.kind==="tower"?"torre":"templo";
+     runCommand("/locate "+expected+" + ou - próxima");
+     locateText=$("chatLog").textContent;
+     locateWorks=locateText.includes("Mais próxima:");
+    }finally{player.x=old.x;player.y=old.y;player.z=old.z;}
+   }
+   let lootSingleUse=false,lootReward=null;
+   const firstChest=Object.keys(results).map(kind=>plans[kind]).find(plan=>plan&&[...structureLootChestIds].some(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-plan.x)<=11&&Math.abs(Number(id.split(",")[2])-plan.z)<=11));
+   if(firstChest){
+    const chestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-firstChest.x)<=11&&Math.abs(Number(id.split(",")[2])-firstChest.z)<=11);
+    const previousInventory={...inventory},wasOpened=openedStructureChests.has(chestId);
+    openedStructureChests.delete(chestId);
+    const first=lootStructureChest(chestId),afterFirst={...inventory},second=lootStructureChest(chestId);
+    lootReward=first.reward;
+    lootSingleUse=first.ok&&!second.ok&&second.reason==="already-opened"&&Object.keys(afterFirst).every(type=>(afterFirst[type]||0)-(previousInventory[type]||0)===(inventory[type]||0)-(afterFirst[type]||0));
+    inventory=previousInventory;inventoryOrder=inventoryOrder.filter(type=>(inventory[type]||0)>0);
+    if(wasOpened)openedStructureChests.add(chestId);else openedStructureChests.delete(chestId);
+    updateInventoryHud();
+   }
+   return {results,locateWorks,locateText:locateText.slice(-260),lootSingleUse,lootReward};
   },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
