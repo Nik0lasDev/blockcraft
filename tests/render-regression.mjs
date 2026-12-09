@@ -52,6 +52,10 @@ try {
   if (!structureAudit.lootPersistence) failures.push('O estado de saque do baú não foi gravado no salvamento do mundo.');
   console.log('Structures, locate and loot regression:', JSON.stringify(structureAudit));
 
+  const chestInventoryAudit = await page.evaluate(() => window.__blockcraftTest.auditChestInventory());
+  if (!chestInventoryAudit.found || !chestInventoryAudit.gridSize || !chestInventoryAudit.transferToPlayer || !chestInventoryAudit.transferToChest || !chestInventoryAudit.persistence) failures.push('O inventário próprio dos baús não possui 27 espaços, transferência bidirecional ou persistência: ' + JSON.stringify(chestInventoryAudit));
+  console.log('Chest inventory regression:', JSON.stringify(chestInventoryAudit));
+
   const waterAudit = await page.evaluate(() => window.__blockcraftTest.auditWaterGeometry());
   saveCanvas({ canvasPng: waterAudit.waterAbovePng }, 'test-results/water-above.png');
   saveCanvas({ canvasPng: waterAudit.waterBelowPng }, 'test-results/water-below.png');
