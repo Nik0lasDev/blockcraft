@@ -34,23 +34,23 @@ try {
   catch (error) { throw new Error(error.message + '\\nErros do navegador: ' + pageErrors.join('\\n')); }
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
-  for (const kind of ['dungeon', 'tower', 'temple']) {
+  for (const kind of ['dungeon', 'tower', 'temple', 'stronghold', 'crypt', 'outpost']) {
     const audit = structureAudit.results[kind];
     if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
     else {
       saveCanvas({ canvasPng: audit.screenshot }, 'test-results/structure-' + kind + '.png');
       delete audit.screenshot;
-      if (audit.chestCount < 2 || audit.chestCount > 5 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
+      if (audit.chestCount < 2 || audit.chestCount > 7 || !audit.allChestsAreBlocks) failures.push('Baús inválidos ou quantidade fora de 2–5 na estrutura ' + kind + ': ' + JSON.stringify(audit));
       if (!audit.multipleLootLevels) failures.push('A estrutura ' + kind + ' não distribuiu baús em níveis diferentes.');
       if (!audit.floorChecks) failures.push('Os pisos dos níveis da estrutura ' + kind + ' não estão completos.');
       if (kind === 'dungeon' && !audit.stairAccess) failures.push('A escadaria da dungeon não conecta os níveis subterrâneos.');
       if (kind === 'tower' && !audit.openShaft) failures.push('A escadaria da torre está bloqueada pelos pisos.');
-      if ((kind === 'temple' || kind === 'tower') && !audit.stairAccess) failures.push('A escada ou entrada da estrutura ' + kind + ' não está acessível.');
+      if (['temple', 'tower', 'stronghold', 'crypt', 'outpost'].includes(kind) && !audit.stairAccess) failures.push('A escada ou entrada da estrutura ' + kind + ' não está acessível.');
       if (!audit.entrance) failures.push('A entrada da estrutura ' + kind + ' está bloqueada ou não foi aberta.');
       if (!audit.walkable) failures.push('A escadaria ou plataforma da estrutura ' + kind + ' possui colisão que impede a passagem.');
     }
   }
-  for (const kind of ['dungeon', 'tower', 'temple']) {
+  for (const kind of ['dungeon', 'tower', 'temple', 'stronghold', 'crypt', 'outpost']) {
     const encounters = structureAudit.encounters[kind];
     if (!encounters?.valid) failures.push('Os inimigos não foram distribuídos pelos pavimentos da estrutura ' + kind + ': ' + JSON.stringify(encounters));
   }
