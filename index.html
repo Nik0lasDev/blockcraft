@@ -5410,6 +5410,31 @@ if(new URLSearchParams(location.search).has('test')){
    const locateGrammar=!/\b1 blocos\b/.test(locateText);
    return {results,encounters,locateWorks,locateGrammar,locateText:locateText.slice(-260),lootSingleUse,lootPersistence,lootReward};
   },
+  async auditChestInventory(){
+   const chestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==='wood_crate');
+   if(!chestId)return {found:false};
+   const previousInventory={...inventory},previousOrder=[...inventoryOrder],previousChest=chestInventories.has(chestId)?chestInventories.get(chestId).map(item=>item?{...item}:null):null;
+   const previousActive=activeChestId,previousOpen=chestOpen,previousWorld={id:currentWorldId,name:currentWorldName,started};
+   let gridSize=false,transferToPlayer=false,transferToChest=false,persistence=false;
+   try{
+    chestInventories.delete(chestId);const slots=ensureChestInventory(chestId);activeChestId=chestId;renderChestInventory();
+    gridSize=$('chestStorageGrid').children.length===27&&$('chestPlayerGrid').children.length===27&&slots.length===27;
+    const index=slots.findIndex(Boolean),item=slots[index];
+    if(index>=0&&item){const before=inventory[item.type]||0;$('chestStorageGrid').children[index].click();transferToPlayer=(inventory[item.type]||0)>before&&slots[index]===null;}
+    const type=inventoryOrder.find(type=>(inventory[type]||0)>0);
+    if(type){const before=inventory[type];const playerIndex=inventoryOrder.filter(item=>(inventory[item]||0)>0).indexOf(type);$('chestPlayerGrid').children[playerIndex]?.click();transferToChest=(inventory[type]||0)<before&&slots.some(item=>item?.type===type);}
+    const auditId='chest-audit-'+Date.now();currentWorldId=auditId;currentWorldName='Chest inventory regression';started=true;await saveWorldNow();
+    const saved=await withWorldStore('readonly',store=>store.get(auditId));
+    persistence=Array.isArray(saved?.chestInventories)&&saved.chestInventories.some(entry=>entry[0]===chestId&&entry[1].length===27);
+    await withWorldStore('readwrite',store=>store.delete(auditId));
+   }finally{
+    for(const type of Object.keys(inventory))delete inventory[type];Object.assign(inventory,previousInventory);inventoryOrder=previousOrder;
+    if(previousChest)chestInventories.set(chestId,previousChest);else chestInventories.delete(chestId);
+    activeChestId=previousActive;chestOpen=previousOpen;$('chestScreen').classList.add('hidden');updateInventoryHud();
+    currentWorldId=previousWorld.id;currentWorldName=previousWorld.name;started=previousWorld.started;
+   }
+   return {found:true,gridSize,transferToPlayer,transferToChest,persistence};
+  },
   auditWaterGeometry(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+2,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+2,y=terrainHeight(x,z)+12;
    const fixtures=[[0,0,0,0],[1,0,0,2],[2,0,0,4],[0,1,0,0],[1,1,0,0],[2,1,0,0],[4,0,0,0],[4,0,1,0],[4,0,2,0]];
