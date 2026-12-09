@@ -5335,6 +5335,43 @@ if(new URLSearchParams(location.search).has('test')){
     chunk.revision=(chunk.revision||0)+1;rebuildChunk(chunk);
    }
   },
+  async auditExpandedStructures(){
+   const kinds=['dungeon','tower','temple','stronghold','crypt','outpost'],plans=Object.fromEntries(kinds.map(kind=>[kind,null]));
+   for(let cx=-60;cx<=60;cx++)for(let cz=-60;cz<=60;cz++){const plan=structurePlanForCell(cx,cz);if(plan&&!plans[plan.kind])plans[plan.kind]=plan;}
+   const results={};
+   for(const kind of kinds){
+    const plan=plans[kind];if(!plan){results[kind]={found:false};continue;}
+    for(let cx=Math.floor((plan.x-16)/CHUNK_SIZE);cx<=Math.floor((plan.x+16)/CHUNK_SIZE);cx++)for(let cz=Math.floor((plan.z-16)/CHUNK_SIZE);cz<=Math.floor((plan.z+16)/CHUNK_SIZE);cz++)generateChunk(cx,cz);
+    const nearby=[...blocks.values()].filter(block=>Math.abs(block.x-plan.x)<=15&&Math.abs(block.z-plan.z)<=15&&block.y>=plan.surface-27&&block.y<=plan.surface+24);
+    const chests=[...structureLootChestIds].filter(id=>{const [x,y,z]=id.split(',').map(Number);return Math.abs(x-plan.x)<=15&&Math.abs(z-plan.z)<=15&&y>=plan.surface-27&&y<=plan.surface+24&&blocks.get(id)?.type==='wood_crate';});
+    const counts=Object.fromEntries(['mossy_stone_bricks','chiseled_stone','dark_bricks','rune_block','relic_pedestal','sealed_gate'].map(type=>[type,nearby.filter(block=>block.type===type).length]));
+    const required=kind==='stronghold'?counts.sealed_gate>0&&counts.dark_bricks>0:kind==='crypt'?counts.relic_pedestal>=3&&counts.dark_bricks>0:kind==='outpost'?nearby.filter(block=>block.type==='wood').length>40&&counts.dark_bricks>0:nearby.length>100;
+    results[kind]={found:true,blockCount:nearby.length,chestCount:chests.length,counts,required};
+   }
+   return results;
+  },
+  async auditChestInventory(){
+   const chestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==='wood_crate');if(!chestId)return {found:false};
+   const previousInventory={...inventory},previousOrder=[...inventoryOrder],previousChest=chestInventories.has(chestId)?chestInventories.get(chestId).map(item=>item?{...item}:null):null,previousActive=activeChestId,previousOpen=chestOpen,previousWorld={id:currentWorldId,name:currentWorldName,started};
+   let gridSize=false,transferToPlayer=false,transferToChest=false,persistence=false;
+   try{
+    chestInventories.delete(chestId);const slots=ensureChestInventory(chestId);activeChestId=chestId;chestOpen=true;renderChestInventory();
+    gridSize=$('chestStorageGrid').children.length===27&&$('chestPlayerGrid').children.length===27&&slots.length===27;
+    const index=slots.findIndex(Boolean),item=slots[index];
+    if(index>=0&&item){inventory[item.type]=0;inventoryOrder=inventoryOrder.filter(type=>type!==item.type);renderChestInventory();$('chestStorageGrid').children[index].click();transferToPlayer=(inventory[item.type]||0)>0&&slots[index]===null;}
+    inventory.stone=5;if(!inventoryOrder.includes('stone'))inventoryOrder.push('stone');renderChestInventory();
+    const playerIndex=inventoryOrder.filter(type=>(inventory[type]||0)>0).indexOf('stone');$('chestPlayerGrid').children[playerIndex]?.click();transferToChest=inventory.stone===0&&slots.some(item=>item?.type==='stone');
+    const auditId='chest-audit-'+Date.now();currentWorldId=auditId;currentWorldName='Chest inventory regression';started=true;await saveWorldNow();
+    const saved=await withWorldStore('readonly',store=>store.get(auditId));persistence=Array.isArray(saved?.chestInventories)&&saved.chestInventories.some(entry=>entry[0]===chestId&&entry[1].length===27);
+    await withWorldStore('readwrite',store=>store.delete(auditId));
+   }finally{
+    for(const type of Object.keys(inventory))delete inventory[type];Object.assign(inventory,previousInventory);inventoryOrder=previousOrder;
+    if(previousChest)chestInventories.set(chestId,previousChest);else chestInventories.delete(chestId);
+    activeChestId=previousActive;chestOpen=previousOpen;$('chestScreen').classList.add('hidden');updateInventoryHud();
+    currentWorldId=previousWorld.id;currentWorldName=previousWorld.name;started=previousWorld.started;
+   }
+   return {found:true,gridSize,transferToPlayer,transferToChest,persistence};
+  },
   async auditStructuresAndLocate(){
    const plans={dungeon:null,tower:null,temple:null};
    for(let cx=-22;cx<=22;cx++)for(let cz=-22;cz<=22;cz++){
