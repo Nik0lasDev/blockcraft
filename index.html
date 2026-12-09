@@ -5382,7 +5382,7 @@ if(new URLSearchParams(location.search).has('test')){
    return {found:true,gridSize,transferToPlayer,transferToChest,persistence};
   },
   async auditStructuresAndLocate(){
-   const plans={dungeon:null,tower:null,temple:null};
+   const plans={dungeon:null,tower:null,temple:null,stronghold:null,crypt:null,outpost:null};
    for(let cx=-22;cx<=22;cx++)for(let cz=-22;cz<=22;cz++){
     const plan=structurePlanForCell(cx,cz);
     if(plan&&!plans[plan.kind])plans[plan.kind]=plan;
@@ -5394,7 +5394,7 @@ if(new URLSearchParams(location.search).has('test')){
      for(let cz=Math.floor((plan.z-12)/CHUNK_SIZE);cz<=Math.floor((plan.z+12)/CHUNK_SIZE);cz++)generateChunk(cx,cz);
     const chestIds=[...structureLootChestIds].filter(id=>{
      const [x,y,z]=id.split(",").map(Number);
-     return Math.abs(x-plan.x)<=11&&Math.abs(z-plan.z)<=11&&y>=plan.surface-16&&y<=plan.surface+24&&blocks.get(id)?.type==="wood_crate";
+     return Math.abs(x-plan.x)<=15&&Math.abs(z-plan.z)<=15&&y>=plan.surface-27&&y<=plan.surface+24&&blocks.get(id)?.type==="wood_crate";
     });
     const distinctChestYs=new Set(chestIds.map(id=>Number(id.split(",")[1])));
     let floorChecks=true,openShaft=true,stairAccess=true,walkable=true;const collisionSamples=[];
@@ -5436,6 +5436,22 @@ if(new URLSearchParams(location.search).has('test')){
      if(blocks.has(key(plan.x,plan.surface+2,plan.z+7))||blocks.has(key(plan.x,plan.surface+3,plan.z+7))||blocks.get(key(plan.x,plan.surface+1,plan.z+8))?.type!=="cobblestone")stairAccess=false;
      if(collidesAt(plan.x+.5,plan.surface+2,plan.z+8.5)){walkable=false;collisionSamples.push({part:"temple-entry"});}
     }
+    if(kind==="stronghold"){
+     for(let level=0;level<4;level++){const y=plan.surface-5-level*5,expected=level===3?"dark_bricks":expectedStone;if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expected)floorChecks=false;}
+     for(let step=0;step<4;step++){const x=plan.x+5-step,y=plan.surface-1-step;if(blocks.get(key(x,y,plan.z))?.type!==expectedStone)stairAccess=false;if(collidesAt(x+.5,y+1,plan.z+.5)){walkable=false;collisionSamples.push({part:"stronghold-entry",step});}}
+     if(blocks.get(key(plan.x,plan.surface-19,plan.z+9))?.type!=="sealed_gate")entrance=false;
+    }
+    if(kind==="crypt"){
+     for(const [y,expected] of [[plan.surface+1,"mossy_stone_bricks"],[plan.surface-5,"dark_bricks"],[plan.surface-9,"dark_bricks"]])if(blocks.get(key(plan.x+1,y,plan.z+1))?.type!==expected)floorChecks=false;
+     for(let step=0;step<5;step++){const y=plan.surface-1-step;if(blocks.get(key(plan.x,y,plan.z+6))?.type!=="dark_bricks")stairAccess=false;if(collidesAt(plan.x+.5,y+1,plan.z+6.5)){walkable=false;collisionSamples.push({part:"crypt-stair",step});}}
+     if(blocks.has(key(plan.x,plan.surface+1,plan.z+6))||blocks.has(key(plan.x,plan.surface+2,plan.z+6)))entrance=false;
+    }
+    if(kind==="outpost"){
+     if(blocks.get(key(plan.x+1,plan.surface+1,plan.z+1))?.type!=="cobblestone"||blocks.get(key(plan.x+1,plan.surface+7,plan.z+1))?.type!=="planks")floorChecks=false;
+     for(let step=0;step<6;step++){const x=plan.x-4+step,y=plan.surface+1+step;if(blocks.get(key(x,y,plan.z))?.type!=="wood")stairAccess=false;if(collidesAt(x+.5,y+1,plan.z+.5)){walkable=false;collisionSamples.push({part:"outpost-ramp",step});}}
+     for(let h=1;h<=4;h++)if(blocks.has(key(plan.x,plan.surface+h,plan.z+9)))entrance=false;
+     if(collidesAt(plan.x+.5,plan.surface+2,plan.z+9.5)){walkable=false;collisionSamples.push({part:"outpost-gate"});}
+    }
     let entrance=true;
     if(kind==="dungeon"){
      for(let step=0;step<4;step++)if(blocks.get(key(plan.x+5-step,plan.surface-1-step,plan.z))?.type!==expectedStone)entrance=false;
@@ -5468,7 +5484,7 @@ if(new URLSearchParams(location.search).has('test')){
     spawnedStructureEncounterIds.clear();for(const id of previousEncounterIds)spawnedStructureEncounterIds.add(id);
    }
    player.x=previousPlayer.x;player.y=previousPlayer.y;player.z=previousPlayer.z;
-   const selected=plans.dungeon||plans.tower||plans.temple;
+   const selected=plans.dungeon||plans.tower||plans.temple||plans.stronghold||plans.crypt||plans.outpost;
    let locateWorks=false,locateText="";
    if(selected){
     const old={x:player.x,y:player.y,z:player.z};
@@ -5481,7 +5497,7 @@ if(new URLSearchParams(location.search).has('test')){
     }finally{player.x=old.x;player.y=old.y;player.z=old.z;}
    }
    let lootSingleUse=false,lootPersistence=false,lootReward=null,lootChestId=null,wasOpened=false;
-   const firstChest=Object.keys(results).map(kind=>plans[kind]).find(plan=>plan&&[...structureLootChestIds].some(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-plan.x)<=11&&Math.abs(Number(id.split(",")[2])-plan.z)<=11));
+   const firstChest=Object.keys(results).map(kind=>plans[kind]).find(plan=>plan&&[...structureLootChestIds].some(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-plan.x)<=15&&Math.abs(Number(id.split(",")[2])-plan.z)<=15));
    if(firstChest){
     lootChestId=[...structureLootChestIds].find(id=>blocks.get(id)?.type==="wood_crate"&&Math.abs(Number(id.split(",")[0])-firstChest.x)<=11&&Math.abs(Number(id.split(",")[2])-firstChest.z)<=11);
     const previousInventory={...inventory},previousOrder=[...inventoryOrder];wasOpened=openedStructureChests.has(lootChestId);
