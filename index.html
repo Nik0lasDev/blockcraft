@@ -2229,8 +2229,14 @@ function villagePlanAt(x,z){
 function terrainHeight(x,z,riverProfile=undefined){
  const baseHeight=baseTerrainHeight(x,z),river=riverProfile===undefined?riverProfileAt(x,z,baseHeight):riverProfile;
  let height=baseHeight;
- if(river){const t=THREE.MathUtils.clamp(river.distance/.115,0,1),smooth=t*t*(3-2*t);height=Math.min(baseHeight,Math.round(THREE.MathUtils.lerp(river.bedHeight,baseHeight,smooth)));}
- const village=villagePlanAt(x,z);
+ if(river){
+  const t=THREE.MathUtils.clamp(river.distance/.115,0,1),smooth=t*t*(3-2*t);
+  height=Math.min(baseHeight,Math.round(THREE.MathUtils.lerp(river.bedHeight,baseHeight,smooth)));
+  // O canal tem prioridade sobre o nivelamento de vilas e sobre o relevo local.
+  // Garante ao menos uma coluna de água abaixo do nível da superfície do rio.
+  if(river.channel)height=Math.min(height,river.waterLevel-1);
+ }
+ const village=river?null:villagePlanAt(x,z);
  if(village){const distance=Math.hypot(x-village.x,z-village.z),blend=THREE.MathUtils.clamp((village.radius-10-distance)/8,0,1),weight=blend*blend*(3-2*blend);height=Math.round(THREE.MathUtils.lerp(height,village.baseHeight,weight));}
  return height;
 }
