@@ -1355,7 +1355,7 @@ const mobMaterials={
 const mobPartsGeometry={body:new THREE.BoxGeometry(.72,.62,1.05),head:new THREE.BoxGeometry(.48,.48,.48),leg:new THREE.BoxGeometry(.19,.48,.2),arm:new THREE.BoxGeometry(.18,.52,.18)};
 function makeMobPart(group,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
 function villagerProfessionAt(x,z){const roles=['farmer','librarian','armorer','butcher','cleric'];return roles[Math.abs(Math.floor(hash2(Math.floor(x)+911,Math.floor(z)-337)*100000))%roles.length];}
-const VILLAGE_CELL_SIZE=192,VILLAGE_MIN_ROLL=.72,VILLAGE_RADIUS=78;
+const VILLAGE_CELL_SIZE=192,VILLAGE_MIN_ROLL=.60,VILLAGE_RADIUS=78;
 const VILLAGE_RESIDENTS=[[-21,-17,'farmer'],[0,-25,'librarian'],[21,-17,'armorer'],[-21,17,'butcher'],[0,25,'cleric'],[21,17,'farmer'],[-32,-20,'farmer'],[32,20,'librarian']];
 const VILLAGER_WORKSTATIONS={farmer:'composter',librarian:'lectern',armorer:'blast_furnace',butcher:'smoker',cleric:'brewing_stand'};
 function villagerTradeLevel(mob){return Math.min(5,1+Math.floor(Math.max(0,mob?.tradeXp||0)/5));}
