@@ -1352,6 +1352,7 @@ const mobMaterials={
 const mobPartsGeometry={body:new THREE.BoxGeometry(.72,.62,1.05),head:new THREE.BoxGeometry(.48,.48,.48),leg:new THREE.BoxGeometry(.19,.48,.2),arm:new THREE.BoxGeometry(.18,.52,.18)};
 function makeMobPart(group,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
 function villagerProfessionAt(x,z){const roles=['farmer','librarian','armorer','butcher','cleric'];return roles[Math.abs(Math.floor(hash2(Math.floor(x)+911,Math.floor(z)-337)*100000))%roles.length];}
+const VILLAGE_RESIDENTS=[[-16,-13,'farmer'],[0,-19,'librarian'],[16,-13,'armorer'],[-16,13,'butcher'],[0,19,'cleric'],[16,13,'farmer']];
 const VILLAGER_WORKSTATIONS={farmer:'composter',librarian:'lectern',armorer:'blast_furnace',butcher:'smoker',cleric:'brewing_stand'};
 function villagerTradeLevel(mob){return Math.min(5,1+Math.floor(Math.max(0,mob?.tradeXp||0)/5));}
 function villageActivityAt(time){const daylight=Math.sin(time*Math.PI*2);if(daylight<=.12||time<.08)return 'home';if(time<.34)return 'work';if(time<.43)return 'gather';return 'home';}
@@ -1359,8 +1360,8 @@ function hasVillageWorkstation(mob){const type=VILLAGER_WORKSTATIONS[mob.profess
 function healIronGolem(golem,amount=25){if(!golem||golem.type!=='iron_golem'||golem.dead)return 0;const healed=Math.max(0,Math.min(amount,100-golem.health));golem.health+=healed;return healed;}
 function findVillagerThreat(mob,radius=12){let target=null,nearest=radius;for(const other of mobs){if(!other.hostile||other.dead||other.dimension!==mob.dimension)continue;const distance=Math.hypot(other.mesh.position.x-mob.mesh.position.x,other.mesh.position.z-mob.mesh.position.z);if(distance<nearest){nearest=distance;target=other;}}return target;}
 function findGolemThreat(golem){let target=null,bestScore=Infinity;for(const hostile of mobs){if(!hostile.hostile||hostile.dead||hostile.dimension!==golem.dimension)continue;const distance=Math.hypot(hostile.mesh.position.x-golem.mesh.position.x,hostile.mesh.position.z-golem.mesh.position.z);let urgency=distance<=16?distance*.72:Infinity;for(const villager of mobs){if(villager.type!=='villager'||villager.dead||villager.dimension!==golem.dimension)continue;if(golem.villageId&&villager.villageId!==golem.villageId)continue;const residentDistance=Math.hypot(hostile.mesh.position.x-villager.mesh.position.x,hostile.mesh.position.z-villager.mesh.position.z);if(residentDistance<24)urgency=Math.min(urgency,residentDistance*.55+distance*.12);}if(urgency<bestScore){bestScore=urgency;target=hostile;}}return target;}
-function applyVillageNpcState(mob){const saved=mob?.villageNpcId&&villageNpcSavedStates.get(mob.villageNpcId);if(!saved)return;const p=mob.mesh.position;if([saved.x,saved.y,saved.z].every(Number.isFinite))p.set(saved.x,saved.y,saved.z);if(Number.isFinite(saved.dir))mob.dir=saved.dir;if(Number.isFinite(saved.health))mob.health=Math.max(0,Math.min(mob.type==='iron_golem'?100:20,saved.health));if(Number.isFinite(saved.age))mob.age=Math.max(0,saved.age);if(Number.isFinite(saved.tradeXp))mob.tradeXp=Math.max(0,saved.tradeXp);if(Array.isArray(saved.tradeStock))mob.tradeStock=Array.from({length:6},(_,index)=>Math.max(0,Math.min(8,Math.floor(Number(saved.tradeStock[index])||0))));if(Number.isFinite(saved.tradeUses))mob.tradeUses=Math.max(0,saved.tradeUses);if(Number.isFinite(saved.tradeRestockTimer))mob.tradeRestockTimer=Math.max(0,saved.tradeRestockTimer);for(const field of ['homeX','homeZ','workX','workZ','villageCenterX','villageCenterZ'])if(Number.isFinite(saved[field]))mob[field]=saved[field];}
-function collectVillageNpcStates(){for(const mob of mobs){if(!mob.villageNpcId||mob.dead)continue;const p=mob.mesh.position;villageNpcSavedStates.set(mob.villageNpcId,{id:mob.villageNpcId,type:mob.type,villageId:mob.villageId,x:p.x,y:p.y,z:p.z,dir:mob.dir,health:mob.health,age:mob.age,profession:mob.profession,tradeXp:mob.tradeXp,tradeUses:mob.tradeUses,tradeStock:[...(mob.tradeStock||[])],tradeRestockTimer:mob.tradeRestockTimer,homeX:mob.homeX,homeZ:mob.homeZ,workX:mob.workX,workZ:mob.workZ,villageCenterX:mob.villageCenterX,villageCenterZ:mob.villageCenterZ});}return [...villageNpcSavedStates.values()];}
+function applyVillageNpcState(mob){const saved=mob?.villageNpcId&&villageNpcSavedStates.get(mob.villageNpcId);if(!saved)return;const p=mob.mesh.position;if([saved.x,saved.y,saved.z].every(Number.isFinite))p.set(saved.x,saved.y,saved.z);if(Number.isFinite(saved.dir))mob.dir=saved.dir;if(Number.isFinite(saved.health))mob.health=Math.max(0,Math.min(mob.type==='iron_golem'?100:20,saved.health));if(Number.isFinite(saved.age))mob.age=Math.max(0,saved.age);if(Number.isFinite(saved.growth))mob.growth=Math.max(0,saved.growth);if(typeof saved.baby==='boolean'){mob.baby=saved.baby;mob.mesh.scale.setScalar(saved.baby?.5:1);}if(Number.isFinite(saved.breedCooldown))mob.breedCooldown=Math.max(0,saved.breedCooldown);if(Number.isFinite(saved.loveTimer))mob.loveTimer=Math.max(0,saved.loveTimer);if(Number.isFinite(saved.tradeXp))mob.tradeXp=Math.max(0,saved.tradeXp);if(Array.isArray(saved.tradeStock))mob.tradeStock=Array.from({length:6},(_,index)=>Math.max(0,Math.min(8,Math.floor(Number(saved.tradeStock[index])||0))));if(Number.isFinite(saved.tradeUses))mob.tradeUses=Math.max(0,saved.tradeUses);if(Number.isFinite(saved.tradeRestockTimer))mob.tradeRestockTimer=Math.max(0,saved.tradeRestockTimer);for(const field of ['homeX','homeZ','workX','workZ','villageCenterX','villageCenterZ','villageGatherX','villageGatherZ'])if(Number.isFinite(saved[field]))mob[field]=saved[field];if(typeof saved.villageId==='string')mob.villageId=saved.villageId;}
+function collectVillageNpcStates(){for(const mob of mobs){if(!mob.villageNpcId||mob.dead)continue;const p=mob.mesh.position;villageNpcSavedStates.set(mob.villageNpcId,{id:mob.villageNpcId,type:mob.type,villageId:mob.villageId,x:p.x,y:p.y,z:p.z,dir:mob.dir,health:mob.health,age:mob.age,baby:mob.baby,growth:mob.growth,breedCooldown:mob.breedCooldown,loveTimer:mob.loveTimer,profession:mob.profession,tradeXp:mob.tradeXp,tradeUses:mob.tradeUses,tradeStock:[...(mob.tradeStock||[])],tradeRestockTimer:mob.tradeRestockTimer,homeX:mob.homeX,homeZ:mob.homeZ,workX:mob.workX,workZ:mob.workZ,villageCenterX:mob.villageCenterX,villageCenterZ:mob.villageCenterZ,villageGatherX:mob.villageGatherX,villageGatherZ:mob.villageGatherZ});}return [...villageNpcSavedStates.values()];}
 function clearBossEntrance(mob){
  const visual=mob?.bossEntrance?.visual;if(!visual)return;
  scene.remove(visual);
@@ -1604,6 +1605,12 @@ function surfaceY(x,z){
  for(let y=maxY;y>=0;y--){const block=blocks.get(key(Math.floor(x),y,Math.floor(z))),height=blockCollisionHeight(block);if(height!==null)return y+height;}
  return null;
 }
+function mobGroundY(x,z,referenceY){
+ if(!Number.isFinite(referenceY))return surfaceY(x,z);
+ const bx=Math.floor(x),bz=Math.floor(z),center=Math.floor(referenceY);let best=null,bestDistance=Infinity;
+ for(let y=center+3;y>=Math.max(0,center-3);y--){const height=blockCollisionHeight(blocks.get(key(bx,y,bz)));if(height===null)continue;const ground=y+height,distance=Math.abs(ground-referenceY);if(distance<bestDistance){best=ground;bestDistance=distance;}}
+ return bestDistance<=1.05?best:null;
+}
 let hostileSpawnClock=0,mobSpawnDimension=null;
 const NETHER_MOBS=['blaze','ghast','magma_cube'];
 const OVERWORLD_HOSTILE_MOBS=['zombie','skeleton','creeper','spider','cave_spider','enderman','slime','witch','phantom','silverfish','gloom'];
@@ -1632,18 +1639,23 @@ function spawnVillagePopulation(){
   for(let cellZ=Math.floor((player.z-reach-58)/cell);cellZ<=Math.floor((player.z+reach+58)/cell);cellZ++){
    const plan=villagePlanForCell(cellX,cellZ);
    if(!plan||spawnedVillageIds.has(plan.id)||Math.hypot(plan.x-player.x,plan.z-player.z)>reach)continue;
-   const residents=[[-6,-6,'farmer',-16,-13],[6,-6,'librarian',0,-19],[-6,6,'armorer',16,-13],[6,6,'butcher',-16,13],[-10,0,'cleric',0,19],[10,0,'farmer',16,13],[0,-10,'librarian',0,-19],[0,10,'armorer',16,-13]];
    let spawned=0;
-   for(let index=0;index<residents.length;index++){
-    const [dx,dz,role,houseX,houseZ]=residents[index],x=plan.x+dx,z=plan.z+dz,y=surfaceY(x,z);if(y===null)continue;
-    const villager=createMob('villager',x,y,z,role);villager.villageId=plan.id;villager.villageNpcId=plan.id+':villager:'+index;villager.villageCenterX=plan.x;villager.villageCenterZ=plan.z;
-    villager.homeX=plan.x+houseX-1.35;villager.homeZ=plan.z+houseZ-1.35;villager.workX=plan.x+houseX+1.35;villager.workZ=plan.z+houseZ+1.35;villager.tradeStock=Array(6).fill(0);applyVillageNpcState(villager);spawned++;
+   for(let index=0;index<VILLAGE_RESIDENTS.length;index++){
+    const [houseX,houseZ,role]=VILLAGE_RESIDENTS[index],npcId=plan.id+':villager:'+index;if(villageNpcSavedStates.get(npcId)?.dead)continue;const x=plan.x+houseX-1.35,z=plan.z+houseZ-1.35,y=mobGroundY(x,z,plan.baseHeight+2);if(y===null)continue;
+    const villager=createMob('villager',x,y,z,role);villager.villageId=plan.id;villager.villageNpcId=npcId;villager.villageCenterX=plan.x;villager.villageCenterZ=plan.z;
+    villager.homeX=plan.x+houseX-1.35;villager.homeZ=plan.z+houseZ-1.35;villager.workX=plan.x+houseX+1.35;villager.workZ=plan.z+houseZ+1.35;
+    const gatherAngle=index*Math.PI*2/VILLAGE_RESIDENTS.length;villager.villageGatherX=plan.x+Math.cos(gatherAngle)*4.1;villager.villageGatherZ=plan.z+Math.sin(gatherAngle)*4.1;
+    villager.tradeStock=Array(6).fill(0);applyVillageNpcState(villager);spawned++;
    }
    for(let index=0;index<2;index++){
-    const [dx,dz]=[[3,4],[-3,-4]][index],x=plan.x+dx,z=plan.z+dz,y=surfaceY(x,z);
-    if(y!==null){const golem=createMob('iron_golem',x,y,z);golem.villageId=plan.id;golem.villageNpcId=plan.id+':golem:'+index;golem.villageCenterX=plan.x;golem.villageCenterZ=plan.z;applyVillageNpcState(golem);spawned++;}
+    const [dx,dz]=[[3,4],[-3,-4]][index],npcId=plan.id+':golem:'+index;if(villageNpcSavedStates.get(npcId)?.dead)continue;const x=plan.x+dx,z=plan.z+dz,y=surfaceY(x,z);
+    if(y!==null){const golem=createMob('iron_golem',x,y,z);golem.villageId=plan.id;golem.villageNpcId=npcId;golem.villageCenterX=plan.x;golem.villageCenterZ=plan.z;applyVillageNpcState(golem);spawned++;}
    }
-   if(spawned)spawnedVillageIds.add(plan.id);
+   for(const saved of villageNpcSavedStates.values()){
+    if(saved.type!=='villager'||saved.villageId!==plan.id||saved.dead||!saved.id.startsWith(plan.id+':child:')||mobs.some(mob=>mob.villageNpcId===saved.id))continue;
+    const child=createMob('villager',saved.x,saved.y,saved.z,saved.profession);child.villageId=plan.id;child.villageNpcId=saved.id;applyVillageNpcState(child);spawned++;
+   }
+   spawnedVillageIds.add(plan.id);
   }
  }
 }
@@ -1787,7 +1799,7 @@ function killMob(mob){
  else if(mob.type==='sand_colossus'){for(let i=0;i<10;i++)drop('hard_sandstone_powder');desertBoss=mobs.find(candidate=>candidate.type==='sand_colossus'&&!candidate.dead)||null;desertBossDefeated=!desertBoss;saveWorldNow();notify('O Colosso das Dunas foi derrotado!');}
  else if(mob.type==='ice_titan'){for(let i=0;i<8;i++)drop('magic_ore');for(let i=0;i<4;i++)drop('diamond');drop('ice_spellbook');iceBoss=mobs.find(candidate=>candidate.type==='ice_titan'&&!candidate.dead)||null;iceBossDefeated=!iceBoss;iceBossSpawned=!!iceBoss;saveWorldNow();notify('O Titã Glacial foi derrotado!');}
  else if(mob.type==='iron_golem')for(let i=0;i<3+Math.floor(Math.random()*3);i++)drop('iron_ingot');
- if(mob.villageNpcId)villageNpcSavedStates.delete(mob.villageNpcId);
+ if(mob.villageNpcId)villageNpcSavedStates.set(mob.villageNpcId,{id:mob.villageNpcId,type:mob.type,villageId:mob.villageId,dead:true});
  notify(mob.hostile?'Criatura derrotada':'Animal derrotado');saveWorldNow();
 }
 function damageMob(mob,amount,applyKnockback=true,attacker=null){
@@ -1849,7 +1861,7 @@ function mobDoorAt(x,z,y){
  return null;
 }
 function updateVillagerDoorInteraction(mob){
- if(mob.type!=='villager')return;
+ if(mob.type!=='villager'&&mob.type!=='iron_golem')return;
  const p=mob.mesh.position,fx=Math.sin(mob.dir),fz=Math.cos(mob.dir);
  const candidate=mobDoorAt(p.x+fx*.72,p.z+fz*.72,p.y+.35);
  if(candidate){
@@ -1869,14 +1881,24 @@ function updateVillagerDoorInteraction(mob){
  if(!playerNear&&!anotherMobNear)setDoorOpenForMob(door,false);
  mob.doorPassageId=null;
 }
-function mobMovementBlocked(x,y,z){
- const bx=Math.floor(x),by=Math.floor(y)+1,bz=Math.floor(z),block=blocks.get(key(bx,by,bz));
- if(!block)return false;
- if(block.type==='door_bottom'||block.type==='door_top'){
-  const bottom=block.type==='door_top'?blocks.get(key(bx,by-1,bz)):block;
-  return !(bottom&&doorStates.get(key(bx,bottom.y,bz))?.open);
- }
+function mobMovementBlocked(x,y,z,mobType=null){
+ const bx=Math.floor(x),by=Math.floor(y)+1,bz=Math.floor(z);
+ if(mobType==='villager'||mobType==='iron_golem'){const feet=blocks.get(key(bx,Math.floor(y),bz));if(feet&&feet.type!=='door_bottom'&&feet.type!=='door_top'&&blockCollisionHeight(feet)!==null)return true;}
+ const block=blocks.get(key(bx,by,bz));if(!block)return false;
+ if(block.type==='door_bottom'||block.type==='door_top'){const bottom=block.type==='door_top'?blocks.get(key(bx,by-1,bz)):block;return !(bottom&&doorStates.get(key(bx,bottom.y,bz))?.open);}
  return true;
+}
+function findGroundMobPath(startX,startZ,targetX,targetZ,referenceY=null,maxNodes=480){
+ const sx=Math.floor(startX),sz=Math.floor(startZ),gx=Math.floor(targetX),gz=Math.floor(targetZ);if(sx===gx&&sz===gz)return [];
+ const startY=mobGroundY(sx+.5,sz+.5,referenceY);if(startY===null)return [];
+ const startId=key(sx,0,sz),nodes=new Map([[startId,{x:sx,z:sz,y:startY,parent:null}]]),costs=new Map([[startId,0]]),open=[];let expanded=0,found=null;
+ const push=node=>{let index=open.push(node)-1;while(index>0){const parent=(index-1)>>1;if(open[parent].f<=node.f)break;open[index]=open[parent];index=parent;}open[index]=node;};
+ const pop=()=>{const first=open[0],last=open.pop();if(open.length){let index=0;while(true){let child=index*2+1;if(child>=open.length)break;if(child+1<open.length&&open[child+1].f<open[child].f)child++;if(open[child].f>=last.f)break;open[index]=open[child];index=child;}open[index]=last;}return first;};
+ push({id:startId,x:sx,z:sz,y:startY,g:0,f:Math.abs(gx-sx)+Math.abs(gz-sz)});
+ while(open.length&&expanded<maxNodes){const current=pop();if(current.g!==costs.get(current.id))continue;expanded++;if(current.x===gx&&current.z===gz){found=current.id;break;}
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=current.x+dx,z=current.z+dz,id=key(x,0,z);if(Math.abs(x-sx)+Math.abs(z-sz)>42)continue;const y=mobGroundY(x+.5,z+.5,current.y);if(y===null||Math.abs(y-current.y)>1.05)continue;let blocked=false;for(const level of [Math.floor(y),Math.floor(y)+1]){const block=blocks.get(key(x,level,z));if(block&&block.type!=='door_bottom'&&block.type!=='door_top'&&blockCollisionHeight(block)!==null){blocked=true;break;}}if(blocked)continue;const g=current.g+1+Math.abs(y-current.y)*.6;if(g>=(costs.get(id)??Infinity))continue;costs.set(id,g);nodes.set(id,{x,z,y,parent:current.id});push({id,x,z,y,g,f:g+Math.abs(gx-x)+Math.abs(gz-z)});}
+ }
+ if(!found)return [];const path=[];for(let id=found;id&&id!==startId;){const node=nodes.get(id);path.push({x:node.x+.5,y:node.y,z:node.z+.5});id=node.parent;}return path.reverse();
 }
 const spawnedStructureEncounterIds=new Set();
 function spawnStructureEncounters(){
@@ -1969,12 +1991,12 @@ function updateMobs(dt){
    if(mob.iceStormCooldown<=0&&distance>5&&distance<=24){mob.iceStormCooldown=12;mob.attackAnim=1.3;for(const [ox,oz] of [[-2,-2],[0,0],[2,2],[-2,2],[2,-2]]){const origin=new THREE.Vector3(player.x+ox,player.y+10,player.z+oz);createArrowProjectile(origin,new THREE.Vector3(0,-1,0),13,'ice_titan',null);}}
   }else if(mob.type==='iron_golem'&&started){
    mob.aiThinkTimer-=dt;if(mob.aiThinkTimer<=0){mob.aiTarget=gameMode==='survival'?findGolemThreat(mob):null;mob.aiThinkTimer=.22;}const target=mob.aiTarget;
-   if(target){const tx=target.mesh.position.x-p.x,tz=target.mesh.position.z-p.z,targetDistance=Math.hypot(tx,tz),dir=Math.atan2(tx,tz),delta=Math.atan2(Math.sin(dir-mob.dir),Math.cos(dir-mob.dir));mob.dir+=delta*Math.min(1,dt*5);mob.speed=1.18;moving=targetDistance>1.85;if(targetDistance<=2.35&&mob.attackCooldown<=0){mob.attackAnim=1;damageMob(target,20,true,mob);mob.attackCooldown=1.35;}}
+   if(target){const tx=target.mesh.position.x-p.x,tz=target.mesh.position.z-p.z,targetDistance=Math.hypot(tx,tz),targetKey=Math.floor(target.mesh.position.x)+','+Math.floor(target.mesh.position.z);mob.pathTimer=(mob.pathTimer||0)-dt;if(mob.pathTarget!==targetKey||mob.pathTimer<=0){mob.pathTarget=targetKey;mob.pathTimer=1.1;mob.groundPath=findGroundMobPath(p.x,p.z,target.mesh.position.x,target.mesh.position.z,p.y-mob.groundOffset);mob.groundPathIndex=0;}const path=mob.groundPath||[];while(path[mob.groundPathIndex]&&Math.hypot(path[mob.groundPathIndex].x-p.x,path[mob.groundPathIndex].z-p.z)<.55)mob.groundPathIndex++;const waypoint=path[mob.groundPathIndex],moveX=waypoint?waypoint.x-p.x:tx,moveZ=waypoint?waypoint.z-p.z:tz,dir=Math.atan2(moveX,moveZ),delta=Math.atan2(Math.sin(dir-mob.dir),Math.cos(dir-mob.dir));mob.dir+=delta*Math.min(1,dt*5);mob.speed=1.18;moving=waypoint?Math.hypot(moveX,moveZ)>.65:targetDistance>1.85;if(targetDistance<=2.35&&mob.attackCooldown<=0){mob.attackAnim=1;damageMob(target,20,true,mob);mob.attackCooldown=1.35;}}
    else if(Number.isFinite(mob.villageCenterX)&&Number.isFinite(mob.villageCenterZ)){const phase=mob.age*.28+(mob.villageNpcId?.endsWith(':1')?Math.PI:0),radius=4.5,targetX=mob.villageCenterX+Math.cos(phase)*radius,targetZ=mob.villageCenterZ+Math.sin(phase)*radius,tx=targetX-p.x,tz=targetZ-p.z,dist=Math.hypot(tx,tz);mob.speed=.52;if(dist>1.2){const dir=Math.atan2(tx,tz),delta=Math.atan2(Math.sin(dir-mob.dir),Math.cos(dir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.8);moving=true;}else{mob.wander-=dt;if(mob.wander<=0){mob.dir+=(Math.random()-.5)*.7;mob.wander=2+Math.random()*3;}}}
   }else if(mob.type==='villager'&&started){
    mob.aiThinkTimer-=dt;if(mob.aiThinkTimer<=0){mob.aiTarget=gameMode==='survival'?findVillagerThreat(mob,13):null;mob.aiThinkTimer=.32;}const threat=mob.aiTarget;
    if(threat){mob.panicTimer=Math.max(mob.panicTimer,2.5);mob.isWorking=false;mob.dir=Math.atan2(p.x-threat.mesh.position.x,p.z-threat.mesh.position.z);mob.speed=1.2;moving=true;}
-   else{mob.panicTimer=Math.max(0,mob.panicTimer-dt);const activity=mob.panicTimer>0?'home':villageActivityAt(dayNightTime),targetX=activity==='work'?mob.workX:activity==='gather'?(mob.villageCenterX??mob.homeX):mob.homeX,targetZ=activity==='work'?mob.workZ:activity==='gather'?(mob.villageCenterZ??mob.homeZ):mob.homeZ,tx=targetX-p.x,tz=targetZ-p.z,dist=Math.hypot(tx,tz);mob.workstationCheckTimer-=dt;if(mob.workstationCheckTimer<=0){mob.hasWorkstation=hasVillageWorkstation(mob);mob.workstationCheckTimer=4;}mob.isWorking=activity==='work'&&dist<2.8&&mob.hasWorkstation;mob.speed=activity==='gather'?.5:.58;if(dist>1.25){const targetDir=Math.atan2(tx,tz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*3.4);moving=true;}else if(activity==='gather'){mob.wander-=dt;if(mob.wander<=0){mob.dir+=(Math.random()-.5)*1.8;mob.wander=2+Math.random()*3;}}else{mob.wander-=dt;if(mob.wander<=0){mob.dir+=(Math.random()-.5)*.65;mob.wander=3+Math.random()*4;}}}
+   else{mob.panicTimer=Math.max(0,mob.panicTimer-dt);const activity=mob.panicTimer>0?'home':villageActivityAt(dayNightTime),targetX=activity==='work'?mob.workX:activity==='gather'?(mob.villageGatherX??mob.villageCenterX??mob.homeX):mob.homeX,targetZ=activity==='work'?mob.workZ:activity==='gather'?(mob.villageGatherZ??mob.villageCenterZ??mob.homeZ):mob.homeZ,tx=targetX-p.x,tz=targetZ-p.z,dist=Math.hypot(tx,tz),targetKey=Math.floor(targetX)+','+Math.floor(targetZ);mob.pathTimer=(mob.pathTimer||0)-dt;if(mob.pathGoal!==targetKey||mob.pathTimer<=0||(mob.pathBlockedTimer||0)>.8){mob.pathGoal=targetKey;mob.pathTimer=2.4;mob.villagePath=findGroundMobPath(p.x,p.z,targetX,targetZ,p.y-mob.groundOffset);mob.villagePathIndex=0;mob.pathBlockedTimer=0;}const path=mob.villagePath||[];while(path[mob.villagePathIndex]&&Math.hypot(path[mob.villagePathIndex].x-p.x,path[mob.villagePathIndex].z-p.z)<.55)mob.villagePathIndex++;const waypoint=path[mob.villagePathIndex],moveX=waypoint?waypoint.x-p.x:tx,moveZ=waypoint?waypoint.z-p.z:tz,moveDistance=Math.hypot(moveX,moveZ);mob.workstationCheckTimer-=dt;if(mob.workstationCheckTimer<=0){mob.hasWorkstation=hasVillageWorkstation(mob);mob.workstationCheckTimer=4;}mob.isWorking=activity==='work'&&dist<2.8&&mob.hasWorkstation;mob.speed=activity==='gather'?.5:.58;if(moveDistance>1.05){const targetDir=Math.atan2(moveX,moveZ),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*3.4);moving=true;}else if(activity==='gather'){mob.wander-=dt;if(mob.wander<=0){mob.dir+=(Math.random()-.5)*1.8;mob.wander=2+Math.random()*3;}}else{mob.wander-=dt;if(mob.wander<=0){mob.dir+=(Math.random()-.5)*.65;mob.wander=3+Math.random()*4;}}}
    if(mob.tradeRestockTimer>0)mob.tradeRestockTimer=Math.max(0,mob.tradeRestockTimer-dt);
    else if(mob.isWorking){mob.tradeStock=Array((VILLAGER_TRADES[mob.profession]||VILLAGER_TRADES.farmer).length).fill(0);mob.tradeRestockTimer=DAY_LENGTH_SECONDS;mob.tradeUses=0;if(activeTradingVillager===mob)renderVillagerTrade();saveWorldNow();}
   }else if(mob.hostile&&started&&gameMode==='survival'){
@@ -2035,10 +2057,10 @@ function updateMobs(dt){
     if(mob.type==='ghast')mob.legs.forEach((tentacle,index)=>{tentacle.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;tentacle.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;});
     if(mob.type==='gloom')mob.legs.forEach((wisp,index)=>{wisp.rotation.x=Math.sin(mob.age*2.8+index)*.24;wisp.rotation.z=Math.cos(mob.age*2.1+index*.7)*.18;});
   }else if(moving){
-   if(mob.type==='villager')updateVillagerDoorInteraction(mob);
-   const nx=p.x+Math.sin(mob.dir)*mob.speed*dt,nz=p.z+Math.cos(mob.dir)*mob.speed*dt,ny=surfaceY(nx,nz);
-   if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!mobMovementBlocked(nx,ny,nz)){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);}
-   else if(mob.turnCooldown<=0){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}
+   if(mob.type==='villager'||mob.type==='iron_golem')updateVillagerDoorInteraction(mob);
+   const nx=p.x+Math.sin(mob.dir)*mob.speed*dt,nz=p.z+Math.cos(mob.dir)*mob.speed*dt,ny=mob.type==='villager'||mob.type==='iron_golem'?mobGroundY(nx,nz,p.y-mob.groundOffset):surfaceY(nx,nz);
+   if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!mobMovementBlocked(nx,ny,nz,mob.type)){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);if(mob.type==='villager')mob.pathBlockedTimer=0;}
+   else{if(mob.type==='villager')mob.pathBlockedTimer=(mob.pathBlockedTimer||0)+dt;if(mob.turnCooldown<=0){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}}
   }
   mob.mesh.rotation.y=mob.dir+Math.PI;mob.mesh.rotation.z=mob.hitTimer>0?Math.sin(mob.hitTimer*42)*.13:0;const hitScale=1+(mob.hitTimer>0?Math.sin((.22-mob.hitTimer)/.22*Math.PI)*.09:0);mob.mesh.scale.set(hitScale,1-hitScale*.12,hitScale);
   mob.legs.forEach((leg,index)=>{const diagonalPhase=(index===0||index===3)?0:Math.PI;if(mob.type==='phantom'){leg.rotation.z=Math.sin(mob.age*9)*.48*(index===0?1:-1);}else if(mob.type==='ghast'){leg.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;leg.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;}else if(mob.flying){leg.rotation.x=Math.sin(mob.age*3+index)*.12;}else{leg.rotation.x=moving?Math.sin(mob.age*8+diagonalPhase)*.48:0;leg.rotation.z=0;}});if(mob.arms?.length){mob.arms.forEach((arm,index)=>{const swing=moving?Math.sin(mob.age*8+index*Math.PI)*.12:0;arm.rotation.x=(mob.type==='zombie'?1.05:mob.type==='ice_titan'?(mob.attackAnim>0?-.95:0):0)+swing+(mob.hitTimer>0?-.18:0);});}
@@ -2771,7 +2793,7 @@ function generateStructureBlocks(chunk){
    const box=(x1,y1,z1,x2,y2,z2,type,filter=null)=>{
     for(let dx=Math.min(x1,x2);dx<=Math.max(x1,x2);dx++)for(let dy=Math.min(y1,y2);dy<=Math.max(y1,y2);dy++)for(let dz=Math.min(z1,z2);dz<=Math.max(z1,z2);dz++)if(!filter||filter(dx,dy,dz))put(dx,dy,dz,type);
    };
-   const houses=[[-16,-13,"farmer"],[0,-19,"librarian"],[16,-13,"armorer"],[-16,13,"butcher"],[0,19,"cleric"],[16,13,"farmer"]];
+   const houses=VILLAGE_RESIDENTS;
    const stations={farmer:"composter",librarian:"lectern",armorer:"blast_furnace",butcher:"smoker",cleric:"brewing_stand"};
    const buildHouse=(ox,oz,role,index)=>{
     const roof=index%3===0?"bricks":index%3===1?"planks":"stone_bricks";
@@ -2810,6 +2832,12 @@ function generateStructureBlocks(chunk){
     else{put(dx,1,dz,"farmland");if((dx+dz)%2===0)put(dx,2,dz,"wheat_crop");}
    }
    for(let dz=-8;dz<=8;dz++)put(24,1,dz,"gravel");
+   // Caminhos secundários ligam fazenda, mercado e curral à praça central.
+   for(let x=6;x<=24;x++)for(let dz=-1;dz<=1;dz++)put(x,1,dz,"gravel");
+   for(let step=0;step<=27;step++){const t=step/27,x=Math.round(t*30),z=Math.round(5+t*22);for(let w=-1;w<=1;w++)put(x,1,z+w,"gravel");}
+   for(let step=0;step<=30;step++){const t=step/30,x=-Math.round(t*30),z=Math.round(t*5);for(let w=-1;w<=1;w++)put(x,1,z+w,"gravel");}
+   // Iluminação da praça e dos cruzamentos para orientar os moradores à noite.
+   for(const [lx,lz] of [[-8,-8],[8,-8],[-8,8],[8,8],[20,4],[-24,8],[16,20]]){put(lx,1,lz,"cobblestone");put(lx,2,lz,"wood");put(lx,3,lz,"wood");put(lx,4,lz,"wood");put(lx,5,lz,"redstone_torch");}
    // A compact animal pen uses posts and rails of wood, leaving one entrance open.
    for(let dx=-34;dx<=-26;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx+30)===4||Math.abs(dz)===5){
     if(!(dx===-30&&dz===5)){put(dx,1,dz,"wood");if((dx+dz)%3===0)put(dx,2,dz,"wood");}
@@ -5532,8 +5560,19 @@ if(new URLSearchParams(location.search).has('test')){
     villageNpcSavedStates.set(id,saved);
     const restored={type:'villager',villageNpcId:id,mesh:{position:new THREE.Vector3()},health:20,tradeXp:0,tradeUses:0,tradeStock:[]};applyVillageNpcState(restored);
     const persistence=restored.mesh.position.x===7&&restored.mesh.position.y===8&&restored.mesh.position.z===9&&restored.health===12&&restored.tradeXp===7&&restored.tradeStock.length===6;
-    return {work,gathering,resting,validSchedule:work==='work'&&gathering==='gather'&&resting==='home',protectsResident,villagerDetectsThreat,allProfessionsHaveSixTrades,levels,workstations,persistence,healingWorks:(()=>{const mob={type:'iron_golem',dead:false,health:60},healed=healIronGolem(mob,25);return healed===25&&mob.health===85&&healIronGolem({...mob,health:100},25)===0;})()};
+    const childId='audit-village-child',childState={id:childId,type:'villager',villageId:'test-village',x:3,y:4,z:5,baby:true,growth:77,breedCooldown:12,profession:'farmer'};villageNpcSavedStates.set(childId,childState);const child={type:'villager',villageNpcId:childId,mesh:{position:new THREE.Vector3(),scale:{setScalar(value){this.value=value;}}},health:20,age:0,growth:120,baby:false,breedCooldown:0};applyVillageNpcState(child);const childPersistence=child.baby&&child.growth===77&&child.breedCooldown===12&&child.villageId==='test-village';
+    const grownId='audit-village-grown',grownState={id:grownId,type:'villager',villageId:'test-village',x:6,y:4,z:5,baby:false,growth:0,profession:'farmer'};villageNpcSavedStates.set(grownId,grownState);const grown={type:'villager',villageNpcId:grownId,mesh:{position:new THREE.Vector3(),scale:{setScalar(value){this.value=value;}}},health:20,age:120,growth:120,baby:true};applyVillageNpcState(grown);const grownChildPersistence=!grown.baby&&grown.growth===0;
+    const deadId='audit-village-dead',deadState={id:deadId,type:'villager',villageId:'test-village',dead:true};villageNpcSavedStates.set(deadId,deadState);const deathPersistence=collectVillageNpcStates().some(state=>state.id===deadId&&state.dead===true);
+    const residentLayout=VILLAGE_RESIDENTS.length===6&&new Set(VILLAGE_RESIDENTS.map(([x,z])=>x+','+z)).size===6&&VILLAGE_RESIDENTS.every(([x,z,role])=>Number.isFinite(x)&&Number.isFinite(z)&&!!VILLAGER_WORKSTATIONS[role]);
+    return {work,gathering,resting,validSchedule:work==='work'&&gathering==='gather'&&resting==='home',protectsResident,villagerDetectsThreat,allProfessionsHaveSixTrades,levels,workstations,persistence,childPersistence,grownChildPersistence,deathPersistence,residentLayout,healingWorks:(()=>{const mob={type:'iron_golem',dead:false,health:60},healed=healIronGolem(mob,25);return healed===25&&mob.health===85&&healIronGolem({...mob,health:100},25)===0;})()};
    }finally{dayNightTime=previousTime;mobs.length=0;mobs.push(...previousMobs);villageNpcSavedStates.clear();for(const [id,state] of previousStates)villageNpcSavedStates.set(id,state);}
+  },
+  auditVillageNavigation(x,z){
+   const plan=villagePlanForCell(Math.floor(x/128),Math.floor(z/128));if(!plan)return {floorFound:false,pathFound:false};
+   const [houseX,houseZ]=VILLAGE_RESIDENTS[0],homeX=plan.x+houseX-1.35,homeZ=plan.z+houseZ-1.35,doorX=plan.x+houseX+.5,doorZ=plan.z+houseZ+3.5;
+   for(let cx=Math.min(chunkCoord(homeX),chunkCoord(doorX));cx<=Math.max(chunkCoord(homeX),chunkCoord(doorX));cx++)for(let cz=Math.min(chunkCoord(homeZ),chunkCoord(doorZ));cz<=Math.max(chunkCoord(homeZ),chunkCoord(doorZ));cz++)generateChunk(cx,cz);
+   const floorY=mobGroundY(homeX,homeZ,plan.baseHeight+2),doorY=mobGroundY(doorX,doorZ,plan.baseHeight+2),path=findGroundMobPath(homeX,homeZ,doorX,doorZ,floorY),nearPath=findGroundMobPath(homeX,homeZ,homeX+1,homeZ,floorY),doorBottom=blocks.get(key(Math.floor(doorX),Math.floor(plan.baseHeight+2),Math.floor(doorZ)))?.type||null,doorUpper=blocks.get(key(Math.floor(doorX),Math.floor(plan.baseHeight+3),Math.floor(doorZ)))?.type||null;
+   return {floorFound:floorY!==null&&Math.abs(floorY-(plan.baseHeight+2))<.01,pathFound:path.length>0,pathEndsAtDoor:path.length>0&&Math.floor(path[path.length-1].x)===Math.floor(doorX)&&Math.floor(path[path.length-1].z)===Math.floor(doorZ),pathLength:path.length,nearPathLength:nearPath.length,doorY,baseHeight:plan.baseHeight,homeX,homeZ,doorX,doorZ,doorBottom,doorUpper};
   },
   auditVillagerDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);

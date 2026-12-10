@@ -91,6 +91,10 @@ try {
   if (!villagerDoorAudit.doorPassageCleared) failures.push('O aldeão não liberou o controle da porta após atravessá-la.');
   if (!villagerDoorAudit.removed) failures.push('A porta do teste de aldeão não foi removida corretamente.');
   console.log('Villager door regression:', JSON.stringify(villagerDoorAudit));
+  const villageNavigationAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditVillageNavigation(x, z), selectedVillages[0]);
+  if (!villageNavigationAudit.floorFound) failures.push('O aldeão não identifica o piso da casa abaixo do telhado.');
+  if (!villageNavigationAudit.pathFound || !villageNavigationAudit.pathEndsAtDoor) failures.push('O aldeão não encontra uma rota válida até a porta da casa.');
+  console.log('Village navigation regression:', JSON.stringify(villageNavigationAudit));
 
   const creativeTradeAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeVillagerTrade());
   if (!creativeTradeAudit.offerEnabled) failures.push('As ofertas de aldeão ficaram desabilitadas no criativo sem exigir pagamento.');
@@ -106,6 +110,9 @@ try {
   if (!villageSystemsAudit.allProfessionsHaveSixTrades || !villageSystemsAudit.levels) failures.push('As seis ofertas ou a progressão dos cinco níveis de comércio estão incompletas.');
   if (!villageSystemsAudit.workstations) failures.push('As profissões não estão associadas às estações de trabalho corretas.');
   if (!villageSystemsAudit.persistence) failures.push('A posição, vida ou progressão do aldeão não foi restaurada do salvamento.');
+  if (!villageSystemsAudit.childPersistence || !villageSystemsAudit.grownChildPersistence) failures.push('Filhotes e aldeões jovens não preservam crescimento após recarregar o mundo.');
+  if (!villageSystemsAudit.deathPersistence) failures.push('A morte de moradores não é preservada no salvamento.');
+  if (!villageSystemsAudit.residentLayout) failures.push('A população fixa da vila não corresponde às seis casas e profissões.');
   if (!villageSystemsAudit.healingWorks) failures.push('O golem não pode ser reparado corretamente com barras de ferro.');
   console.log('Village AI and golem defense regression:', JSON.stringify(villageSystemsAudit));
 
