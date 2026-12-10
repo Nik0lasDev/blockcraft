@@ -5571,8 +5571,8 @@ if(new URLSearchParams(location.search).has('test')){
    const plan=villagePlanForCell(Math.floor(x/128),Math.floor(z/128));if(!plan)return {floorFound:false,pathFound:false};
    const [houseX,houseZ]=VILLAGE_RESIDENTS[0],homeX=plan.x+houseX-1.35,homeZ=plan.z+houseZ-1.35,doorX=plan.x+houseX+.5,doorZ=plan.z+houseZ+3.5;
    for(let cx=Math.min(chunkCoord(homeX),chunkCoord(doorX));cx<=Math.max(chunkCoord(homeX),chunkCoord(doorX));cx++)for(let cz=Math.min(chunkCoord(homeZ),chunkCoord(doorZ));cz<=Math.max(chunkCoord(homeZ),chunkCoord(doorZ));cz++)generateChunk(cx,cz);
-   const floorY=mobGroundY(homeX,homeZ,plan.baseHeight+2),path=findGroundMobPath(homeX,homeZ,doorX,doorZ,floorY);
-   return {floorFound:floorY!==null&&Math.abs(floorY-(plan.baseHeight+2))<.01,pathFound:path.length>0,pathEndsAtDoor:path.length>0&&Math.floor(path[path.length-1].x)===Math.floor(doorX)&&Math.floor(path[path.length-1].z)===Math.floor(doorZ),pathLength:path.length};
+   const floorY=mobGroundY(homeX,homeZ,plan.baseHeight+2),doorY=mobGroundY(doorX,doorZ,plan.baseHeight+2),path=findGroundMobPath(homeX,homeZ,doorX,doorZ,floorY),nearPath=findGroundMobPath(homeX,homeZ,homeX+1,homeZ,floorY),doorBottom=blocks.get(key(Math.floor(doorX),Math.floor(plan.baseHeight+2),Math.floor(doorZ)))?.type||null,doorUpper=blocks.get(key(Math.floor(doorX),Math.floor(plan.baseHeight+3),Math.floor(doorZ)))?.type||null;
+   return {floorFound:floorY!==null&&Math.abs(floorY-(plan.baseHeight+2))<.01,pathFound:path.length>0,pathEndsAtDoor:path.length>0&&Math.floor(path[path.length-1].x)===Math.floor(doorX)&&Math.floor(path[path.length-1].z)===Math.floor(doorZ),pathLength:path.length,nearPathLength:nearPath.length,doorY,baseHeight:plan.baseHeight,homeX,homeZ,doorX,doorZ,doorBottom,doorUpper};
   },
   auditVillagerDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);
