@@ -1635,8 +1635,8 @@ function hasDirectSky(mob){
 function spawnVillagePopulation(){
  if(!villagePopulationReady||player.y<0)return;
  const reach=RENDER_DISTANCE*CHUNK_SIZE-24,cell=192;
- for(let cellX=Math.floor((player.x-reach-72)/cell);cellX<=Math.floor((player.x+reach+72)/cell);cellX++){
-  for(let cellZ=Math.floor((player.z-reach-72)/cell);cellZ<=Math.floor((player.z+reach+72)/cell);cellZ++){
+ for(let cellX=Math.floor((player.x-reach-80)/cell);cellX<=Math.floor((player.x+reach+80)/cell);cellX++){
+  for(let cellZ=Math.floor((player.z-reach-80)/cell);cellZ<=Math.floor((player.z+reach+80)/cell);cellZ++){
    const plan=villagePlanForCell(cellX,cellZ);
    if(!plan||spawnedVillageIds.has(plan.id)||Math.hypot(plan.x-player.x,plan.z-player.z)>reach)continue;
    let spawned=0;
@@ -2278,9 +2278,9 @@ function villagePlanForCell(cellX,cellZ){
  const biome=biomeAt(x,z);
  if(biome!=="plains"||riverProfileAt(x,z)){villagePlanCache.set(id,null);return null;}
  let low=Infinity,high=-Infinity,total=0,count=0;
- for(let dx=-12;dx<=12;dx+=4)for(let dz=-12;dz<=12;dz+=4){const h=baseTerrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);total+=h;count++;}
+ for(let dx=-48;dx<=48;dx+=8)for(let dz=-48;dz<=48;dz+=8){const h=baseTerrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);total+=h;count++;}
  if(high-low>6){villagePlanCache.set(id,null);return null;}
- const plan={id,cellX,cellZ,x,z,biome,baseHeight:Math.round(total/count),radius:60};
+ const plan={id,cellX,cellZ,x,z,biome,baseHeight:Math.round(total/count),radius:68};
  villagePlanCache.set(id,plan);return plan;
 }
 function villagePlanAt(x,z){
@@ -2783,7 +2783,7 @@ function generateBiomeStructures(chunk){
  b.commit();
 }
 function generateStructureBlocks(chunk){
- const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=192,margin=72,b=createStructureBuilder(chunk);
+ const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=192,margin=80,b=createStructureBuilder(chunk);
  for(let cellX=Math.floor((sx-margin)/cell);cellX<=Math.floor((ex+margin)/cell);cellX++){
   for(let cellZ=Math.floor((sz-margin)/cell);cellZ<=Math.floor((ez+margin)/cell);cellZ++){
    const plan=villagePlanForCell(cellX,cellZ);if(!plan)continue;
@@ -2837,7 +2837,7 @@ function generateStructureBlocks(chunk){
    for(let step=0;step<=36;step++){const t=step/36,x=Math.round(t*39),z=Math.round(5+t*28);for(let w=-1;w<=1;w++)put(x,1,z+w,"gravel");}
    for(let step=0;step<=40;step++){const t=step/40,x=-Math.round(t*40),z=Math.round(t*7);for(let w=-1;w<=1;w++)put(x,1,z+w,"gravel");}
    // Iluminação da praça e dos cruzamentos para orientar os moradores à noite.
-   for(const [lx,lz] of [[-10,-10],[10,-10],[-10,10],[10,10],[30,4],[-30,10],[26,28]]){put(lx,1,lz,"cobblestone");put(lx,2,lz,"wood");put(lx,3,lz,"wood");put(lx,4,lz,"wood");put(lx,5,lz,"redstone_torch");}
+   for(const [lx,lz] of [[-10,-10],[10,-10],[-10,10],[10,10],[28,-10],[-30,10],[26,28]]){put(lx,1,lz,"cobblestone");put(lx,2,lz,"wood");put(lx,3,lz,"wood");put(lx,4,lz,"wood");put(lx,5,lz,"redstone_torch");}
    // A compact animal pen uses posts and rails of wood, leaving one entrance open.
    for(let dx=-44;dx<=-36;dx++)for(let dz=-7;dz<=7;dz++)if(Math.abs(dx+40)===4||Math.abs(dz)===7){
     if(!(dx===-40&&dz===7)){put(dx,1,dz,"wood");if((dx+dz)%3===0)put(dx,2,dz,"wood");}
