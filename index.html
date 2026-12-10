@@ -5569,7 +5569,7 @@ if(new URLSearchParams(location.search).has('test')){
   auditVillageNavigation(x,z){
    const plan=villagePlanForCell(Math.floor(x/128),Math.floor(z/128));if(!plan)return {floorFound:false,pathFound:false};
    const [houseX,houseZ]=VILLAGE_RESIDENTS[0],homeX=plan.x+houseX-1.35,homeZ=plan.z+houseZ-1.35,doorX=plan.x+houseX+.5,doorZ=plan.z+houseZ+3.5;
-   generateChunk(chunkCoord(homeX),chunkCoord(homeZ));
+   for(let cx=Math.min(chunkCoord(homeX),chunkCoord(doorX));cx<=Math.max(chunkCoord(homeX),chunkCoord(doorX));cx++)for(let cz=Math.min(chunkCoord(homeZ),chunkCoord(doorZ));cz<=Math.max(chunkCoord(homeZ),chunkCoord(doorZ));cz++)generateChunk(cx,cz);
    const floorY=mobGroundY(homeX,homeZ,plan.baseHeight+2),path=findGroundMobPath(homeX,homeZ,doorX,doorZ,floorY);
    return {floorFound:floorY!==null&&Math.abs(floorY-(plan.baseHeight+2))<.01,pathFound:path.length>0,pathEndsAtDoor:path.length>0&&Math.floor(path[path.length-1].x)===Math.floor(doorX)&&Math.floor(path[path.length-1].z)===Math.floor(doorZ),pathLength:path.length};
   },
