@@ -95,6 +95,10 @@ try {
   if (!villageNavigationAudit.floorFound) failures.push('O aldeão não identifica o piso da casa abaixo do telhado.');
   if (!villageNavigationAudit.pathFound || !villageNavigationAudit.pathEndsAtDoor) failures.push('O aldeão não encontra uma rota válida até a porta da casa.');
   console.log('Village navigation regression:', JSON.stringify(villageNavigationAudit));
+  const villageScaleAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditVillageScale(x, z), selectedVillages[0]);
+  if (!villageScaleAudit.found || villageScaleAudit.cellSize !== 192 || villageScaleAudit.acceptancePercent !== 14 || villageScaleAudit.radius !== 68) failures.push('A escala ou a raridade das vilas não corresponde à configuração esperada.');
+  if (villageScaleAudit.houseSpanX !== 42 || villageScaleAudit.houseSpanZ !== 50 || villageScaleAudit.plazaHalfSize !== 8 || villageScaleAudit.farmArea !== 315 || villageScaleAudit.penArea !== 135 || villageScaleAudit.marketArea !== 81) failures.push('As estruturas da vila não foram ampliadas corretamente.');
+  console.log('Village scale regression:', JSON.stringify(villageScaleAudit));
 
   const creativeTradeAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeVillagerTrade());
   if (!creativeTradeAudit.offerEnabled) failures.push('As ofertas de aldeão ficaram desabilitadas no criativo sem exigir pagamento.');
