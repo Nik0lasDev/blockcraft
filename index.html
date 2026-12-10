@@ -1352,8 +1352,8 @@ const mobMaterials={
 const mobPartsGeometry={body:new THREE.BoxGeometry(.72,.62,1.05),head:new THREE.BoxGeometry(.48,.48,.48),leg:new THREE.BoxGeometry(.19,.48,.2),arm:new THREE.BoxGeometry(.18,.52,.18)};
 function makeMobPart(group,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
 function villagerProfessionAt(x,z){const roles=['farmer','librarian','armorer','butcher','cleric'];return roles[Math.abs(Math.floor(hash2(Math.floor(x)+911,Math.floor(z)-337)*100000))%roles.length];}
-const VILLAGE_CELL_SIZE=192,VILLAGE_MIN_ROLL=.72,VILLAGE_RADIUS=68;
-const VILLAGE_RESIDENTS=[[-21,-17,'farmer'],[0,-25,'librarian'],[21,-17,'armorer'],[-21,17,'butcher'],[0,25,'cleric'],[21,17,'farmer']];
+const VILLAGE_CELL_SIZE=192,VILLAGE_MIN_ROLL=.72,VILLAGE_RADIUS=78;
+const VILLAGE_RESIDENTS=[[-21,-17,'farmer'],[0,-25,'librarian'],[21,-17,'armorer'],[-21,17,'butcher'],[0,25,'cleric'],[21,17,'farmer'],[-32,-20,'farmer'],[32,20,'librarian']];
 const VILLAGER_WORKSTATIONS={farmer:'composter',librarian:'lectern',armorer:'blast_furnace',butcher:'smoker',cleric:'brewing_stand'};
 function villagerTradeLevel(mob){return Math.min(5,1+Math.floor(Math.max(0,mob?.tradeXp||0)/5));}
 function villageActivityAt(time){const daylight=Math.sin(time*Math.PI*2);if(daylight<=.12||time<.08)return 'home';if(time<.34)return 'work';if(time<.43)return 'gather';return 'home';}
@@ -2279,7 +2279,7 @@ function villagePlanForCell(cellX,cellZ){
  const biome=biomeAt(x,z);
  if(biome!=="plains"||riverProfileAt(x,z)){villagePlanCache.set(id,null);return null;}
  let low=Infinity,high=-Infinity,total=0,count=0;
- for(let dx=-48;dx<=48;dx+=8)for(let dz=-48;dz<=48;dz+=8){const h=baseTerrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);total+=h;count++;}
+ for(let dx=-56;dx<=56;dx+=8)for(let dz=-56;dz<=56;dz+=8){const h=baseTerrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);total+=h;count++;}
  if(high-low>6){villagePlanCache.set(id,null);return null;}
  const plan={id,cellX,cellZ,x,z,biome,baseHeight:Math.round(total/count),radius:VILLAGE_RADIUS};
  villagePlanCache.set(id,plan);return plan;
@@ -5564,7 +5564,7 @@ if(new URLSearchParams(location.search).has('test')){
     const childId='audit-village-child',childState={id:childId,type:'villager',villageId:'test-village',x:3,y:4,z:5,baby:true,growth:77,breedCooldown:12,profession:'farmer'};villageNpcSavedStates.set(childId,childState);const child={type:'villager',villageNpcId:childId,mesh:{position:new THREE.Vector3(),scale:{setScalar(value){this.value=value;}}},health:20,age:0,growth:120,baby:false,breedCooldown:0};applyVillageNpcState(child);const childPersistence=child.baby&&child.growth===77&&child.breedCooldown===12&&child.villageId==='test-village';
     const grownId='audit-village-grown',grownState={id:grownId,type:'villager',villageId:'test-village',x:6,y:4,z:5,baby:false,growth:0,profession:'farmer'};villageNpcSavedStates.set(grownId,grownState);const grown={type:'villager',villageNpcId:grownId,mesh:{position:new THREE.Vector3(),scale:{setScalar(value){this.value=value;}}},health:20,age:120,growth:120,baby:true};applyVillageNpcState(grown);const grownChildPersistence=!grown.baby&&grown.growth===0;
     const deadId='audit-village-dead',deadState={id:deadId,type:'villager',villageId:'test-village',dead:true};villageNpcSavedStates.set(deadId,deadState);const deathPersistence=collectVillageNpcStates().some(state=>state.id===deadId&&state.dead===true);
-    const residentLayout=VILLAGE_RESIDENTS.length===6&&new Set(VILLAGE_RESIDENTS.map(([x,z])=>x+','+z)).size===6&&VILLAGE_RESIDENTS.every(([x,z,role])=>Number.isFinite(x)&&Number.isFinite(z)&&!!VILLAGER_WORKSTATIONS[role]);
+    const residentLayout=VILLAGE_RESIDENTS.length===8&&new Set(VILLAGE_RESIDENTS.map(([x,z])=>x+','+z)).size===6&&VILLAGE_RESIDENTS.every(([x,z,role])=>Number.isFinite(x)&&Number.isFinite(z)&&!!VILLAGER_WORKSTATIONS[role]);
     return {work,gathering,resting,validSchedule:work==='work'&&gathering==='gather'&&resting==='home',protectsResident,villagerDetectsThreat,allProfessionsHaveSixTrades,levels,workstations,persistence,childPersistence,grownChildPersistence,deathPersistence,residentLayout,healingWorks:(()=>{const mob={type:'iron_golem',dead:false,health:60},healed=healIronGolem(mob,25);return healed===25&&mob.health===85&&healIronGolem({...mob,health:100},25)===0;})()};
    }finally{dayNightTime=previousTime;mobs.length=0;mobs.push(...previousMobs);villageNpcSavedStates.clear();for(const [id,state] of previousStates)villageNpcSavedStates.set(id,state);}
   },
@@ -5578,7 +5578,7 @@ if(new URLSearchParams(location.search).has('test')){
   auditVillageScale(x,z){
    const plan=villagePlanForCell(Math.floor(x/VILLAGE_CELL_SIZE),Math.floor(z/VILLAGE_CELL_SIZE));if(!plan)return {found:false};
    const xs=VILLAGE_RESIDENTS.map(([hx])=>hx),zs=VILLAGE_RESIDENTS.map(([,hz])=>hz);
-   return {found:true,cellSize:VILLAGE_CELL_SIZE,acceptancePercent:(1-VILLAGE_MIN_ROLL)*50,radius:plan.radius,houseSpanX:Math.max(...xs)-Math.min(...xs),houseSpanZ:Math.max(...zs)-Math.min(...zs),plazaHalfSize:8,farmArea:15*21,penArea:9*15,marketArea:9*9};
+   return {found:true,cellSize:VILLAGE_CELL_SIZE,acceptancePercent:(1-VILLAGE_MIN_ROLL)*50,radius:plan.radius,residentCount:VILLAGE_RESIDENTS.length,houseSpanX:Math.max(...xs)-Math.min(...xs),houseSpanZ:Math.max(...zs)-Math.min(...zs),plazaHalfSize:8,farmArea:15*21,penArea:9*15,marketArea:9*9};
   },
   auditVillagerDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);
