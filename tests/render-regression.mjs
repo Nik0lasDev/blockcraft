@@ -96,7 +96,7 @@ try {
   if (!villageNavigationAudit.pathFound || !villageNavigationAudit.pathEndsAtDoor) failures.push('O aldeão não encontra uma rota válida até a porta da casa.');
   console.log('Village navigation regression:', JSON.stringify(villageNavigationAudit));
   const villageScaleAudit = await page.evaluate(({ x, z }) => window.__blockcraftTest.auditVillageScale(x, z), selectedVillages[0]);
-  if (!villageScaleAudit.found || villageScaleAudit.cellSize !== 192 || villageScaleAudit.acceptancePercent !== 20 || villageScaleAudit.radius !== 78) failures.push('A escala ou a raridade das vilas não corresponde à configuração esperada.');
+  if (!villageScaleAudit.found || villageScaleAudit.cellSize !== 192 || villageScaleAudit.acceptancePercent !== 60 || villageScaleAudit.radius !== 78) failures.push('A escala ou a raridade das vilas não corresponde à configuração esperada.');
   if (villageScaleAudit.residentCount !== 8 || villageScaleAudit.houseSpanX !== 64 || villageScaleAudit.houseSpanZ !== 50 || villageScaleAudit.plazaHalfSize !== 8 || villageScaleAudit.farmArea !== 315 || villageScaleAudit.penArea !== 135 || villageScaleAudit.marketArea !== 81) failures.push('As estruturas ou a população da vila não foram ampliadas corretamente.');
   console.log('Village scale regression:', JSON.stringify(villageScaleAudit));
 
