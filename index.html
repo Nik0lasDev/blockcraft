@@ -1641,21 +1641,21 @@ function spawnVillagePopulation(){
    if(!plan||spawnedVillageIds.has(plan.id)||Math.hypot(plan.x-player.x,plan.z-player.z)>reach)continue;
    let spawned=0;
    for(let index=0;index<VILLAGE_RESIDENTS.length;index++){
-    const [houseX,houseZ,role]=VILLAGE_RESIDENTS[index],x=plan.x+houseX-1.35,z=plan.z+houseZ-1.35,y=mobGroundY(x,z,plan.baseHeight+2);if(y===null)continue;
-    const villager=createMob('villager',x,y,z,role);villager.villageId=plan.id;villager.villageNpcId=plan.id+':villager:'+index;villager.villageCenterX=plan.x;villager.villageCenterZ=plan.z;
+    const [houseX,houseZ,role]=VILLAGE_RESIDENTS[index],npcId=plan.id+':villager:'+index;if(villageNpcSavedStates.get(npcId)?.dead)continue;const x=plan.x+houseX-1.35,z=plan.z+houseZ-1.35,y=mobGroundY(x,z,plan.baseHeight+2);if(y===null)continue;
+    const villager=createMob('villager',x,y,z,role);villager.villageId=plan.id;villager.villageNpcId=npcId;villager.villageCenterX=plan.x;villager.villageCenterZ=plan.z;
     villager.homeX=plan.x+houseX-1.35;villager.homeZ=plan.z+houseZ-1.35;villager.workX=plan.x+houseX+1.35;villager.workZ=plan.z+houseZ+1.35;
     const gatherAngle=index*Math.PI*2/VILLAGE_RESIDENTS.length;villager.villageGatherX=plan.x+Math.cos(gatherAngle)*4.1;villager.villageGatherZ=plan.z+Math.sin(gatherAngle)*4.1;
     villager.tradeStock=Array(6).fill(0);applyVillageNpcState(villager);spawned++;
    }
    for(let index=0;index<2;index++){
-    const [dx,dz]=[[3,4],[-3,-4]][index],x=plan.x+dx,z=plan.z+dz,y=surfaceY(x,z);
-    if(y!==null){const golem=createMob('iron_golem',x,y,z);golem.villageId=plan.id;golem.villageNpcId=plan.id+':golem:'+index;golem.villageCenterX=plan.x;golem.villageCenterZ=plan.z;applyVillageNpcState(golem);spawned++;}
+    const [dx,dz]=[[3,4],[-3,-4]][index],npcId=plan.id+':golem:'+index;if(villageNpcSavedStates.get(npcId)?.dead)continue;const x=plan.x+dx,z=plan.z+dz,y=surfaceY(x,z);
+    if(y!==null){const golem=createMob('iron_golem',x,y,z);golem.villageId=plan.id;golem.villageNpcId=npcId;golem.villageCenterX=plan.x;golem.villageCenterZ=plan.z;applyVillageNpcState(golem);spawned++;}
    }
    for(const saved of villageNpcSavedStates.values()){
-    if(saved.type!=='villager'||saved.villageId!==plan.id||!saved.baby||!saved.id.startsWith(plan.id+':child:')||mobs.some(mob=>mob.villageNpcId===saved.id))continue;
+    if(saved.type!=='villager'||saved.villageId!==plan.id||saved.dead||!saved.id.startsWith(plan.id+':child:')||mobs.some(mob=>mob.villageNpcId===saved.id))continue;
     const child=createMob('villager',saved.x,saved.y,saved.z,saved.profession);child.villageId=plan.id;child.villageNpcId=saved.id;applyVillageNpcState(child);spawned++;
    }
-   if(spawned)spawnedVillageIds.add(plan.id);
+   spawnedVillageIds.add(plan.id);
   }
  }
 }
@@ -1799,7 +1799,7 @@ function killMob(mob){
  else if(mob.type==='sand_colossus'){for(let i=0;i<10;i++)drop('hard_sandstone_powder');desertBoss=mobs.find(candidate=>candidate.type==='sand_colossus'&&!candidate.dead)||null;desertBossDefeated=!desertBoss;saveWorldNow();notify('O Colosso das Dunas foi derrotado!');}
  else if(mob.type==='ice_titan'){for(let i=0;i<8;i++)drop('magic_ore');for(let i=0;i<4;i++)drop('diamond');drop('ice_spellbook');iceBoss=mobs.find(candidate=>candidate.type==='ice_titan'&&!candidate.dead)||null;iceBossDefeated=!iceBoss;iceBossSpawned=!!iceBoss;saveWorldNow();notify('O Titã Glacial foi derrotado!');}
  else if(mob.type==='iron_golem')for(let i=0;i<3+Math.floor(Math.random()*3);i++)drop('iron_ingot');
- if(mob.villageNpcId)villageNpcSavedStates.delete(mob.villageNpcId);
+ if(mob.villageNpcId)villageNpcSavedStates.set(mob.villageNpcId,{id:mob.villageNpcId,type:mob.type,villageId:mob.villageId,dead:true});
  notify(mob.hostile?'Criatura derrotada':'Animal derrotado');saveWorldNow();
 }
 function damageMob(mob,amount,applyKnockback=true,attacker=null){
