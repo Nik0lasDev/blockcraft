@@ -99,6 +99,15 @@ try {
   if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
+  const villageSystemsAudit = await page.evaluate(() => window.__blockcraftTest.auditVillageSystems());
+  if (!villageSystemsAudit.validSchedule) failures.push('A rotina diária dos aldeões não alterna corretamente entre trabalho, encontro e descanso.');
+  if (!villageSystemsAudit.protectsResident) failures.push('O golem não identifica ameaças próximas aos aldeões da própria vila.');
+  if (!villageSystemsAudit.villagerDetectsThreat) failures.push('O aldeão não identifica uma criatura hostil próxima.');
+  if (!villageSystemsAudit.allProfessionsHaveFourTrades || !villageSystemsAudit.levels) failures.push('As profissões ou a progressão dos níveis de comércio estão incompletas.');
+  if (!villageSystemsAudit.workstations) failures.push('As profissões não estão associadas às estações de trabalho corretas.');
+  if (!villageSystemsAudit.persistence) failures.push('A posição, vida ou progressão do aldeão não foi restaurada do salvamento.');
+  console.log('Village AI and golem defense regression:', JSON.stringify(villageSystemsAudit));
+
   const creativeDesertAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeDesertItems());
   if (!creativeDesertAudit.category.startsWith('Deserto') || !creativeDesertAudit.categoryVisible || !creativeDesertAudit.categoryClicked) failures.push('A categoria Deserto não está acessível por clique no inventário criativo.');
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
