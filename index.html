@@ -5578,7 +5578,7 @@ if(new URLSearchParams(location.search).has('test')){
   auditVillageScale(x,z){
    const plan=villagePlanForCell(Math.floor(x/VILLAGE_CELL_SIZE),Math.floor(z/VILLAGE_CELL_SIZE));if(!plan)return {found:false};
    const xs=VILLAGE_RESIDENTS.map(([hx])=>hx),zs=VILLAGE_RESIDENTS.map(([,hz])=>hz);
-   return {found:true,cellSize:VILLAGE_CELL_SIZE,acceptancePercent:(1-VILLAGE_MIN_ROLL)*50,radius:plan.radius,residentCount:VILLAGE_RESIDENTS.length,houseSpanX:Math.max(...xs)-Math.min(...xs),houseSpanZ:Math.max(...zs)-Math.min(...zs),plazaHalfSize:8,farmArea:15*21,penArea:9*15,marketArea:9*9};
+   return {found:true,cellSize:VILLAGE_CELL_SIZE,acceptancePercent:Math.round((1-VILLAGE_MIN_ROLL)*1000)/10,radius:plan.radius,residentCount:VILLAGE_RESIDENTS.length,houseSpanX:Math.max(...xs)-Math.min(...xs),houseSpanZ:Math.max(...zs)-Math.min(...zs),plazaHalfSize:8,farmArea:15*21,penArea:9*15,marketArea:9*9};
   },
   auditVillagerDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);
