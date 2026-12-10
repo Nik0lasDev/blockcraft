@@ -107,6 +107,12 @@ try {
   if (!creativeTradeAudit.paymentPreserved) failures.push('A troca no criativo consumiu os itens de pagamento.');
   console.log('Creative villager trade regression:', JSON.stringify(creativeTradeAudit));
 
+  const farmingAudit = await page.evaluate(() => window.__blockcraftTest.auditFarming());
+  if (!farmingAudit.tilled || !farmingAudit.planted || !farmingAudit.startsYoung) failures.push('A enxada não prepara o solo ou as sementes não podem ser plantadas.');
+  if (!farmingAudit.hydrated || !farmingAudit.grows) failures.push('A irrigação ou o crescimento gradual do trigo não funciona.');
+  if (!farmingAudit.seedAvailable || !farmingAudit.harvestDrops) failures.push('As sementes ou a progressão da plantação estão incompletas.');
+  console.log('Farming regression:', JSON.stringify(farmingAudit));
+
   const villageSystemsAudit = await page.evaluate(() => window.__blockcraftTest.auditVillageSystems());
   if (!villageSystemsAudit.validSchedule) failures.push('A rotina diária dos aldeões não alterna corretamente entre trabalho, encontro e descanso.');
   if (!villageSystemsAudit.protectsResident) failures.push('O golem não identifica ameaças próximas aos aldeões da própria vila.');
