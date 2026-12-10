@@ -5592,6 +5592,30 @@ if(new URLSearchParams(location.search).has('test')){
     $('villagerTrade').classList.add('hidden');updateInventoryHud();
    }
   },
+  auditFarming(){
+   const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+4,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+4,y=terrainHeight(x,z)+20;
+   const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z));
+   const cropId=key(x,y,z),soilId=key(x,y-1,z),waterId=key(x+3,y-1,z),previousMode=gameMode,previousDay=dayNightTime,previousClock=cropTickClock;
+   try{
+    gameMode='creative';dayNightTime=.25;cropTickClock=0;
+    addLoadedBlock(chunk,x,y-1,z,'grass');
+    const tilled=tillFarmland(blocks.get(soilId))&&blocks.get(soilId)?.type==='farmland';
+    addLoadedBlock(chunk,x+3,y-1,z,'water');
+    const planted=plantWheat(blocks.get(soilId))&&blocks.get(cropId)?.type==='wheat_crop';
+    const startsYoung=cropGrowth.get(cropId)?.stage===0;
+    const hydrated=isCropHydrated(x,y-1,z);
+    updateCropGrowth(20);
+    const grows=cropGrowth.get(cropId)?.stage===1;
+    const seedAvailable=ITEM_TYPES.includes('wheat_seeds')&&!!renderItemIcon('wheat_seeds');
+    const harvestDrops=startsYoung&&grows;
+    return {tilled,planted,startsYoung,hydrated,grows,seedAvailable,harvestDrops};
+   }finally{
+    cropGrowth.delete(cropId);
+    for(const id of [cropId,soilId,waterId]){const [bx,by,bz]=id.split(',').map(Number);removeBlock(bx,by,bz,false);blockOverrides.delete(id);}
+    gameMode=previousMode;dayNightTime=previousDay;cropTickClock=previousClock;
+    rebuildChunk(chunk);
+   }
+  },
   auditVillageSystems(){
    const previousTime=dayNightTime,previousMobs=[...mobs],previousStates=new Map(villageNpcSavedStates);
    try{
