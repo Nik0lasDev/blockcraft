@@ -1881,9 +1881,10 @@ function updateVillagerDoorInteraction(mob){
  if(!playerNear&&!anotherMobNear)setDoorOpenForMob(door,false);
  mob.doorPassageId=null;
 }
-function mobMovementBlocked(x,y,z){
- const bx=Math.floor(x),by=Math.floor(y)+1,bz=Math.floor(z),block=blocks.get(key(bx,by,bz));
- if(!block)return false;
+function mobMovementBlocked(x,y,z,mobType=null){
+ const bx=Math.floor(x),by=Math.floor(y)+1,bz=Math.floor(z);
+ if(mobType==='villager'||mobType==='iron_golem'){const feet=blocks.get(key(bx,Math.floor(y),bz));if(feet&&feet.type!=='door_bottom'&&feet.type!=='door_top'&&blockCollisionHeight(feet)!==null)return true;}
+ const block=blocks.get(key(bx,by,bz));if(!block)return false;
  if(block.type==='door_bottom'||block.type==='door_top'){const bottom=block.type==='door_top'?blocks.get(key(bx,by-1,bz)):block;return !(bottom&&doorStates.get(key(bx,bottom.y,bz))?.open);}
  return true;
 }
@@ -1895,7 +1896,7 @@ function findGroundMobPath(startX,startZ,targetX,targetZ,referenceY=null,maxNode
  const pop=()=>{const first=open[0],last=open.pop();if(open.length){let index=0;while(true){let child=index*2+1;if(child>=open.length)break;if(child+1<open.length&&open[child+1].f<open[child].f)child++;if(open[child].f>=last.f)break;open[index]=open[child];index=child;}open[index]=last;}return first;};
  push({id:startId,x:sx,z:sz,y:startY,g:0,f:Math.abs(gx-sx)+Math.abs(gz-sz)});
  while(open.length&&expanded<maxNodes){const current=pop();if(current.g!==costs.get(current.id))continue;expanded++;if(current.x===gx&&current.z===gz){found=current.id;break;}
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=current.x+dx,z=current.z+dz,id=key(x,0,z);if(Math.abs(x-sx)+Math.abs(z-sz)>42)continue;const y=mobGroundY(x+.5,z+.5,current.y);if(y===null||Math.abs(y-current.y)>1.05)continue;let blocked=false;for(const level of [Math.floor(y)+1,Math.floor(y)+2]){const block=blocks.get(key(x,level,z));if(block&&block.type!=='door_bottom'&&block.type!=='door_top'&&blockCollisionHeight(block)!==null){blocked=true;break;}}if(blocked)continue;const g=current.g+1+Math.abs(y-current.y)*.6;if(g>=(costs.get(id)??Infinity))continue;costs.set(id,g);nodes.set(id,{x,z,y,parent:current.id});push({id,x,z,y,g,f:g+Math.abs(gx-x)+Math.abs(gz-z)});}
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=current.x+dx,z=current.z+dz,id=key(x,0,z);if(Math.abs(x-sx)+Math.abs(z-sz)>42)continue;const y=mobGroundY(x+.5,z+.5,current.y);if(y===null||Math.abs(y-current.y)>1.05)continue;let blocked=false;for(const level of [Math.floor(y),Math.floor(y)+1]){const block=blocks.get(key(x,level,z));if(block&&block.type!=='door_bottom'&&block.type!=='door_top'&&blockCollisionHeight(block)!==null){blocked=true;break;}}if(blocked)continue;const g=current.g+1+Math.abs(y-current.y)*.6;if(g>=(costs.get(id)??Infinity))continue;costs.set(id,g);nodes.set(id,{x,z,y,parent:current.id});push({id,x,z,y,g,f:g+Math.abs(gx-x)+Math.abs(gz-z)});}
  }
  if(!found)return [];const path=[];for(let id=found;id&&id!==startId;){const node=nodes.get(id);path.push({x:node.x+.5,y:node.y,z:node.z+.5});id=node.parent;}return path.reverse();
 }
@@ -2058,7 +2059,7 @@ function updateMobs(dt){
   }else if(moving){
    if(mob.type==='villager')updateVillagerDoorInteraction(mob);
    const nx=p.x+Math.sin(mob.dir)*mob.speed*dt,nz=p.z+Math.cos(mob.dir)*mob.speed*dt,ny=mob.type==='villager'||mob.type==='iron_golem'?mobGroundY(nx,nz,p.y-mob.groundOffset):surfaceY(nx,nz);
-   if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!mobMovementBlocked(nx,ny,nz)){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);if(mob.type==='villager')mob.pathBlockedTimer=0;}
+   if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!mobMovementBlocked(nx,ny,nz,mob.type)){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);if(mob.type==='villager')mob.pathBlockedTimer=0;}
    else{if(mob.type==='villager')mob.pathBlockedTimer=(mob.pathBlockedTimer||0)+dt;if(mob.turnCooldown<=0){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}}
   }
   mob.mesh.rotation.y=mob.dir+Math.PI;mob.mesh.rotation.z=mob.hitTimer>0?Math.sin(mob.hitTimer*42)*.13:0;const hitScale=1+(mob.hitTimer>0?Math.sin((.22-mob.hitTimer)/.22*Math.PI)*.09:0);mob.mesh.scale.set(hitScale,1-hitScale*.12,hitScale);
