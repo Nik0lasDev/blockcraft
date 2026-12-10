@@ -5525,7 +5525,7 @@ if(new URLSearchParams(location.search).has('test')){
     mobs.push(villager,threat,distant);
     const protectsResident=findGolemThreat(golem)===threat;
     const villagerDetectsThreat=findVillagerThreat(villager,13)===threat;
-    const trades=Object.values(VILLAGER_TRADES),allProfessionsHaveFourTrades=trades.length===5&&trades.every(offers=>offers.length===6&&offers.map(offer=>offer.level).join(',')==='1,1,2,3,4,5'),levels=villagerTradeLevel({tradeXp:0})===1&&villagerTradeLevel({tradeXp:5})===2&&villagerTradeLevel({tradeXp:10})===3&&villagerTradeLevel({tradeXp:50})===5;
+    const trades=Object.values(VILLAGER_TRADES),allProfessionsHaveSixTrades=trades.length===5&&trades.every(offers=>offers.length===6&&offers.map(offer=>offer.level).join(',')==='1,1,2,3,4,5'),levels=villagerTradeLevel({tradeXp:0})===1&&villagerTradeLevel({tradeXp:5})===2&&villagerTradeLevel({tradeXp:10})===3&&villagerTradeLevel({tradeXp:50})===5;
     const workstations=Object.keys(VILLAGER_WORKSTATIONS).length===5&&Object.entries(VILLAGER_WORKSTATIONS).every(([role,type])=>['farmer','librarian','armorer','butcher','cleric'].includes(role)&&typeof type==='string');
     const id='audit-village-npc',saved={id,type:'villager',x:7,y:8,z:9,dir:1.2,health:12,tradeXp:7,tradeUses:3,tradeStock:[1,2,3,4]};
     villageNpcSavedStates.set(id,saved);
