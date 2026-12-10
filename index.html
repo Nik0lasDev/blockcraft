@@ -1352,6 +1352,7 @@ const mobMaterials={
 const mobPartsGeometry={body:new THREE.BoxGeometry(.72,.62,1.05),head:new THREE.BoxGeometry(.48,.48,.48),leg:new THREE.BoxGeometry(.19,.48,.2),arm:new THREE.BoxGeometry(.18,.52,.18)};
 function makeMobPart(group,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
 function villagerProfessionAt(x,z){const roles=['farmer','librarian','armorer','butcher','cleric'];return roles[Math.abs(Math.floor(hash2(Math.floor(x)+911,Math.floor(z)-337)*100000))%roles.length];}
+const VILLAGE_CELL_SIZE=192,VILLAGE_MIN_ROLL=.72,VILLAGE_RADIUS=68;
 const VILLAGE_RESIDENTS=[[-21,-17,'farmer'],[0,-25,'librarian'],[21,-17,'armorer'],[-21,17,'butcher'],[0,25,'cleric'],[21,17,'farmer']];
 const VILLAGER_WORKSTATIONS={farmer:'composter',librarian:'lectern',armorer:'blast_furnace',butcher:'smoker',cleric:'brewing_stand'};
 function villagerTradeLevel(mob){return Math.min(5,1+Math.floor(Math.max(0,mob?.tradeXp||0)/5));}
@@ -1634,9 +1635,9 @@ function hasDirectSky(mob){
 }
 function spawnVillagePopulation(){
  if(!villagePopulationReady||player.y<0)return;
- const reach=RENDER_DISTANCE*CHUNK_SIZE-24,cell=192;
- for(let cellX=Math.floor((player.x-reach-80)/cell);cellX<=Math.floor((player.x+reach+80)/cell);cellX++){
-  for(let cellZ=Math.floor((player.z-reach-80)/cell);cellZ<=Math.floor((player.z+reach+80)/cell);cellZ++){
+ const reach=RENDER_DISTANCE*CHUNK_SIZE-24,cell=VILLAGE_CELL_SIZE,margin=VILLAGE_RADIUS+12;
+ for(let cellX=Math.floor((player.x-reach-margin)/cell);cellX<=Math.floor((player.x+reach+margin)/cell);cellX++){
+  for(let cellZ=Math.floor((player.z-reach-margin)/cell);cellZ<=Math.floor((player.z+reach+margin)/cell);cellZ++){
    const plan=villagePlanForCell(cellX,cellZ);
    if(!plan||spawnedVillageIds.has(plan.id)||Math.hypot(plan.x-player.x,plan.z-player.z)>reach)continue;
    let spawned=0;
@@ -2272,19 +2273,19 @@ function isNearRiverWater(x,z,radius=1){
 function villagePlanForCell(cellX,cellZ){
  const id=cellX+','+cellZ;if(villagePlanCache.has(id))return villagePlanCache.get(id);
  const roll=hash2(cellX+2711,cellZ-1907);
- if(roll<.72){villagePlanCache.set(id,null);return null;}
- const x=cellX*192+96+Math.round(hash2(cellX+173,cellZ-811)*12),z=cellZ*192+96+Math.round(hash2(cellX-419,cellZ+557)*12);
+ if(roll<VILLAGE_MIN_ROLL){villagePlanCache.set(id,null);return null;}
+ const x=cellX*VILLAGE_CELL_SIZE+VILLAGE_CELL_SIZE/2+Math.round(hash2(cellX+173,cellZ-811)*12),z=cellZ*VILLAGE_CELL_SIZE+VILLAGE_CELL_SIZE/2+Math.round(hash2(cellX-419,cellZ+557)*12);
  if(Math.hypot(x,z)<22){villagePlanCache.set(id,null);return null;}
  const biome=biomeAt(x,z);
  if(biome!=="plains"||riverProfileAt(x,z)){villagePlanCache.set(id,null);return null;}
  let low=Infinity,high=-Infinity,total=0,count=0;
  for(let dx=-48;dx<=48;dx+=8)for(let dz=-48;dz<=48;dz+=8){const h=baseTerrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);total+=h;count++;}
  if(high-low>6){villagePlanCache.set(id,null);return null;}
- const plan={id,cellX,cellZ,x,z,biome,baseHeight:Math.round(total/count),radius:68};
+ const plan={id,cellX,cellZ,x,z,biome,baseHeight:Math.round(total/count),radius:VILLAGE_RADIUS};
  villagePlanCache.set(id,plan);return plan;
 }
 function villagePlanAt(x,z){
- const plan=villagePlanForCell(Math.floor(x/192),Math.floor(z/192));
+ const plan=villagePlanForCell(Math.floor(x/VILLAGE_CELL_SIZE),Math.floor(z/VILLAGE_CELL_SIZE));
  return plan&&Math.hypot(x-plan.x,z-plan.z)<=plan.radius?plan:null;
 }
 function terrainHeight(x,z,riverProfile=undefined){
@@ -2783,7 +2784,7 @@ function generateBiomeStructures(chunk){
  b.commit();
 }
 function generateStructureBlocks(chunk){
- const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=192,margin=80,b=createStructureBuilder(chunk);
+ const sx=chunk.cx*CHUNK_SIZE,sz=chunk.cz*CHUNK_SIZE,ex=sx+CHUNK_SIZE-1,ez=sz+CHUNK_SIZE-1,cell=VILLAGE_CELL_SIZE,margin=VILLAGE_RADIUS+12,b=createStructureBuilder(chunk);
  for(let cellX=Math.floor((sx-margin)/cell);cellX<=Math.floor((ex+margin)/cell);cellX++){
   for(let cellZ=Math.floor((sz-margin)/cell);cellZ<=Math.floor((ez+margin)/cell);cellZ++){
    const plan=villagePlanForCell(cellX,cellZ);if(!plan)continue;
@@ -5568,11 +5569,16 @@ if(new URLSearchParams(location.search).has('test')){
    }finally{dayNightTime=previousTime;mobs.length=0;mobs.push(...previousMobs);villageNpcSavedStates.clear();for(const [id,state] of previousStates)villageNpcSavedStates.set(id,state);}
   },
   auditVillageNavigation(x,z){
-   const plan=villagePlanForCell(Math.floor(x/192),Math.floor(z/192));if(!plan)return {floorFound:false,pathFound:false};
+   const plan=villagePlanForCell(Math.floor(x/VILLAGE_CELL_SIZE),Math.floor(z/VILLAGE_CELL_SIZE));if(!plan)return {floorFound:false,pathFound:false};
    const [houseX,houseZ]=VILLAGE_RESIDENTS[0],homeX=plan.x+houseX-1.35,homeZ=plan.z+houseZ-1.35,doorX=plan.x+houseX+.5,doorZ=plan.z+houseZ+3.5;
    for(let cx=Math.min(chunkCoord(homeX),chunkCoord(doorX));cx<=Math.max(chunkCoord(homeX),chunkCoord(doorX));cx++)for(let cz=Math.min(chunkCoord(homeZ),chunkCoord(doorZ));cz<=Math.max(chunkCoord(homeZ),chunkCoord(doorZ));cz++)generateChunk(cx,cz);
    const floorY=mobGroundY(homeX,homeZ,plan.baseHeight+2),doorY=mobGroundY(doorX,doorZ,plan.baseHeight+2),path=findGroundMobPath(homeX,homeZ,doorX,doorZ,floorY),nearPath=findGroundMobPath(homeX,homeZ,homeX+1,homeZ,floorY),doorBottom=blocks.get(key(Math.floor(doorX),Math.floor(plan.baseHeight+2),Math.floor(doorZ)))?.type||null,doorUpper=blocks.get(key(Math.floor(doorX),Math.floor(plan.baseHeight+3),Math.floor(doorZ)))?.type||null;
    return {floorFound:floorY!==null&&Math.abs(floorY-(plan.baseHeight+2))<.01,pathFound:path.length>0,pathEndsAtDoor:path.length>0&&Math.floor(path[path.length-1].x)===Math.floor(doorX)&&Math.floor(path[path.length-1].z)===Math.floor(doorZ),pathLength:path.length,nearPathLength:nearPath.length,doorY,baseHeight:plan.baseHeight,homeX,homeZ,doorX,doorZ,doorBottom,doorUpper};
+  },
+  auditVillageScale(x,z){
+   const plan=villagePlanForCell(Math.floor(x/VILLAGE_CELL_SIZE),Math.floor(z/VILLAGE_CELL_SIZE));if(!plan)return {found:false};
+   const xs=VILLAGE_RESIDENTS.map(([hx])=>hx),zs=VILLAGE_RESIDENTS.map(([,hz])=>hz);
+   return {found:true,cellSize:VILLAGE_CELL_SIZE,acceptancePercent:(1-VILLAGE_MIN_ROLL)*50,radius:plan.radius,houseSpanX:Math.max(...xs)-Math.min(...xs),houseSpanZ:Math.max(...zs)-Math.min(...zs),plazaHalfSize:8,farmArea:15*21,penArea:9*15,marketArea:9*9};
   },
   auditVillagerDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);
