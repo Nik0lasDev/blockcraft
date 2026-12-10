@@ -116,7 +116,7 @@ try {
   if (!villageSystemsAudit.persistence) failures.push('A posição, vida ou progressão do aldeão não foi restaurada do salvamento.');
   if (!villageSystemsAudit.childPersistence || !villageSystemsAudit.grownChildPersistence) failures.push('Filhotes e aldeões jovens não preservam crescimento após recarregar o mundo.');
   if (!villageSystemsAudit.deathPersistence) failures.push('A morte de moradores não é preservada no salvamento.');
-  if (!villageSystemsAudit.residentLayout) failures.push('A população fixa da vila não corresponde às seis casas e profissões.');
+  if (!villageSystemsAudit.residentLayout) failures.push('A população fixa da vila não corresponde às oito casas e profissões.');
   if (!villageSystemsAudit.healingWorks) failures.push('O golem não pode ser reparado corretamente com barras de ferro.');
   console.log('Village AI and golem defense regression:', JSON.stringify(villageSystemsAudit));
 
