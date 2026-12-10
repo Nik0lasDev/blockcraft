@@ -106,6 +106,7 @@ try {
   if (!villageSystemsAudit.allProfessionsHaveSixTrades || !villageSystemsAudit.levels) failures.push('As seis ofertas ou a progressão dos cinco níveis de comércio estão incompletas.');
   if (!villageSystemsAudit.workstations) failures.push('As profissões não estão associadas às estações de trabalho corretas.');
   if (!villageSystemsAudit.persistence) failures.push('A posição, vida ou progressão do aldeão não foi restaurada do salvamento.');
+  if (!villageSystemsAudit.healingWorks) failures.push('O golem não pode ser reparado corretamente com barras de ferro.');
   console.log('Village AI and golem defense regression:', JSON.stringify(villageSystemsAudit));
 
   const creativeDesertAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeDesertItems());
