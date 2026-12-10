@@ -103,7 +103,7 @@ try {
   if (!villageSystemsAudit.validSchedule) failures.push('A rotina diária dos aldeões não alterna corretamente entre trabalho, encontro e descanso.');
   if (!villageSystemsAudit.protectsResident) failures.push('O golem não identifica ameaças próximas aos aldeões da própria vila.');
   if (!villageSystemsAudit.villagerDetectsThreat) failures.push('O aldeão não identifica uma criatura hostil próxima.');
-  if (!villageSystemsAudit.allProfessionsHaveFourTrades || !villageSystemsAudit.levels) failures.push('As profissões ou a progressão dos níveis de comércio estão incompletas.');
+  if (!villageSystemsAudit.allProfessionsHaveSixTrades || !villageSystemsAudit.levels) failures.push('As seis ofertas ou a progressão dos cinco níveis de comércio estão incompletas.');
   if (!villageSystemsAudit.workstations) failures.push('As profissões não estão associadas às estações de trabalho corretas.');
   if (!villageSystemsAudit.persistence) failures.push('A posição, vida ou progressão do aldeão não foi restaurada do salvamento.');
   console.log('Village AI and golem defense regression:', JSON.stringify(villageSystemsAudit));
