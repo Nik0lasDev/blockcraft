@@ -73,7 +73,7 @@ try {
   if (!waterPhysics.descendingSurfaceHeights) failures.push('Os níveis de água não produzem alturas progressivamente menores.');
   console.log('Water physics regression:', JSON.stringify(waterPhysics));
 
-  const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(12));
+  const villages = await page.evaluate(() => window.__blockcraftTest.findVillages(48));
   const selectedVillages = [];
   for (const village of villages) {
     if (selectedVillages.every(other => Math.hypot(village.x - other.x, village.z - other.z) > 120)) {
