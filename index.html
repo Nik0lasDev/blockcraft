@@ -3328,7 +3328,20 @@ function updateInventoryHud(){
 }
 let inventoryTab="inventory";
 let creativeCategory="combat";
-const CREATIVE_CATEGORIES={desert:{label:"Deserto",items:["desert_totem","hard_sandstone_powder"]},blocks:{label:"Blocos",items:PLACEABLE_BLOCK_TYPES.filter(type=>!type.startsWith("rail_")).concat("rail")},tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod"].includes(type))},combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||type.endsWith("_bow")||["bow","arrow","magic_arrow","crystal_arrow","cactus_arrow","shield","magic_wand","diamond_magic_wand"].includes(type))},armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type)).concat("glowstone_quiver")},materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","redstone_dust","lapis_lazuli","diamond","emerald","netherite_ingot","magic_ingot","leather"].includes(type)).concat("magic_ore")},food:{label:"Comida",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},other:{label:"Outros",items:ITEM_TYPES.filter(type=>["string","feather","flint","bucket","water_bucket","lava_bucket","minecart","ice_spellbook","ice_crystal"].includes(type))},spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))}};
+const CREATIVE_CATEGORIES={
+ blocks:{label:"Construção",items:PLACEABLE_BLOCK_TYPES.filter(type=>["stone","wood","planks","crafting_table","furnace","door_bottom","door_top","glass","composter","lectern","blast_furnace","smoker","brewing_stand","stone_bricks","polished_stone","coarse_dirt","wood_crate","cobblestone","obsidian","mossy_cobblestone","bricks"].includes(type))},
+ nature:{label:"Terreno e natureza",items:PLACEABLE_BLOCK_TYPES.filter(type=>["grass","dirt","leaves","farmland","wheat_crop","sand","sandstone","gravel","bedrock","clay","snow","snow_layer_1","snow_layer_2","snow_layer_3","snow_layer_4","snow_layer_5","ice","netherrack","glowstone","cactus","wool","water","lava","fire"].includes(type))},
+ ores:{label:"Minérios",items:PLACEABLE_BLOCK_TYPES.filter(type=>type.endsWith("_ore")||type==="heart_crystal")},
+ materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","redstone_dust","lapis_lazuli","diamond","emerald","netherite_ingot","magic_ingot","leather","bone","string","feather","flint","wheat_seeds","snowball"].includes(type))},
+ tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod","bucket","water_bucket","lava_bucket"].includes(type))},
+ combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||type.endsWith("_bow")||["bow","arrow","magic_arrow","crystal_arrow","cactus_arrow","shield","magic_wand","diamond_magic_wand","ice_spellbook"].includes(type))},
+ armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type)||type==="glowstone_quiver")},
+ food:{label:"Alimentos",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},
+ transport:{label:"Transporte",items:PLACEABLE_BLOCK_TYPES.filter(type=>type.startsWith("rail_")).concat(["rail","minecart"])},
+ spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))},
+ desert:{label:"Deserto",items:["desert_totem","hard_sandstone_powder"]},
+ other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>["ice_crystal"].includes(type))}
+};
 let craftingGridSize=2;
 const craftingItems=Array(9).fill(null);
 const craftingSlotCounts=Array(9).fill(0);
