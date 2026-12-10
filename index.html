@@ -5560,9 +5560,18 @@ if(new URLSearchParams(location.search).has('test')){
     const restored={type:'villager',villageNpcId:id,mesh:{position:new THREE.Vector3()},health:20,tradeXp:0,tradeUses:0,tradeStock:[]};applyVillageNpcState(restored);
     const persistence=restored.mesh.position.x===7&&restored.mesh.position.y===8&&restored.mesh.position.z===9&&restored.health===12&&restored.tradeXp===7&&restored.tradeStock.length===6;
     const childId='audit-village-child',childState={id:childId,type:'villager',villageId:'test-village',x:3,y:4,z:5,baby:true,growth:77,breedCooldown:12,profession:'farmer'};villageNpcSavedStates.set(childId,childState);const child={type:'villager',villageNpcId:childId,mesh:{position:new THREE.Vector3(),scale:{setScalar(value){this.value=value;}}},health:20,age:0,growth:120,baby:false,breedCooldown:0};applyVillageNpcState(child);const childPersistence=child.baby&&child.growth===77&&child.breedCooldown===12&&child.villageId==='test-village';
+    const grownId='audit-village-grown',grownState={id:grownId,type:'villager',villageId:'test-village',x:6,y:4,z:5,baby:false,growth:0,profession:'farmer'};villageNpcSavedStates.set(grownId,grownState);const grown={type:'villager',villageNpcId:grownId,mesh:{position:new THREE.Vector3(),scale:{setScalar(value){this.value=value;}}},health:20,age:120,growth:120,baby:true};applyVillageNpcState(grown);const grownChildPersistence=!grown.baby&&grown.growth===0;
+    const deadId='audit-village-dead',deadState={id:deadId,type:'villager',villageId:'test-village',dead:true};villageNpcSavedStates.set(deadId,deadState);const deathPersistence=collectVillageNpcStates().some(state=>state.id===deadId&&state.dead===true);
     const residentLayout=VILLAGE_RESIDENTS.length===6&&new Set(VILLAGE_RESIDENTS.map(([x,z])=>x+','+z)).size===6&&VILLAGE_RESIDENTS.every(([x,z,role])=>Number.isFinite(x)&&Number.isFinite(z)&&!!VILLAGER_WORKSTATIONS[role]);
-    return {work,gathering,resting,validSchedule:work==='work'&&gathering==='gather'&&resting==='home',protectsResident,villagerDetectsThreat,allProfessionsHaveSixTrades,levels,workstations,persistence,childPersistence,residentLayout,healingWorks:(()=>{const mob={type:'iron_golem',dead:false,health:60},healed=healIronGolem(mob,25);return healed===25&&mob.health===85&&healIronGolem({...mob,health:100},25)===0;})()};
+    return {work,gathering,resting,validSchedule:work==='work'&&gathering==='gather'&&resting==='home',protectsResident,villagerDetectsThreat,allProfessionsHaveSixTrades,levels,workstations,persistence,childPersistence,grownChildPersistence,deathPersistence,residentLayout,healingWorks:(()=>{const mob={type:'iron_golem',dead:false,health:60},healed=healIronGolem(mob,25);return healed===25&&mob.health===85&&healIronGolem({...mob,health:100},25)===0;})()};
    }finally{dayNightTime=previousTime;mobs.length=0;mobs.push(...previousMobs);villageNpcSavedStates.clear();for(const [id,state] of previousStates)villageNpcSavedStates.set(id,state);}
+  },
+  auditVillageNavigation(x,z){
+   const plan=villagePlanForCell(Math.floor(x/128),Math.floor(z/128));if(!plan)return {floorFound:false,pathFound:false};
+   const [houseX,houseZ]=VILLAGE_RESIDENTS[0],homeX=plan.x+houseX-1.35,homeZ=plan.z+houseZ-1.35,doorX=plan.x+houseX+.5,doorZ=plan.z+houseZ+3.5;
+   generateChunk(chunkCoord(homeX),chunkCoord(homeZ));
+   const floorY=mobGroundY(homeX,homeZ,plan.baseHeight+2),path=findGroundMobPath(homeX,homeZ,doorX,doorZ,floorY);
+   return {floorFound:floorY!==null&&Math.abs(floorY-(plan.baseHeight+2))<.01,pathFound:path.length>0,pathEndsAtDoor:path.length>0&&Math.floor(path[path.length-1].x)===Math.floor(doorX)&&Math.floor(path[path.length-1].z)===Math.floor(doorZ),pathLength:path.length};
   },
   auditVillagerDoor(x,z){
    const cx=chunkCoord(x),cz=chunkCoord(z);generateChunk(cx,cz);
