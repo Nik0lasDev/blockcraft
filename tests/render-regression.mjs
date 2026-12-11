@@ -166,6 +166,7 @@ try {
 
   const iceCrystalAudit = await page.evaluate(() => window.__blockcraftTest.auditIceCrystalGroundModel());
   if (iceCrystalAudit.visibleMeshes !== 3 || !iceCrystalAudit.blockRefs || !iceCrystalAudit.facetedGeometry) failures.push('O cristal de gelo no chão não foi renderizado como um conjunto 3D selecionável de três cristais facetados.');
+  if (iceCrystalAudit.heartVisibleMeshes !== 6 || !iceCrystalAudit.heartBlockRefs || !iceCrystalAudit.heartFacetedGeometry) failures.push('O cristal de vida no chão não foi renderizado como um conjunto 3D selecionável de seis peças facetadas.');
   console.log('Ice crystal ground model regression:', JSON.stringify(iceCrystalAudit));
 
   const bossEntranceAudit = await page.evaluate(() => window.__blockcraftTest.auditBossEntranceAnimations());
