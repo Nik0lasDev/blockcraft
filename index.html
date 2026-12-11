@@ -3338,19 +3338,22 @@ function updateInventoryHud(){
 let inventoryTab="inventory";
 let creativeCategory="combat";
 const CREATIVE_CATEGORIES={
- blocks:{label:"Construção",items:PLACEABLE_BLOCK_TYPES.filter(type=>["stone","wood","planks","crafting_table","furnace","door_bottom","door_top","glass","composter","lectern","blast_furnace","smoker","brewing_stand","stone_bricks","polished_stone","coarse_dirt","wood_crate","cobblestone","obsidian","mossy_cobblestone","bricks"].includes(type))},
- nature:{label:"Terreno e natureza",items:PLACEABLE_BLOCK_TYPES.filter(type=>["grass","dirt","leaves","farmland","wheat_crop","sand","sandstone","gravel","bedrock","clay","snow","snow_layer_1","snow_layer_2","snow_layer_3","snow_layer_4","snow_layer_5","ice","netherrack","glowstone","cactus","wool","water","lava","fire"].includes(type))},
- ores:{label:"Minérios",items:PLACEABLE_BLOCK_TYPES.filter(type=>type.endsWith("_ore")||type==="heart_crystal")},
- materials:{label:"Materiais",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","redstone_dust","lapis_lazuli","diamond","emerald","netherite_ingot","leather","bone","string","feather","flint","wheat_seeds","snowball"].includes(type))},
+ blocks:{label:"Construção",items:PLACEABLE_BLOCK_TYPES.filter(type=>["stone","wood","leaves","planks","door_bottom","door_top","glass","stone_bricks","polished_stone","wood_crate","cobblestone","obsidian","mossy_cobblestone","bricks","wool"].includes(type))},
+ nature:{label:"Terreno e natureza",items:PLACEABLE_BLOCK_TYPES.filter(type=>["grass","dirt","coarse_dirt","sand","sandstone","gravel","bedrock","clay","snow","snow_layer_1","snow_layer_2","snow_layer_3","snow_layer_4","snow_layer_5","ice","netherrack","glowstone","cactus","water","lava","fire"].includes(type))},
+ stations:{label:"Bancadas e estações",items:PLACEABLE_BLOCK_TYPES.filter(type=>["crafting_table","furnace","blast_furnace","smoker","brewing_stand","composter","lectern"].includes(type))},
+ farming:{label:"Agricultura",items:PLACEABLE_BLOCK_TYPES.filter(type=>["farmland","wheat_crop"].includes(type)).concat(ITEM_TYPES.filter(type=>["wheat","wheat_seeds"].includes(type)))},
+ ores:{label:"Minérios e cristais",items:PLACEABLE_BLOCK_TYPES.filter(type=>type.endsWith("_ore")||type==="heart_crystal")},
+ materials:{label:"Materiais e componentes",items:ITEM_TYPES.filter(type=>["stick","coal","raw_iron","raw_gold","iron_ingot","gold_ingot","lapis_lazuli","diamond","emerald","netherite_ingot","magic_ingot","redstone_dust","flint"].includes(type))},
+ drops:{label:"Drops de criaturas",items:ITEM_TYPES.filter(type=>["leather","bone","string","feather"].includes(type))},
  tools:{label:"Ferramentas",items:ITEM_TYPES.filter(type=>/(pickaxe|axe|shovel|hoe)$/.test(type)||["shears","flint_and_steel","fishing_rod","bucket","water_bucket","lava_bucket"].includes(type))},
- combat:{label:"Combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||type.endsWith("_bow")||["bow","arrow","magic_arrow","crystal_arrow","cactus_arrow","shield"].includes(type))},
- magic:{label:"Magia",items:["magic_ingot","magic_wand","diamond_magic_wand","ice_spellbook","arcane_staff","archmage_scepter","vitality_potion","arcane_bomb"]},
+ combat:{label:"Armas e combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||type.endsWith("_bow")||["bow","arrow","magic_arrow","crystal_arrow","cactus_arrow","shield","snowball"].includes(type))},
+ magic:{label:"Magia",items:ITEM_TYPES.filter(type=>["magic_wand","diamond_magic_wand","ice_spellbook","arcane_staff","archmage_scepter","vitality_potion","arcane_bomb"].includes(type))},
  armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type)||type==="glowstone_quiver")},
- food:{label:"Alimentos",items:ITEM_TYPES.filter(type=>["wheat","apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},
+ food:{label:"Alimentos",items:ITEM_TYPES.filter(type=>["apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},
  transport:{label:"Transporte",items:PLACEABLE_BLOCK_TYPES.filter(type=>type.startsWith("rail_")).concat(["rail","minecart"])},
  spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))},
- desert:{label:"Deserto",items:["desert_totem","hard_sandstone_powder"]},
- other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>["ice_crystal"].includes(type))}
+ desert:{label:"Deserto e chefe",items:ITEM_TYPES.filter(type=>["desert_totem","hard_sandstone_powder"].includes(type))},
+ other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>type==="ice_crystal")}
 };
 let craftingGridSize=2;
 const craftingItems=Array(9).fill(null);
@@ -5212,6 +5215,12 @@ if(new URLSearchParams(location.search).has('test')){
   findBiome(biome,radius=1024,step=32){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
    return null;
+  },
+  auditCreativeCatalog(){
+   const allTypes=[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES],entries=Object.entries(CREATIVE_CATEGORIES).flatMap(([category,data])=>data.items.map(type=>({category,type}))),counts=new Map();
+   for(const entry of entries)counts.set(entry.type,(counts.get(entry.type)||0)+1);
+   const missing=allTypes.filter(type=>!counts.has(type)),duplicates=[...counts].filter(([,count])=>count!==1).map(([type,count])=>({type,count})),unknown=entries.filter(entry=>!allTypes.includes(entry.type)).map(entry=>entry.type);
+   return {categoryCount:Object.keys(CREATIVE_CATEGORIES).length,totalTypes:allTypes.length,categorized:entries.length,missing,duplicates,unknown,emptyCategories:Object.entries(CREATIVE_CATEGORIES).filter(([,data])=>!data.items.length).map(([id])=>id),labels:Object.values(CREATIVE_CATEGORIES).every(category=>!!category.label),functionalGroups:CREATIVE_CATEGORIES.stations.items.includes('furnace')&&CREATIVE_CATEGORIES.farming.items.includes('wheat_seeds')&&CREATIVE_CATEGORIES.drops.items.includes('bone')&&CREATIVE_CATEGORIES.magic.items.includes('archmage_scepter')&&CREATIVE_CATEGORIES.combat.items.includes('glowstone_bow')};
   },
   auditCreativeDesertItems(){
    const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
