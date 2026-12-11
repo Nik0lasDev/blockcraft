@@ -787,8 +787,16 @@ function updateDayNight(dt){
 const cube = new THREE.BoxGeometry(1,1,1);
 const railTieGeometry=new THREE.BoxGeometry(.94,.07,.14);
 const iceCrystalGeometry=new THREE.OctahedronGeometry(.34,0);
-const iceCrystalMainMaterial=new THREE.MeshPhysicalMaterial({color:0xa8edff,emissive:0x287fa7,emissiveIntensity:.48,roughness:.16,metalness:.08,clearcoat:.85,clearcoatRoughness:.12});
-const iceCrystalSideMaterial=new THREE.MeshPhysicalMaterial({color:0x69c8ed,emissive:0x155d88,emissiveIntensity:.36,roughness:.2,metalness:.1,clearcoat:.7,clearcoatRoughness:.16});
+const iceCrystalMainMaterial=new THREE.MeshPhysicalMaterial({color:0xc4f5ff,emissive:0x319fcf,emissiveIntensity:.72,roughness:.12,metalness:.12,clearcoat:1,clearcoatRoughness:.08});
+const iceCrystalSideMaterial=new THREE.MeshPhysicalMaterial({color:0x70d9f5,emissive:0x187eae,emissiveIntensity:.55,roughness:.16,metalness:.14,clearcoat:.95,clearcoatRoughness:.1});
+const heartCrystalGeometry=new THREE.OctahedronGeometry(.34,1);
+const heartCrystalShardGeometry=new THREE.OctahedronGeometry(.3,0);
+const heartCrystalBaseGeometry=new THREE.CylinderGeometry(.3,.39,.13,6,1);
+const heartCrystalRingGeometry=new THREE.TorusGeometry(.29,.035,6,16);
+const heartCrystalMainMaterial=new THREE.MeshPhysicalMaterial({color:0xff789f,emissive:0xe32965,emissiveIntensity:.8,roughness:.14,metalness:.12,clearcoat:1,clearcoatRoughness:.08});
+const heartCrystalSideMaterial=new THREE.MeshPhysicalMaterial({color:0xc92d60,emissive:0x8d1744,emissiveIntensity:.52,roughness:.2,metalness:.16,clearcoat:.85});
+const heartCrystalCoreMaterial=new THREE.MeshBasicMaterial({color:0xffd4e4});
+const heartCrystalBaseMaterial=new THREE.MeshStandardMaterial({color:0x6e294b,emissive:0x3b1029,emissiveIntensity:.35,metalness:.55,roughness:.3});
 const railSideGeometry=new THREE.BoxGeometry(.09,.12,.96);
 const railWoodMaterial=new THREE.MeshLambertMaterial({color:0x79502f});
 const railMetalMaterial=new THREE.MeshStandardMaterial({color:0xb9c1c5,metalness:.72,roughness:.34});
@@ -2462,11 +2470,12 @@ function rebuildChunk(chunk){
   if(!block||block.chunkKey!==chunk.key||chunkCoord(block.x)!==chunk.cx||chunkCoord(block.z)!==chunk.cz)chunk.blockKeys.delete(id);
  }
  const grouped=Object.fromEntries(BLOCK_TYPES.map(type=>[type,[]]));
- const fireBlocks=[],iceCrystalBlocks=[],redstoneGroups=new Map(),railBlocks=[];
+ const fireBlocks=[],iceCrystalBlocks=[],heartCrystalBlocks=[],redstoneGroups=new Map(),railBlocks=[];
  for(const id of chunk.blockKeys){
   const block=blocks.get(id);
   if(block?.type==='fire'){fireBlocks.push(block);continue;}
   if(block?.type==='ice_crystal'){iceCrystalBlocks.push(block);continue;}
+  if(block?.type==='heart_crystal'){heartCrystalBlocks.push(block);continue;}
   if(block&&block.type.startsWith('rail_')){railBlocks.push(block);continue;}
   if(block&&REDSTONE_MODEL_TYPES.has(block.type)){
    let list=redstoneGroups.get(block.type);if(!list){list=[];redstoneGroups.set(block.type,list);}list.push(block);continue;
@@ -2534,9 +2543,9 @@ function rebuildChunk(chunk){
  }
  if(iceCrystalBlocks.length){
   const crystalParts=[
-   {material:iceCrystalMainMaterial,offset:[0,1.56,0],scale:[.82,1.65,.82],rotation:[.08,0,.04]},
-   {material:iceCrystalSideMaterial,offset:[-.19,1.36,.11],scale:[.48,1.05,.48],rotation:[.12,.72,-.1]},
-   {material:iceCrystalSideMaterial,offset:[.2,1.32,-.12],scale:[.43,.94,.43],rotation:[-.12,1.48,.08]}
+   {material:iceCrystalMainMaterial,offset:[0,1.58,0],scale:[.76,1.9,.76],rotation:[.08,0,.04]},
+   {material:iceCrystalSideMaterial,offset:[-.22,1.34,.12],scale:[.43,1.22,.43],rotation:[.12,.72,-.1]},
+   {material:iceCrystalSideMaterial,offset:[.21,1.3,-.14],scale:[.39,1.08,.39],rotation:[-.12,1.48,.08]}
   ];
   for(const part of crystalParts){
    const crystalMesh=new THREE.InstancedMesh(iceCrystalGeometry,part.material,iceCrystalBlocks.length);
@@ -2553,7 +2562,32 @@ function rebuildChunk(chunk){
    addMesh(crystalMesh);
   }
  }
- // Todos os blocos de terreno usam o mesmo InstancedMesh e os materiais originais.
+ 
+ if(heartCrystalBlocks.length){
+  const crystalParts=[
+   {geometry:heartCrystalBaseGeometry,material:heartCrystalBaseMaterial,offset:[0,1.07,0],scale:[1,1,1],rotation:[0,0,0]},
+   {geometry:heartCrystalRingGeometry,material:heartCrystalMainMaterial,offset:[0,1.17,0],scale:[1,1,1],rotation:[Math.PI/2,0,0]},
+   {geometry:heartCrystalGeometry,material:heartCrystalMainMaterial,offset:[0,1.49,0],scale:[.88,1.22,.88],rotation:[.08,0,.04]},
+   {geometry:heartCrystalShardGeometry,material:heartCrystalSideMaterial,offset:[-.23,1.34,.1],scale:[.48,.9,.48],rotation:[.12,.72,-.1]},
+   {geometry:heartCrystalShardGeometry,material:heartCrystalSideMaterial,offset:[.22,1.32,-.12],scale:[.43,.82,.43],rotation:[-.12,1.48,.08]},
+   {geometry:heartCrystalShardGeometry,material:heartCrystalCoreMaterial,offset:[0,1.49,0],scale:[.3,.48,.3],rotation:[0,.35,0]}
+  ];
+  for(const part of crystalParts){
+   const crystalMesh=new THREE.InstancedMesh(part.geometry,part.material,heartCrystalBlocks.length);
+   crystalMesh.frustumCulled=false;crystalMesh.castShadow=true;crystalMesh.receiveShadow=true;
+   crystalMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+   for(let i=0;i<heartCrystalBlocks.length;i++){
+    const block=heartCrystalBlocks[i];
+    dummy.position.set(block.x-originX+.5+part.offset[0],block.y+part.offset[1],block.z-originZ+.5+part.offset[2]);
+    dummy.rotation.set(...part.rotation);dummy.scale.set(...part.scale);dummy.updateMatrix();
+    crystalMesh.setMatrixAt(i,dummy.matrix);
+   }
+   crystalMesh.instanceMatrix.needsUpdate=true;crystalMesh.computeBoundingSphere();
+   crystalMesh.userData.blockList=heartCrystalBlocks;crystalMesh.userData.chunkKey=chunk.key;
+   addMesh(crystalMesh);
+  }
+ }
+ // Os demais blocos de terreno usam InstancedMesh e os materiais originais.
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
   if(type==='water'){
@@ -5368,14 +5402,25 @@ if(new URLSearchParams(location.search).has('test')){
    let y=terrainHeight(x,z)+1;
    while(blocks.has(key(x,y,z))&&y<512)y++;
    const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z));
-   const added=addLoadedBlock(chunk,x,y,z,'ice_crystal');
-   if(added)rebuildChunk(chunk);
+   const iceAdded=addLoadedBlock(chunk,x,y,z,'ice_crystal');
+   const heartAdded=addLoadedBlock(chunk,x+2,y,z,'heart_crystal');
+   if(iceAdded||heartAdded)rebuildChunk(chunk);
    try{
-    const targetBlock=blocks.get(key(x,y,z));
-    const meshes=chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(targetBlock));
-    const positions=meshes.map(mesh=>{const matrix=new THREE.Matrix4(),index=mesh.userData.blockList.indexOf(targetBlock);mesh.getMatrixAt(index,matrix);const e=matrix.elements;return [+(e[12]+chunk.cx*CHUNK_SIZE).toFixed(2),+e[13].toFixed(2),+(e[14]+chunk.cz*CHUNK_SIZE).toFixed(2)];});
-    return {visibleMeshes:meshes.length,blockRefs:added&&meshes.every(mesh=>mesh.userData.blockList.includes(targetBlock)),facetedGeometry:meshes.length===3&&meshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),positions};
-   }finally{if(added)removeBlock(x,y,z,false);}
+    const iceBlock=blocks.get(key(x,y,z)),heartBlock=blocks.get(key(x+2,y,z));
+    const iceMeshes=chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(iceBlock));
+    const heartMeshes=chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(heartBlock));
+    const refsValid=block=>chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(block)).every(mesh=>mesh.userData.blockList.includes(block));
+    return {
+     visibleMeshes:iceMeshes.length,blockRefs:iceAdded&&refsValid(iceBlock),
+     facetedGeometry:iceMeshes.length===3&&iceMeshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),
+     heartVisibleMeshes:heartMeshes.length,heartBlockRefs:heartAdded&&refsValid(heartBlock),
+     heartFacetedGeometry:heartMeshes.length===6&&heartMeshes.every(mesh=>mesh.geometry.attributes.position.count>0),
+     positions:iceMeshes.map(mesh=>{const matrix=new THREE.Matrix4(),index=mesh.userData.blockList.indexOf(iceBlock);mesh.getMatrixAt(index,matrix);const e=matrix.elements;return [+(e[12]+chunk.cx*CHUNK_SIZE).toFixed(2),+e[13].toFixed(2),+(e[14]+chunk.cz*CHUNK_SIZE).toFixed(2)];})
+    };
+   }finally{
+    if(iceAdded)removeBlock(x,y,z,false);
+    if(heartAdded)removeBlock(x+2,y,z,false);
+   }
   },
   auditBossEntranceAnimations(){
    const created=[];
