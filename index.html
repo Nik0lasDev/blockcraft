@@ -4344,7 +4344,8 @@ function releaseMagicWand(){
  }
  updateInventoryHud();saveWorldNow();
 }
-function createMagicProjectile(origin,direction,power){
+const ARCANE_BOMB_GRAVITY=18;
+function createMagicProjectile(origin,direction,power,{gravity=false}={}){
  const group=new THREE.Group(),size=.22+power*.045;
  const outer=new THREE.Mesh(new THREE.BoxGeometry(size*2.5,size*2.5,size*2.5),new THREE.MeshBasicMaterial({color:0x9b20ff,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));
  const core=new THREE.Mesh(new THREE.BoxGeometry(size*1.15,size*1.15,size*1.15),new THREE.MeshBasicMaterial({color:0xd99aff}));
@@ -4354,7 +4355,7 @@ function createMagicProjectile(origin,direction,power){
  group.add(outer,core,heart,auraEdges,light);group.position.copy(origin);
  group.renderOrder=4;outer.renderOrder=4;auraEdges.renderOrder=5;core.renderOrder=6;heart.renderOrder=7;
  scene.add(group);
- magicProjectiles.push({mesh:group,outer,auraEdges,velocity:direction.clone().normalize().multiplyScalar(17+power*2.1),power,damage:(3+power*4)*armorMagicDamageMultiplier(),radius:size,age:0});
+ magicProjectiles.push({mesh:group,outer,auraEdges,velocity:direction.clone().normalize().multiplyScalar(17+power*2.1),power,damage:(3+power*4)*armorMagicDamageMultiplier(),radius:size,gravity:gravity?ARCANE_BOMB_GRAVITY:0,age:0});
 }
 function removeMagicProjectile(index){const projectile=magicProjectiles[index];scene.remove(projectile.mesh);projectile.mesh.traverse(node=>{node.geometry?.dispose();if(node.material)node.material.dispose();});magicProjectiles.splice(index,1);}
 function clearMagicProjectiles(){for(let i=magicProjectiles.length-1;i>=0;i--)removeMagicProjectile(i);}
@@ -4380,6 +4381,7 @@ function updateMagicProjectiles(dt){
  for(let i=magicProjectiles.length-1;i>=0;i--){
   const projectile=magicProjectiles[i];
   projectile.age+=dt;
+  if(projectile.gravity)projectile.velocity.y-=projectile.gravity*dt;
   projectile.mesh.position.addScaledVector(projectile.velocity,dt);
   projectile.mesh.rotation.x+=dt*3;projectile.mesh.rotation.y+=dt*4;
   if(projectile.auraEdges){
@@ -4574,7 +4576,7 @@ function throwArcaneBomb(){
  if(gameMode==='survival'&&(inventory.arcane_bomb||0)<1)return false;
  const direction=new THREE.Vector3();camera.getWorldDirection(direction);
  const origin=camera.position.clone().addScaledVector(direction,.95);
- createMagicProjectile(origin,direction,4);
+ createMagicProjectile(origin,direction,4,{gravity:true});
  if(gameMode!=='creative')consumeInventoryItem('arcane_bomb',1);
  triggerFirstPersonAction('cast',.38);updateInventoryHud();saveWorldNow();notify('Bomba arcana lançada · impacto de 19 de dano.');return true;
 }
@@ -5290,7 +5292,7 @@ if(new URLSearchParams(location.search).has('test')){
    const requirements=recipes.map(recipe=>recipe?recipeRequirements(recipe):{});
    const models=outputs.map(type=>{const model=createItemModel(type);let meshes=0;model.traverse(node=>{if(node.isMesh)meshes++;});model.traverse(node=>node.geometry?.dispose());return meshes>=2;});
    const icons=outputs.map(type=>{const icon=renderItemIcon(type);return typeof icon==='string'&&icon.includes('data:image');});
-   return {mageWeaponsRegistered:mageTypes.every(type=>ITEM_TYPES.includes(type)&&BLOCK_LABELS[type]),mageRecipes:mageRecipes.every(Boolean)&&mageRequirements[0].magic_ingot===1&&mageRequirements[0].glowstone===1&&mageRequirements[0].stick===2&&mageRequirements[1].magic_ingot===2&&mageRequirements[1].diamond===1&&mageRequirements[1].stick===2,mageStats:MAGE_WEAPON_STATS.arcane_staff.damage===13&&MAGE_WEAPON_STATS.arcane_staff.oreCost===1&&MAGE_WEAPON_STATS.archmage_scepter.damage===18&&MAGE_WEAPON_STATS.archmage_scepter.oreCost===2,mageConsumption:firstConsumes&&secondConsumes&&rejectsWithoutOre,mageCreative:mageTypes.every(type=>CREATIVE_CATEGORIES.magic.items.includes(type)),mageModels:mageModels.every(Boolean),mageIcons:mageIcons.every(Boolean),registered:outputs.every(type=>ITEM_TYPES.includes(type)&&BLOCK_LABELS[type]),recipes:recipes.every(Boolean),balancedRecipes:requirements[0].magic_ingot===2&&requirements[0].stick===1&&requirements[1].magic_ingot===1&&requirements[1].apple===1&&requirements[1].lapis_lazuli===1&&requirements[2].magic_ingot===1&&requirements[2].glowstone===1&&requirements[2].redstone_dust===1&&requirements[2].arrow===1,creativeCategory:outputs.slice(1).every(type=>CREATIVE_CATEGORIES.magic.items.includes(type))&&CREATIVE_CATEGORIES.combat.items.includes('magic_sword'),swordDamage:10,swordDurability:TOOL_MAX_DURABILITY.magic_sword===520,potionHealing:6,bombDamage:19,models:models.every(Boolean),icons:icons.every(Boolean)};
+   return {mageWeaponsRegistered:mageTypes.every(type=>ITEM_TYPES.includes(type)&&BLOCK_LABELS[type]),mageRecipes:mageRecipes.every(Boolean)&&mageRequirements[0].magic_ingot===1&&mageRequirements[0].glowstone===1&&mageRequirements[0].stick===2&&mageRequirements[1].magic_ingot===2&&mageRequirements[1].diamond===1&&mageRequirements[1].stick===2,mageStats:MAGE_WEAPON_STATS.arcane_staff.damage===13&&MAGE_WEAPON_STATS.arcane_staff.oreCost===1&&MAGE_WEAPON_STATS.archmage_scepter.damage===18&&MAGE_WEAPON_STATS.archmage_scepter.oreCost===2,mageConsumption:firstConsumes&&secondConsumes&&rejectsWithoutOre,mageCreative:mageTypes.every(type=>CREATIVE_CATEGORIES.magic.items.includes(type)),mageModels:mageModels.every(Boolean),mageIcons:mageIcons.every(Boolean),registered:outputs.every(type=>ITEM_TYPES.includes(type)&&BLOCK_LABELS[type]),recipes:recipes.every(Boolean),balancedRecipes:requirements[0].magic_ingot===2&&requirements[0].stick===1&&requirements[1].magic_ingot===1&&requirements[1].apple===1&&requirements[1].lapis_lazuli===1&&requirements[2].magic_ingot===1&&requirements[2].glowstone===1&&requirements[2].redstone_dust===1&&requirements[2].arrow===1,creativeCategory:outputs.slice(1).every(type=>CREATIVE_CATEGORIES.magic.items.includes(type))&&CREATIVE_CATEGORIES.combat.items.includes('magic_sword'),swordDamage:10,swordDurability:TOOL_MAX_DURABILITY.magic_sword===520,potionHealing:6,bombDamage:19,bombGravity:ARCANE_BOMB_GRAVITY===18,models:models.every(Boolean),icons:icons.every(Boolean)};
   },
   auditWitchArmorAndGlowstone(){
    const armor=['witch_helmet','witch_chestplate','witch_leggings','witch_boots'],previousGrid=craftingGridSize,previousItems=[...craftingItems],previousFuel={...furnaceProcess},previousArmor={...equippedArmor},previousDurability={...armorDurability};
