@@ -139,6 +139,10 @@ try {
   if (!armorSlotsAudit.fourSlots || !armorSlotsAudit.correctOrder || !armorSlotsAudit.dragDropTargets || !armorSlotsAudit.equippedArmorVisible || !armorSlotsAudit.accessibleNames) failures.push('Os espaços de armadura não estão completos, ordenados, acessíveis ou equipáveis por arraste.');
   console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
 
+  const magicAudit = await page.evaluate(() => window.__blockcraftTest.auditMagicExpansion());
+  if (!magicAudit.registered || !magicAudit.recipes || !magicAudit.balancedRecipes || !magicAudit.creativeCategory || !magicAudit.swordDamage || !magicAudit.swordDurability || !magicAudit.potionHealing || !magicAudit.bombDamage || !magicAudit.models || !magicAudit.icons) failures.push('Os novos itens mágicos não possuem registro, receitas equilibradas, modelos, ícones ou efeitos corretos.');
+  console.log('Magic expansion regression:', JSON.stringify(magicAudit));
+
   const witchAudit = await page.evaluate(() => window.__blockcraftTest.auditWitchArmorAndGlowstone());
   if (!witchAudit.glowstoneFuel || !witchAudit.betterThanCoal || !witchAudit.magicOreSmelts || !witchAudit.glowstoneRequired || !witchAudit.otherOresStillSmelt || !witchAudit.ingotRegistered || !witchAudit.recipes || !witchAudit.creativeArmor || !witchAudit.models || !witchAudit.durability || !witchAudit.defense || !witchAudit.magicDamageBonus) failures.push('A pedra luminosa não é o melhor combustível ou a armadura de bruxo não possui receitas, modelos, defesa e bônus de dano mágico corretos.');
   console.log('Witch armor and glowstone fuel regression:', JSON.stringify(witchAudit));
