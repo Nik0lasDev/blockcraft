@@ -1452,6 +1452,18 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
    part(.23,.19,.06,glow,-.28,3.18,-.55);part(.23,.19,.06,glow,.28,3.18,-.55);part(.38,.2,.18,dark,0,2.78,-.56);
    for(const side of [-1,1]){part(.28,.62,.28,armor,side*.48,3.65,-.02);const arm=new THREE.Group();arm.position.set(side*1.02,2.42,0);group.add(arm);makeMobPart(arm,new THREE.BoxGeometry(.48,1.48,.48),ice,0,-.58,0);makeMobPart(arm,new THREE.BoxGeometry(.58,.48,.58),armor,0,-1.25,-.02);arms.push(arm);const leg=new THREE.Group();leg.position.set(side*.43,.95,0);group.add(leg);makeMobPart(leg,new THREE.BoxGeometry(.55,1.05,.58),deep,0,-.48,0);legs.push(leg);}
    for(const side of [-1,1]){part(.2,.42,.2,armor,side*.48,3.72,.04);part(.18,.12,.18,glow,side*.48,3.95,.04);}part(.42,.22,.38,glow,0,1.78,-.55);
+   const iceCrown=new THREE.MeshLambertMaterial({color:0xe4fbff}),iceShadow=new THREE.MeshLambertMaterial({color:0x477f9d});
+   const addIceSpike=(x,y,z,height,lean=0)=>{const spike=new THREE.Mesh(new THREE.ConeGeometry(.19,height,5),iceCrown);spike.position.set(x,y,z);spike.rotation.z=lean;spike.castShadow=true;group.add(spike);};
+   for(let i=-1;i<=1;i++)addIceSpike(i*.34,4.02-Math.abs(i)*.12,-.02,.72-Math.abs(i)*.12,i*.18);
+   for(const side of [-1,1]){
+    part(.92,.28,.88,armor,side*.9,3.28,0);addIceSpike(side*1.02,3.9,.02,.78,side*.28);
+    part(.72,.18,.16,iceShadow,side*.52,2.55,-.66);
+    part(.66,.22,.72,iceShadow,side*.43,.48,0);
+   }
+   part(.78,.72,.16,armor,0,2.35,-.64);part(.3,.42,.12,glow,0,2.35,-.75);
+   for(let i=0;i<5;i++){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.22+(i%2)*.07),ice);shard.position.set((i-2)*.28,2.25+(i%2)*.22,.62);shard.rotation.z=(i-2)*.22;group.add(shard);}
+   part(.9,.16,.9,deep,0,.34,0);
+   group.userData.bossDecorations={kind:'ice',crown:true,crystals:5};
   }else if(type==='sand_colossus'){
    const sandstone=new THREE.MeshLambertMaterial({color:0xc99655}),darkSand=new THREE.MeshLambertMaterial({color:0x70451f}),gold=new THREE.MeshLambertMaterial({color:0xe2a83f}),glow=new THREE.MeshBasicMaterial({color:0xff9b32});
    part(1.9,1.85,1.25,darkSand,0,1.85,0);part(1.55,1.45,1.12,sandstone,0,3.25,-.02);
@@ -1464,6 +1476,20 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
     for(let spike=0;spike<3;spike++)part(.14,.5,.14,gold,side*(1.22+spike*.16),2.9+spike*.18,-.36);
    }
    part(.5,.32,.5,glow,0,1.9,-.66);for(let i=0;i<3;i++)part(.32,.48,.32,gold,(i-1)*.38,4.05,.04);
+   const sandstoneTrim=new THREE.MeshLambertMaterial({color:0xf0c879}),sandShadow=new THREE.MeshLambertMaterial({color:0x513018});
+   const addHorn=(x,y,z,height,lean)=>{const horn=new THREE.Mesh(new THREE.ConeGeometry(.2,height,5),sandstoneTrim);horn.position.set(x,y,z);horn.rotation.z=lean;horn.castShadow=true;group.add(horn);};
+   addHorn(-.58,4.18,-.04,.95,-.42);addHorn(.58,4.18,-.04,.95,.42);
+   part(1.02,.3,.92,gold,0,3.72,.02);part(.82,.22,.18,sandShadow,0,3.25,-.64);
+   part(.88,.82,.18,sandstoneTrim,0,2.38,-.68);part(.32,.48,.1,glow,0,2.42,-.8);
+   for(const side of [-1,1]){
+    part(.9,.24,.9,sandstoneTrim,side*.98,3.58,0);
+    part(.82,.18,.72,gold,side*.48,.43,0);
+    part(.68,.2,.72,sandShadow,side*1.18,1.2,0);
+    addHorn(side*1.02,3.95,.16,.62,side*.55);
+   }
+   for(let i=0;i<7;i++){const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.27+(i%3)*.06),gold);shard.position.set((i-3)*.29,2.8+(i%2)*.24,.7);shard.rotation.set(.3*i,.4*i,.2*i);group.add(shard);}
+   part(1.2,.18,.82,sandShadow,0,.32,0);
+   group.userData.bossDecorations={kind:'sand',horns:4,shards:7};
   }else if(type==='cave_spider'){
    const shell=new THREE.MeshLambertMaterial({color:0x183e39}),legsMat=new THREE.MeshLambertMaterial({color:0x245b50}),glow=new THREE.MeshBasicMaterial({color:0x8fffe0});
    part(.58,.28,.72,shell,0,.43,0);part(.38,.3,.38,mat,0,.48,-.38);
@@ -5396,6 +5422,12 @@ if(new URLSearchParams(location.search).has('test')){
     for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);}
     updateBossHealthHud();
    }
+  },
+  auditBossVisuals(){
+   const created=[createMob('ice_titan',player.x+100,player.y,player.z,true),createMob('sand_colossus',player.x+110,player.y,player.z,true)];
+   const result=created.map(mob=>{let meshes=0;mob.mesh.traverse(node=>{if(node.isMesh)meshes++;});return {type:mob.type,decorations:mob.mesh.userData.bossDecorations,meshCount:meshes};});
+   for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}
+   return {bosses:result,complete:result.every(item=>item.decorations&&item.meshCount>=35)};
   },
   auditDesertBossRules(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='desert_totem');
