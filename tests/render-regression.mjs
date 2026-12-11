@@ -126,6 +126,10 @@ try {
   if (!villageSystemsAudit.healingWorks) failures.push('O golem não pode ser reparado corretamente com barras de ferro.');
   console.log('Village AI and golem defense regression:', JSON.stringify(villageSystemsAudit));
 
+  const creativeCatalogAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeCatalog());
+  if (creativeCatalogAudit.missing.length || creativeCatalogAudit.duplicates.length || creativeCatalogAudit.unknown.length || creativeCatalogAudit.emptyCategories.length || !creativeCatalogAudit.labels || !creativeCatalogAudit.functionalGroups || creativeCatalogAudit.categorized !== creativeCatalogAudit.totalTypes) failures.push('O inventário criativo possui itens sem categoria, duplicados, desconhecidos ou grupos funcionais incorretos.');
+  console.log('Creative inventory catalog regression:', JSON.stringify(creativeCatalogAudit));
+
   const creativeDesertAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeDesertItems());
   if (!creativeDesertAudit.category.startsWith('Deserto') || !creativeDesertAudit.categoryVisible || !creativeDesertAudit.categoryClicked) failures.push('A categoria Deserto não está acessível por clique no inventário criativo.');
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
