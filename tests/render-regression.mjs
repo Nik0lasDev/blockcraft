@@ -180,6 +180,10 @@ try {
   if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
   console.log('Boss health HUD regression:', JSON.stringify(bossHealthAudit));
 
+  const bossVisualAudit = await page.evaluate(() => window.__blockcraftTest.auditBossVisuals());
+  if (!bossVisualAudit.complete) failures.push('Os modelos visuais dos chefes estão sem detalhes essenciais.');
+  console.log('Boss visual regression:', JSON.stringify(bossVisualAudit));
+
   const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
   if (!desertBossAudit.totemRegistered || !desertBossAudit.powderRegistered) failures.push('Os itens do chefe do deserto não foram registrados.');
   if (!desertBossAudit.sandOnly) failures.push('O chefe do deserto pode ser invocado em um bloco que não seja areia.');
