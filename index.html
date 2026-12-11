@@ -5424,7 +5424,7 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditBossVisuals(){
-   const created=[createMob('ice_titan',player.x+100,player.y,player.z,true),createMob('sand_colossus',player.x+110,player.y,player.z,true)];
+   const created=[createMob('ice_titan',player.x+100,player.y,player.z,null,true),createMob('sand_colossus',player.x+110,player.y,player.z,null,true)];
    const result=created.map(mob=>{let meshes=0;mob.mesh.traverse(node=>{if(node.isMesh)meshes++;});return {type:mob.type,decorations:mob.mesh.userData.bossDecorations,meshCount:meshes};});
    for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}
    return {bosses:result,complete:result.every(item=>item.decorations&&item.meshCount>=35)};
