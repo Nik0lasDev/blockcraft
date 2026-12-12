@@ -205,6 +205,10 @@ try {
   if (desertBossAudit.dropType !== 'hard_sandstone_powder') failures.push('O drop do chefe do deserto está incorreto.');
   console.log('Desert boss regression:', JSON.stringify(desertBossAudit));
 
+  const manaAudit = await page.evaluate(() => window.__blockcraftTest.auditManaSystem());
+  if (!manaAudit.fragmentUsed || !manaAudit.unlocked || !manaAudit.recharge || !manaAudit.manaCost || !manaAudit.blocked || manaAudit.max !== 20 || manaAudit.interval !== 3) failures.push('O desbloqueio, limite, recarga ou consumo de mana está incorreto.');
+  console.log('Mana system regression:', JSON.stringify(manaAudit));
+
   const netherBossAudit = await page.evaluate(() => window.__blockcraftTest.auditNetherBoss());
   if (!netherBossAudit.itemRegistered || !netherBossAudit.creativeCategory || !netherBossAudit.recipe || !netherBossAudit.netherOnly || !netherBossAudit.bossRegistered || !netherBossAudit.shieldBlocksDamage || !netherBossAudit.exposedTakesBonusDamage || !netherBossAudit.hazardVisual || !netherBossAudit.model || !netherBossAudit.drop) failures.push('A Forja Abissal está sem invocação exclusiva do Nether, receita, escudo por fases, fissuras de magma, modelo ou recompensas corretas.');
   console.log('Nether Forge boss regression:', JSON.stringify(netherBossAudit));
