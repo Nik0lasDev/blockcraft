@@ -2342,6 +2342,12 @@ function terrainHeight(x,z,riverProfile=undefined){
  if(village){const distance=Math.hypot(x-village.x,z-village.z),blend=THREE.MathUtils.clamp((village.radius-10-distance)/8,0,1),weight=blend*blend*(3-2*blend);height=Math.round(THREE.MathUtils.lerp(height,village.baseHeight,weight));}
  return height;
 }
+function caveEntranceRimHeight(x,z,height){
+ const distance=caveEntranceDistance(x,z);
+ if(distance<3.25||distance>5.15)return 0;
+ const rough=(hash2(x+2467,z-1831)+1)*.5;
+ return rough>.28?1+(rough>.78?1:0):0;
+}
 function caveEntranceDistance(x,z){
  // Uma entrada potencial por célula ampla; a posição depende da seed do mundo.
  const cellX=Math.floor(x/72),cellZ=Math.floor(z/72);
@@ -2971,6 +2977,12 @@ function generateChunk(cx,cz){
     for(let h=1;h<=2+(Math.abs(Math.floor(hash2(x,z)*1000))%2);h++)addLoadedBlock(chunk,x,height+h,z,"cactus");
    }
   }
+ }
+ // Borda rochosa irregular para tornar a abertura da caverna legível na superfície.
+ for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
+  const height=terrainHeight(x,z),rimHeight=caveEntranceRimHeight(x,z,height);
+  if(!rimHeight)continue;
+  for(let y=height+1;y<=height+rimHeight;y++)if(!blocks.has(key(x,y,z)))addLoadedBlock(chunk,x,y,z,'stone');
  }
  // Árvores determinísticas: cada chunk gera somente os troncos/folhas que ocupam sua área.
  for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
@@ -5450,6 +5462,20 @@ if(new URLSearchParams(location.search).has('test')){
    const resistance=required.every(type=>Number.isFinite(MINING_SECONDS[type])&&MINING_SECONDS[type]>0)&&MINING_SECONDS.netherite_ore>MINING_SECONDS.ice_crystal_ore&&MINING_SECONDS.ice_crystal_ore>MINING_SECONDS.diamond_ore&&MINING_SECONDS.diamond_ore>MINING_SECONDS.iron_ore;
    const samples=ORE_GENERATION.map(ore=>{let hits=0;for(let i=0;i<4000;i++){const roll=(hash2(i*17+ore.salt*127.1,-i*31-ore.salt*311.7)+1)*.5;if(roll<ore.chance)hits++;}const observed=hits/4000;return {type:ore.type,expected:ore.chance,observed:+observed.toFixed(4),withinTolerance:Math.abs(observed-ore.chance)<.025};});
    return {registered,rarityOrder,depthBands,resistance,netheriteOnly:!ORE_GENERATION.some(ore=>ore.type==='netherite_ore')&&NETHERITE_ORE_CHANCE===.004,netheriteHarderThanIce:MINING_SECONDS.netherite_ore>MINING_SECONDS.ice_crystal_ore,sampling:samples.every(sample=>sample.withinTolerance),samples,rarities:[...ORE_GENERATION.map(({type,chance,minY,maxY})=>({type,chance,minY,maxY})),{type:'netherite_ore',chance:NETHERITE_ORE_CHANCE,dimension:'nether'}],miningSeconds:{...Object.fromEntries(required.map(type=>[type,MINING_SECONDS[type]])),netherite_ore:MINING_SECONDS.netherite_ore,ice_crystal_ore:MINING_SECONDS.ice_crystal_ore}};
+  },
+  auditCaveSurfaceEntrances(){
+   const found=[];
+   for(let cellX=-8;cellX<=8&&found.length<6;cellX++)for(let cellZ=-8;cellZ<=8&&found.length<6;cellZ++){
+    if(hash2(cellX+1841,cellZ-927)<.28)continue;
+    const x=cellX*72+18+Math.floor((hash2(cellX+311,cellZ+719)+1)*16),z=cellZ*72+18+Math.floor((hash2(cellX-613,cellZ+127)+1)*16);
+    if(Math.hypot(x,z)<22)continue;
+    const cx=chunkCoord(x),cz=chunkCoord(z);if(!getChunk(cx,cz))generateChunk(cx,cz);
+    const surface=terrainHeight(x,z),openingClear=Array.from({length:20},(_,i)=>!blocks.has(key(x,surface-i,z))).every(Boolean);
+    let rimBlocks=0;for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++)if(caveEntranceRimHeight(x+dx,z+dz,terrainHeight(x+dx,z+dz))>0){const y=terrainHeight(x+dx,z+dz)+1;if(blocks.get(key(x+dx,y,z+dz))?.type==='stone')rimBlocks++;}
+    let chamberOpen=false;for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.hypot(dx,dz)<=6&&Array.from({length:3},(_,i)=>!blocks.has(key(x+dx,surface-21-i,z+dz))).every(Boolean))chamberOpen=true;
+    found.push({x,z,openingClear,rimBlocks,chamberOpen});
+   }
+   return {found,checked:found.length,valid:found.length>=3&&found.every(item=>item.openingClear&&item.rimBlocks>=8&&item.chamberOpen)};
   },
   auditTerrainBlockRotations(){
    const axisAlignedTypes=new Set(['grass','dirt','stone','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5','wood','leaves','planks','stone_bricks','coarse_dirt','sandstone','ice','farmland','wheat_crop']);
