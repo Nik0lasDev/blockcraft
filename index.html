@@ -5430,6 +5430,28 @@ if(new URLSearchParams(location.search).has('test')){
    const models=types.map(type=>{const model=createItemModel(type);let count=0;model.traverse(node=>{if(node.isMesh)count++;});model.traverse(node=>node.geometry?.dispose());return count>0;});
    return {typesRegistered:types.every(type=>ITEM_TYPES.includes(type)),recipes:recipes.every(Boolean),creativeVisible,models:models.every(Boolean),effects:Object.keys(ARROW_EFFECTS).length===3&&ARROW_EFFECTS.magic_arrow==='explosion'&&ARROW_EFFECTS.crystal_arrow==='freeze'&&ARROW_EFFECTS.cactus_arrow==='poison'};
   },
+  auditTerrainBlockRotations(){
+   const axisAlignedTypes=new Set(['grass','dirt','stone','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5','wood','leaves','planks','stone_bricks','coarse_dirt','sandstone','ice','farmland','wheat_crop']);
+   const selected=[...chunks.values()].filter(chunk=>[...chunk.blockKeys].some(id=>axisAlignedTypes.has(blocks.get(id)?.type))).slice(0,8);
+   const passes=[];
+   for(let pass=0;pass<3;pass++){
+    for(const chunk of selected)rebuildChunk(chunk);
+    let checked=0,maxAngle=0,invalid=[];
+    for(const chunk of selected)for(const mesh of chunk.meshes){
+     const list=mesh.userData?.blockList;if(!mesh.isInstancedMesh||!Array.isArray(list))continue;
+     for(let i=0;i<list.length;i++){
+      const block=list[i];if(!axisAlignedTypes.has(block?.type))continue;
+      mesh.getMatrixAt(i,instanceMatrix);
+      instanceMatrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
+      const angle=dummy.quaternion.angleTo(new THREE.Quaternion());
+      checked++;maxAngle=Math.max(maxAngle,angle);
+      if(angle>1e-5&&invalid.length<20)invalid.push({chunk:chunk.key,type:block.type,x:block.x,y:block.y,z:block.z,angle});
+     }
+    }
+    passes.push({pass:pass+1,chunks:selected.length,checked,maxAngle,invalid});
+   }
+   return {passes,stable:passes.length===3&&passes.every(pass=>pass.checked>0&&pass.invalid.length===0)};
+  },
   auditIceCrystalGroundModel(){
    const x=Math.floor(player.x)+40,z=Math.floor(player.z)+40;
    let y=terrainHeight(x,z)+1;
