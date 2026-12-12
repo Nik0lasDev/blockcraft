@@ -5438,24 +5438,31 @@ if(new URLSearchParams(location.search).has('test')){
    const chunk=getChunk(chunkCoord(x),chunkCoord(z))||generateChunk(chunkCoord(x),chunkCoord(z));
    const iceAdded=addLoadedBlock(chunk,x,y,z,'ice_crystal');
    const heartAdded=addLoadedBlock(chunk,x+2,y,z,'heart_crystal');
-   if(iceAdded||heartAdded)rebuildChunk(chunk);
+   const solidAdded=addLoadedBlock(chunk,x+4,y,z,'stone');
+   if(iceAdded||heartAdded||solidAdded)rebuildChunk(chunk);
    try{
-    const iceBlock=blocks.get(key(x,y,z)),heartBlock=blocks.get(key(x+2,y,z));
+    const iceBlock=blocks.get(key(x,y,z)),heartBlock=blocks.get(key(x+2,y,z)),solidBlock=blocks.get(key(x+4,y,z));
     const iceMeshes=chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(iceBlock));
     const heartMeshes=chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(heartBlock));
+    const solidMesh=chunk.meshes.find(mesh=>mesh.userData.blockList?.includes(solidBlock));
     const refsValid=block=>chunk.meshes.filter(mesh=>mesh.userData.blockList?.includes(block)).every(mesh=>mesh.userData.blockList.includes(block));
+    const solidMatrix=new THREE.Matrix4(),solidPosition=new THREE.Vector3(),solidQuaternion=new THREE.Quaternion(),solidScale=new THREE.Vector3();
+    if(solidMesh){solidMesh.getMatrixAt(solidMesh.userData.blockList.indexOf(solidBlock),solidMatrix);solidMatrix.decompose(solidPosition,solidQuaternion,solidScale);}
     return {
      visibleMeshes:iceMeshes.length,blockRefs:iceAdded&&refsValid(iceBlock),
      facetedGeometry:iceMeshes.length===3&&iceMeshes.every(mesh=>mesh.geometry===iceCrystalGeometry&&mesh.geometry.attributes.position.count>0),
      heartVisibleMeshes:heartMeshes.length,heartBlockRefs:heartAdded&&refsValid(heartBlock),
      heartFacetedGeometry:heartMeshes.length===6&&heartMeshes.every(mesh=>mesh.geometry.attributes.position.count>0),
+     solidBlockAxisAligned:!!solidMesh&&solidQuaternion.angleTo(new THREE.Quaternion())<1e-5,
      positions:iceMeshes.map(mesh=>{const matrix=new THREE.Matrix4(),index=mesh.userData.blockList.indexOf(iceBlock);mesh.getMatrixAt(index,matrix);const e=matrix.elements;return [+(e[12]+chunk.cx*CHUNK_SIZE).toFixed(2),+e[13].toFixed(2),+(e[14]+chunk.cz*CHUNK_SIZE).toFixed(2)];})
     };
    }finally{
     if(iceAdded)removeBlock(x,y,z,false);
     if(heartAdded)removeBlock(x+2,y,z,false);
+    if(solidAdded)removeBlock(x+4,y,z,false);
    }
   },
+  
   auditBossEntranceAnimations(){
    const created=[];
    try{
