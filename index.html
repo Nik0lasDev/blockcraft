@@ -5668,6 +5668,25 @@ if(new URLSearchParams(location.search).has('test')){
    for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}
    return {bosses:result,complete:result.every(item=>item.decorations&&item.meshCount>=30)};
   },
+  auditManaSystem(){
+   const previous={manaUnlocked,mana,manaRechargeClock,gameMode,magicOre:inventory.magic_ore,fragment:inventory.infernal_fragment,hunger,hungerClock,regenClock,starveClock,inventoryOrder:[...inventoryOrder],hotbarSlots:[...hotbarSlots],selected,offhandItem};
+   try{
+    gameMode='survival';manaUnlocked=false;mana=0;manaRechargeClock=0;inventory.infernal_fragment=1;
+    const fragmentUsed=activateManaSystem();
+    const unlocked=manaUnlocked&&mana===MAX_MANA&&!(inventory.infernal_fragment||0);
+    mana=0;manaRechargeClock=0;updateSurvivalNeeds(3);
+    const recharge=mana===1;
+    mana=2;const spent=consumeMagicEnergy(2),manaCost=spent.ok&&mana===0&&(inventory.magic_ore||0)===(previous.magicOre||0);
+    const blocked=!consumeMagicEnergy(1).ok;
+    return {fragmentUsed,unlocked,recharge,manaCost,blocked,max:MAX_MANA,interval:MANA_RECHARGE_SECONDS};
+   }finally{
+    manaUnlocked=previous.manaUnlocked;mana=previous.mana;manaRechargeClock=previous.manaRechargeClock;gameMode=previous.gameMode;hunger=previous.hunger;hungerClock=previous.hungerClock;regenClock=previous.regenClock;starveClock=previous.starveClock;
+    inventoryOrder=previous.inventoryOrder;hotbarSlots=previous.hotbarSlots;selected=previous.selected;offhandItem=previous.offhandItem;
+    if(previous.magicOre===undefined)delete inventory.magic_ore;else inventory.magic_ore=previous.magicOre;
+    if(previous.fragment===undefined)delete inventory.infernal_fragment;else inventory.infernal_fragment=previous.fragment;
+    updateSurvivalHud();updateInventoryHud();
+   }
+  },
   auditNetherBoss(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='infernal_core'),created=createMob('nether_forge',player.x+100,-16,player.z+100,null,true),initial=created.health;
    damageMob(created,20,false);const shieldBlocksDamage=created.health===initial;created.overheatTimer=2;damageMob(created,20,false);const exposedTakesBonusDamage=created.health===initial-30;
