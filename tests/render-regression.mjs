@@ -130,6 +130,10 @@ try {
   if (creativeCatalogAudit.missing.length || creativeCatalogAudit.duplicates.length || creativeCatalogAudit.unknown.length || creativeCatalogAudit.emptyCategories.length || !creativeCatalogAudit.labels || !creativeCatalogAudit.functionalGroups || creativeCatalogAudit.categorized !== creativeCatalogAudit.totalTypes) failures.push('O inventário criativo possui itens sem categoria, duplicados, desconhecidos ou grupos funcionais incorretos.');
   console.log('Creative inventory catalog regression:', JSON.stringify(creativeCatalogAudit));
 
+  const creativeNewItemsAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeNewItems());
+  if (!creativeNewItemsAudit.allVisible || !creativeNewItemsAudit.allClickable || creativeNewItemsAudit.missing.length) failures.push('Os novos itens não aparecem ou não podem ser selecionados diretamente no inventário criativo.');
+  console.log('Creative new items interaction regression:', JSON.stringify(creativeNewItemsAudit));
+
   const creativeDesertAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeDesertItems());
   if (!creativeDesertAudit.category.startsWith('Deserto') || !creativeDesertAudit.categoryVisible || !creativeDesertAudit.categoryClicked) failures.push('A categoria Deserto não está acessível por clique no inventário criativo.');
   if (!creativeDesertAudit.totemVisible || !creativeDesertAudit.powderVisible || !creativeDesertAudit.totemIcon || !creativeDesertAudit.powderIcon) failures.push('Os itens ou seus ícones não aparecem na grade visível do inventário criativo.');
