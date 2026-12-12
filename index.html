@@ -2587,6 +2587,8 @@ function rebuildChunk(chunk){
    addMesh(crystalMesh);
   }
  }
+ // As rotações usadas nos modelos de cristais não podem vazar para os blocos cúbicos do terreno.
+ dummy.rotation.set(0,0,0);
  // Os demais blocos de terreno usam InstancedMesh e os materiais originais.
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
