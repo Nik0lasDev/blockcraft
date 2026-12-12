@@ -222,6 +222,7 @@ try {
   const netherMobAudit = await page.evaluate(() => window.__blockcraftTest.auditNetherMobSpawning());
   if (!netherMobAudit.poolsSeparated) failures.push('As listas de criaturas do Nether e do mundo superior se sobrepõem.');
   if (!netherMobAudit.spawnSurfaceBelowBedrock) failures.push('Não foi encontrada uma superfície válida de netherrack para spawn abaixo da bedrock.');
+  if (!netherMobAudit.mobGroundSupport) failures.push('A navegação das criaturas não reconhece o piso negativo do Nether.');
   if (!netherMobAudit.dimensionDetection) failures.push('A detecção de dimensão não separa o Nether do mundo superior.');
   console.log('Nether mob spawning regression:', JSON.stringify(netherMobAudit));
 
