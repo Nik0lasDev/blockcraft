@@ -2482,7 +2482,7 @@ function rebuildChunk(chunk){
   }
   if(block&&grouped[block.type])grouped[block.type].push(block);
  }
- const dummy=new THREE.Object3D(),blockMatrix=new THREE.Matrix4(),instanceMatrix=new THREE.Matrix4();
+ const dummy=new THREE.Object3D(),crystalDummy=new THREE.Object3D(),blockMatrix=new THREE.Matrix4(),instanceMatrix=new THREE.Matrix4();
  for(const [type,list] of redstoneGroups){
   const template=getRedstoneModelTemplate(type);
   for(const part of template.children){
@@ -2553,9 +2553,9 @@ function rebuildChunk(chunk){
    crystalMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
    for(let i=0;i<iceCrystalBlocks.length;i++){
     const block=iceCrystalBlocks[i];
-    dummy.position.set(block.x-originX+.5+part.offset[0],block.y+part.offset[1],block.z-originZ+.5+part.offset[2]);
-    dummy.rotation.set(...part.rotation);dummy.scale.set(...part.scale);dummy.updateMatrix();
-    crystalMesh.setMatrixAt(i,dummy.matrix);
+    crystalDummy.position.set(block.x-originX+.5+part.offset[0],block.y+part.offset[1],block.z-originZ+.5+part.offset[2]);
+    crystalDummy.rotation.set(...part.rotation);crystalDummy.scale.set(...part.scale);crystalDummy.updateMatrix();
+    crystalMesh.setMatrixAt(i,crystalDummy.matrix);
    }
    crystalMesh.instanceMatrix.needsUpdate=true;crystalMesh.computeBoundingSphere();
    crystalMesh.userData.blockList=iceCrystalBlocks;crystalMesh.userData.chunkKey=chunk.key;
@@ -2578,17 +2578,16 @@ function rebuildChunk(chunk){
    crystalMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
    for(let i=0;i<heartCrystalBlocks.length;i++){
     const block=heartCrystalBlocks[i];
-    dummy.position.set(block.x-originX+.5+part.offset[0],block.y+part.offset[1],block.z-originZ+.5+part.offset[2]);
-    dummy.rotation.set(...part.rotation);dummy.scale.set(...part.scale);dummy.updateMatrix();
-    crystalMesh.setMatrixAt(i,dummy.matrix);
+    crystalDummy.position.set(block.x-originX+.5+part.offset[0],block.y+part.offset[1],block.z-originZ+.5+part.offset[2]);
+    crystalDummy.rotation.set(...part.rotation);crystalDummy.scale.set(...part.scale);crystalDummy.updateMatrix();
+    crystalMesh.setMatrixAt(i,crystalDummy.matrix);
    }
    crystalMesh.instanceMatrix.needsUpdate=true;crystalMesh.computeBoundingSphere();
    crystalMesh.userData.blockList=heartCrystalBlocks;crystalMesh.userData.chunkKey=chunk.key;
    addMesh(crystalMesh);
   }
  }
- // As rotações usadas nos modelos de cristais não podem vazar para os blocos cúbicos do terreno.
- dummy.rotation.set(0,0,0);
+ // Os cristais usam um objeto de transformação isolado; o transformador do terreno permanece independente.
  // Os demais blocos de terreno usam InstancedMesh e os materiais originais.
  for(const type of BLOCK_TYPES){
   const list=grouped[type];if(!list.length)continue;
