@@ -2376,7 +2376,8 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
   }
  }
  const oreRoll=(hash2(x*31+y*17,z*29-y*11)+1)*.5;
- // Veios distribuídos por faixas verticais: minérios raros ficam mais profundos.
+ // Cristais especiais surgem em cavernas; cada veio comum usa uma rolagem independente.
+ const oreChance=(salt)=>(hash2(x+salt*127.1,z-salt*311.7)+1)*.5;
  if(y>2&&y<height-4&&(oreRoll>.9985||(iceCrystalsAwakened&&oreRoll>.996))){
   const caveAdjacent=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>{
    const nx=x+dx,ny=y+dy,nz=z+dz,nd=caveEntranceDistance(nx,nz);
@@ -2401,14 +2402,16 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
   if(depth>6&&depth<32&&Math.abs(iceNoise)<.13)return vaultNoise>.45?"ice":"snow";
   if(depth>10&&depth<28&&vaultNoise>.78&&oreRoll>.72)return "ice_crystal_ore";
  }
- if(y>=1&&y<=12&&oreRoll>.994)return "diamond_ore";
- if(y>=3&&y<=18&&oreRoll>.991)return "netherite_ore";
- if(y>=3&&y<=28&&oreRoll>.992)return "gold_ore";
- if(y>=4&&y<=32&&oreRoll>.986)return "magic_ore";
- if(y>=5&&y<=35&&biome==="mountains"&&oreRoll>.993)return "emerald_ore";
- if(y>=8&&y<=38&&oreRoll>.987)return "lapis_ore";
- if(y>=5&&y<=44&&oreRoll>.978)return "iron_ore";
- if(y>=12&&oreRoll>.948)return "coal_ore";
+ const oreBands=[
+  ["netherite_ore",3,18,.008,1],["diamond_ore",1,12,.006,2],
+  ["emerald_ore",5,35,.004,3,"mountains"],["magic_ore",4,32,.018,4],
+  ["gold_ore",3,28,.012,5],["lapis_ore",8,38,.016,6],
+  ["redstone_ore",4,30,.020,7],["iron_ore",5,44,.042,8],
+  ["coal_ore",12,Math.floor(height)-1,.085,9]
+ ];
+ for(const [type,minY,maxY,chance,salt,requiredBiome] of oreBands){
+  if(y>=minY&&y<=maxY&&(!requiredBiome||biome===requiredBiome)&&oreChance(salt)<chance)return type;
+ }
  if(oreRoll>.925)return "gravel";
  return "stone";
 }
@@ -4315,7 +4318,7 @@ function getTarget(ignoreFluids=false){
 let miningPointerHeld=false,miningBlockKey=null,miningElapsed=0,miningCrackStage=0;
 let magicCharging=false,magicChargeElapsed=0,magicChargeVisual=null,magicChargeKind='wand';
 const MAGIC_WAND_MAX_POWER=20,ICE_BOOK_MAX_POWER=1000;
-const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,heart_crystal:1.1,bedrock:8};
+const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,coal_ore:1.4,iron_ore:2.6,magic_ore:2.9,gold_ore:2.3,lapis_ore:2.1,redstone_ore:2.4,diamond_ore:3.6,emerald_ore:3.2,netherite_ore:5.0,ice_crystal_ore:3.8,heart_crystal:1.1,bedrock:8};
 function createCrackTexture(stage){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,64,64);
