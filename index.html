@@ -2942,7 +2942,7 @@ function generateNetherTerrain(chunk){
  for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
   const spawnIsland=Math.abs(x)<=7&&Math.abs(z)<=7,spawnShaft=Math.hypot(x,z)<=2.25;
   const ceilingNoise=noise2(x+4831,z-2719,48),floorNoise=noise2(x-1739,z+2801,41);
-  const floorY=netherFloorHeight(x,z),hasFloor=floorNoise>-.42;
+  const floorY=netherFloorHeight(x,z),lakeCellX=Math.floor(x/32),lakeCellZ=Math.floor(z/32),lakeX=lakeCellX*32+15+Math.round(hash2(lakeCellX+2711,lakeCellZ-1907)*3),lakeZ=lakeCellZ*32+15+Math.round(hash2(lakeCellX-811,lakeCellZ+1709)*3),lakeRadius=6+(hash2(lakeCellX+317,lakeCellZ-419)+1)*1.5,lavaLake=Math.hypot(x-lakeX,z-lakeZ)<lakeRadius,hasFloor=!lavaLake&&floorNoise>-.42;
   // Teto contínuo com fendas naturais; o poço central liga a bedrock à plataforma inicial.
   if(ceilingNoise>-.62&&!spawnShaft){
    for(let y=NETHER_CEILING_TOP;y>=NETHER_CEILING_TOP-2;y--){
@@ -2969,14 +2969,14 @@ function generateNetherTerrain(chunk){
    }
   }else{
    // Bacias de lava interrompem o piso e criam abismos atravessáveis.
-   addLoadedBlock(chunk,x,NETHER_LAVA_LEVEL,'lava');
+   addLoadedBlock(chunk,x,NETHER_LAVA_LEVEL,z,'lava');
   }
   // Pilares naturais ligam teto e chão em pontos espaçados, criando marcos verticais.
   if(hasFloor&&!spawnIsland&&netherPillarAt(x,z)){
    for(let y=NETHER_CEILING_TOP-3;y>floorY;y--)addLoadedBlock(chunk,x,y,z,'netherrack');
    if(hash2(x+1901,z-733)>.2)addLoadedBlock(chunk,x,floorY+1,z,'glowstone');
   }
-  addLoadedBlock(chunk,x,NETHER_BEDROCK_LEVEL,'bedrock');
+  addLoadedBlock(chunk,x,NETHER_BEDROCK_LEVEL,z,'bedrock');
  }
 }
 function generateChunk(cx,cz){
@@ -3075,7 +3075,7 @@ function updateChunkWindow(force=false){
 }
 
 function putBlock(x,y,z,type,save=true){
- if(y< -33||!PLACEABLE_BLOCK_TYPES.includes(type))return;
+ if(y<=NETHER_BEDROCK_LEVEL||!PLACEABLE_BLOCK_TYPES.includes(type))return;
  notifyAdjacentObservers(x,y,z);
  const id=key(x,y,z),cx=chunkCoord(x),cz=chunkCoord(z);
  if(type==='wheat_crop'){if(!cropGrowth.has(id))cropGrowth.set(id,{stage:7,progress:0});}else cropGrowth.delete(id);
@@ -5473,7 +5473,7 @@ if(new URLSearchParams(location.search).has('test')){
     for(const slot of Object.keys(equippedArmor))equippedArmor[slot]=null;
     for(const key of Object.keys(armorDurability))delete armorDurability[key];
     for(const [slot,type] of Object.entries({helmet:armor[0],chestplate:armor[1],leggings:armor[2],boots:armor[3]})){equippedArmor[slot]=type;armorDurability[type]=armorMaxDurability(type);}
-    return {oreRegistered:PLACEABLE_BLOCK_TYPES.includes('netherite_ore')&&!!materials.netherite_ore,oreDrops:ORE_DROPS.netherite_ore==='netherite_ingot',oreMoreCommon:NETHERITE_ORE_CHANCE<(ORE_GENERATION.find(ore=>ore.type==='diamond_ore')?.chance??0),ingotRegistered:ITEM_TYPES.includes('netherite_ingot'),recipes:recipes.every(Boolean),creativeMaterials:CREATIVE_CATEGORIES.materials.items.includes('netherite_ingot'),creativeArmor:armor.every(type=>CREATIVE_CATEGORIES.armor.items.includes(type)),models:types.every(type=>{const model=createItemModel(type);let valid=false;model.traverse(node=>{if(node.isMesh)valid=true;});model.traverse(node=>{if(node.geometry)node.geometry.dispose();});return valid;}),durability:armor.every(type=>armorMaxDurability(type)>ARMOR_MAX_DURABILITY.ice),defense:armor.every(type=>armorDefensePoints(type)>armorDefensePoints('ice_helmet')),swordDamage:Math.abs(armorSwordDamageMultiplier()-1.4)<.001&&14>12,miningTier:5};
+    return {oreRegistered:PLACEABLE_BLOCK_TYPES.includes('netherite_ore')&&!!materials.netherite_ore,oreDrops:ORE_DROPS.netherite_ore==='netherite_ingot',oreMoreCommon:NETHERITE_ORE_CHANCE<(ORE_GENERATION.find(ore=>ore.type==='diamond_ore')?.chance??0),netherOnly:!ORE_GENERATION.some(ore=>ore.type==='netherite_ore')&&NETHERITE_ORE_CHANCE===.004,harderThanIce:MINING_SECONDS.netherite_ore>MINING_SECONDS.ice_crystal_ore,ingotRegistered:ITEM_TYPES.includes('netherite_ingot'),recipes:recipes.every(Boolean),creativeMaterials:CREATIVE_CATEGORIES.materials.items.includes('netherite_ingot'),creativeArmor:armor.every(type=>CREATIVE_CATEGORIES.armor.items.includes(type)),models:types.every(type=>{const model=createItemModel(type);let valid=false;model.traverse(node=>{if(node.isMesh)valid=true;});model.traverse(node=>{if(node.geometry)node.geometry.dispose();});return valid;}),durability:armor.every(type=>armorMaxDurability(type)>ARMOR_MAX_DURABILITY.ice),defense:armor.every(type=>armorDefensePoints(type)>armorDefensePoints('ice_helmet')),swordDamage:Math.abs(armorSwordDamageMultiplier()-1.4)<.001&&14>12,miningTier:5};
    }finally{
     craftingGridSize=previousGrid;for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previousItems[i];for(const slot of Object.keys(equippedArmor))equippedArmor[slot]=previousArmor[slot];for(const key of Object.keys(armorDurability))delete armorDurability[key];Object.assign(armorDurability,previousDurability);renderArmorSlots();
    }
@@ -5623,7 +5623,7 @@ if(new URLSearchParams(location.search).has('test')){
   },
   auditNetherMobSpawning(){
    const surfaceY=getNetherSurfaceY(0,0);
-   return {netherTypes:[...NETHER_MOBS],overworldTypes:[...OVERWORLD_HOSTILE_MOBS],poolsSeparated:NETHER_MOBS.every(type=>!OVERWORLD_HOSTILE_MOBS.includes(type)),netherSurfaceY:surfaceY,spawnSurfaceBelowBedrock:surfaceY!==null&&surfaceY<0,mobGroundSupport:mobGroundY(.5,.5,-16)===surfaceY,dimensionDetection:mobSpawnDimensionAt(-16)==='nether'&&mobSpawnDimensionAt(1)==='overworld'};
+   return {netherTypes:[...NETHER_MOBS],overworldTypes:[...OVERWORLD_HOSTILE_MOBS],poolsSeparated:NETHER_MOBS.every(type=>!OVERWORLD_HOSTILE_MOBS.includes(type)),netherSurfaceY:surfaceY,spawnSurfaceBelowBedrock:surfaceY!==null&&surfaceY<0,mobGroundSupport:mobGroundY(.5,.5,surfaceY)===surfaceY,dimensionDetection:mobSpawnDimensionAt(-16)==='nether'&&mobSpawnDimensionAt(1)==='overworld'};
   },
   auditGlowstoneGeneration(){
    const chunk=getChunk(0,0)||generateChunk(0,0),x=chunk.cx*CHUNK_SIZE,z=chunk.cz*CHUNK_SIZE,builder=createStructureBuilder(chunk);
