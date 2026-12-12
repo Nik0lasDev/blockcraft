@@ -1655,7 +1655,7 @@ function surfaceY(x,z){
 function mobGroundY(x,z,referenceY){
  if(!Number.isFinite(referenceY))return surfaceY(x,z);
  const bx=Math.floor(x),bz=Math.floor(z),center=Math.floor(referenceY);let best=null,bestDistance=Infinity;
- for(let y=center+3;y>=Math.max(0,center-3);y--){const height=blockCollisionHeight(blocks.get(key(bx,y,bz)));if(height===null)continue;const ground=y+height,distance=Math.abs(ground-referenceY);if(distance<bestDistance){best=ground;bestDistance=distance;}}
+ for(let y=center+3;y>=(referenceY<0?-64:Math.max(0,center-3));y--){const height=blockCollisionHeight(blocks.get(key(bx,y,bz)));if(height===null)continue;const ground=y+height,distance=Math.abs(ground-referenceY);if(distance<bestDistance){best=ground;bestDistance=distance;}}
  return bestDistance<=1.05?best:null;
 }
 let hostileSpawnClock=0,mobSpawnDimension=null;
@@ -1665,7 +1665,7 @@ function mobSpawnDimensionAt(y){return y<0?'nether':'overworld';}
 function getNetherSurfaceY(x,z){
  const chunk=getChunk(chunkCoord(x),chunkCoord(z));
  if(!chunk)return null;
- for(let y=-8;y>=-30;y--){
+ for(let y=-16;y>=-58;y--){
   if(blocks.get(key(x,y,z))?.type!=='netherrack')continue;
   let clear=true;
   for(let headY=y+1;headY<=y+8;headY++)if(blocks.has(key(x,headY,z))){clear=false;break;}
@@ -2427,7 +2427,7 @@ function addLoadedBlock(chunk,x,y,z,type){
  if(!chunk||!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||!BLOCK_TYPES.includes(type))return false;
  const id=key(x,y,z),owner=chunks.get(chunkKey(chunkCoord(x),chunkCoord(z)))||chunk,previous=blocks.get(id);
  if(previous){const oldOwner=chunks.get(previous.chunkKey)||chunks.get(chunkKey(chunkCoord(previous.x),chunkCoord(previous.z)));if(oldOwner&&oldOwner!==owner){oldOwner.blockKeys.delete(id);oldOwner.revision=(oldOwner.revision||0)+1;oldOwner.needsRebuild=true;}}
- if((type==='water'||(type==='lava'&&y!==-30))&&!fluidLevels.has(id))fluidLevels.set(id,0);
+ if((type==='water'||(type==='lava'&&y!==-50))&&!fluidLevels.has(id))fluidLevels.set(id,0);
  blocks.set(id,{x,y,z,type,chunkKey:owner.key});owner.blockKeys.add(id);owner.revision=(owner.revision||0)+1;
  if(owner!==chunk)owner.needsRebuild=true;
  // Faces na borda dependem do bloco do chunk vizinho; invalida-o ao carregar.
@@ -2927,23 +2927,56 @@ function generateStructureBlocks(chunk){
  }
  b.commit();
 }
+const NETHER_CEILING_TOP=-8,NETHER_LAVA_LEVEL=-50,NETHER_BEDROCK_LEVEL=-64;
+function netherFloorHeight(x,z){
+ return -37+Math.round(noise2(x+4831,z-2719,25)*6);
+}
+function netherPillarAt(x,z){
+ const cellX=Math.floor(x/18),cellZ=Math.floor(z/18);
+ const centerX=cellX*18+5+Math.floor((hash2(cellX+4211,cellZ-1703)+1)*4);
+ const centerZ=cellZ*18+5+Math.floor((hash2(cellX-2917,cellZ+1301)+1)*4);
+ return Math.hypot(x-centerX,z-centerZ)<=1.05;
+}
 function generateNetherTerrain(chunk){
  const startX=chunk.cx*CHUNK_SIZE,startZ=chunk.cz*CHUNK_SIZE;
  for(let x=startX;x<startX+CHUNK_SIZE;x++)for(let z=startZ;z<startZ+CHUNK_SIZE;z++){
-  // Ilhas de netherrack cercadas por um mar de lava; a ilha central
-  // garante uma chegada segura ao atravessar a bedrock no ponto inicial.
-  const islandNoise=noise2(x+4831,z-2719,52),isSpawnIsland=Math.abs(x)<=8&&Math.abs(z)<=8;
-  if(islandNoise>-.18||isSpawnIsland){
-   const surfaceY=-16+Math.round(noise2(x+4831,z-2719,38)*2);
-   for(let y=surfaceY-3;y<=surfaceY;y++){
-    const veinRoll=(hash2(x*31+y*17+9187,z*29-y*11-4271)+1)*.5;
-    const isNetheriteLayer=y<=surfaceY-2;
-    addLoadedBlock(chunk,x,y,z,isNetheriteLayer&&veinRoll<NETHERITE_ORE_CHANCE?'netherite_ore':'netherrack');
+  const spawnIsland=Math.abs(x)<=7&&Math.abs(z)<=7,spawnShaft=Math.hypot(x,z)<=2.25;
+  const ceilingNoise=noise2(x+4831,z-2719,48),floorNoise=noise2(x-1739,z+2801,41);
+  const floorY=netherFloorHeight(x,z),hasFloor=floorNoise>-.42;
+  // Teto contínuo com fendas naturais; o poço central liga a bedrock à plataforma inicial.
+  if(ceilingNoise>-.62&&!spawnShaft){
+   for(let y=NETHER_CEILING_TOP;y>=NETHER_CEILING_TOP-2;y--){
+    const glow=(y===NETHER_CEILING_TOP-2&&(hash2(x+1901,z-733)>.91||noise2(x+711,z-1307,9)>.72));
+    addLoadedBlock(chunk,x,y,z,glow?'glowstone':'netherrack');
    }
-   if(hash2(x+1901,z-733)>.94)addLoadedBlock(chunk,x,surfaceY-4,z,'glowstone');
+   const stalactiteRoll=(hash2(x+3209,z-811)+1)*.5;
+   if(stalactiteRoll>.986){
+    const length=2+Math.floor(stalactiteRoll*4);
+    for(let depth=1;depth<=length;depth++)addLoadedBlock(chunk,x,NETHER_CEILING_TOP-2-depth,z,depth===length&&stalactiteRoll>.995?'glowstone':'netherrack');
+   }
   }
-  addLoadedBlock(chunk,x,-30,z,'lava');
-  addLoadedBlock(chunk,x,-34,z,'bedrock');
+  // Uma plataforma estável recebe quem atravessa a bedrock; quatro pilares a ancoram.
+  if(spawnIsland){
+   for(let y=-16;y>=-19;y--)addLoadedBlock(chunk,x,y,z,'netherrack');
+   if(Math.max(Math.abs(x),Math.abs(z))>=5&&((Math.abs(x)===6)||(Math.abs(z)===6)))
+    for(let y=-20;y>=floorY-1;y--)addLoadedBlock(chunk,x,y,z,'netherrack');
+  }else if(hasFloor){
+   for(let depth=0;depth<3;depth++){
+    const y=floorY-depth,veinRoll=(hash2(x*31+y*17+9187,z*29-y*11-4271)+1)*.5;
+    const oreLayer=depth>0&&veinRoll<NETHERITE_ORE_CHANCE;
+    const obsidianLayer=depth===1&&(hash2(x+701,z-1901)>.965);
+    addLoadedBlock(chunk,x,y,z,oreLayer?'netherite_ore':obsidianLayer?'obsidian':'netherrack');
+   }
+  }else{
+   // Bacias de lava interrompem o piso e criam abismos atravessáveis.
+   addLoadedBlock(chunk,x,NETHER_LAVA_LEVEL,'lava');
+  }
+  // Pilares naturais ligam teto e chão em pontos espaçados, criando marcos verticais.
+  if(hasFloor&&!spawnIsland&&netherPillarAt(x,z)){
+   for(let y=NETHER_CEILING_TOP-3;y>floorY;y--)addLoadedBlock(chunk,x,y,z,'netherrack');
+   if(hash2(x+1901,z-733)>.2)addLoadedBlock(chunk,x,floorY+1,z,'glowstone');
+  }
+  addLoadedBlock(chunk,x,NETHER_BEDROCK_LEVEL,'bedrock');
  }
 }
 function generateChunk(cx,cz){
@@ -5600,12 +5633,12 @@ if(new URLSearchParams(location.search).has('test')){
   },
   auditNether(){
    const chunk=getChunk(0,0);
-   if(!chunk)return {chunkLoaded:false,netherrack:0,lava:0,bedrock:false,icePickaxeCanMine: false,otherPickaxeCanMine:false};
-   let netherrack=0,lava=0,bedrock=false;
-   for(const id of chunk.blockKeys){const b=blocks.get(id);if(!b)continue;if(b.y<0&&b.type==='netherrack')netherrack++;if(b.y===-30&&b.type==='lava')lava++;if(b.y===-34&&b.type==='bedrock')bedrock=true;}
-   const staticLavaSimulationEntries=[...chunk.blockKeys].filter(id=>{const block=blocks.get(id);return block?.type==='lava'&&block.y===-30&&fluidLevels.has(id);}).length;
-   const probeId=key(1,-29,1);putBlock(1,-29,1,'lava',false);const dynamicLavaTracked=fluidLevels.has(probeId);removeBlock(1,-29,1,false);
-   return {chunkLoaded:true,netherrack,lava,bedrock,staticLavaSimulationEntries,dynamicLavaTracked,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
+   if(!chunk)return {chunkLoaded:false,netherrack:0,lava:0,bedrock:false,ceiling:false,floor:false,glowstone:false,spawnPlatform:false,icePickaxeCanMine:false,otherPickaxeCanMine:false};
+   let netherrack=0,lava=0,bedrock=false,ceiling=false,floor=false,glowstone=false,spawnPlatform=false,netherite=0,obsidian=0;
+   for(const id of chunk.blockKeys){const b=blocks.get(id);if(!b)continue;if(b.type==='netherrack'&&b.y<0)netherrack++;if(b.type==='lava'&&b.y===NETHER_LAVA_LEVEL)lava++;if(b.type==='bedrock'&&b.y===NETHER_BEDROCK_LEVEL)bedrock=true;if(b.type==='netherrack'&&b.y<=NETHER_CEILING_TOP&&b.y>=NETHER_CEILING_TOP-2)ceiling=true;if(b.type==='netherrack'&&b.y<=-25&&b.y>=-48)floor=true;if(b.type==='glowstone'&&b.y<0)glowstone=true;if(b.type==='netherite_ore')netherite++;if(b.type==='obsidian')obsidian++;if(b.type==='netherrack'&&b.y===-16)spawnPlatform=true;}
+   const staticLavaSimulationEntries=[...chunk.blockKeys].filter(id=>{const block=blocks.get(id);return block?.type==='lava'&&block.y===NETHER_LAVA_LEVEL&&fluidLevels.has(id);}).length;
+   const probeId=key(1,-49,1);putBlock(1,-49,1,'lava',false);const dynamicLavaTracked=fluidLevels.has(probeId);removeBlock(1,-49,1,false);
+   return {chunkLoaded:true,netherrack,lava,bedrock,ceiling,floor,glowstone,spawnPlatform,netherite,obsidian,staticLavaSimulationEntries,dynamicLavaTracked,icePickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'ice_pickaxe','survival'),otherPickaxeCanMine:canMineBedrock({type:'bedrock',y:0},'diamond_pickaxe','survival')};
   },
   auditWaterPhysics(){
    const x=chunkCoord(Math.floor(player.x)+70)*CHUNK_SIZE+1,z=chunkCoord(Math.floor(player.z)+70)*CHUNK_SIZE+1,y=terrainHeight(x,z)+12;
