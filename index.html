@@ -2402,15 +2402,8 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
   if(depth>6&&depth<32&&Math.abs(iceNoise)<.13)return vaultNoise>.45?"ice":"snow";
   if(depth>10&&depth<28&&vaultNoise>.78&&oreRoll>.72)return "ice_crystal_ore";
  }
- const oreBands=[
-  ["netherite_ore",3,18,.008,1],["diamond_ore",1,12,.006,2],
-  ["emerald_ore",5,35,.004,3,"mountains"],["magic_ore",4,32,.018,4],
-  ["gold_ore",3,28,.012,5],["lapis_ore",8,38,.016,6],
-  ["redstone_ore",4,30,.020,7],["iron_ore",5,44,.042,8],
-  ["coal_ore",12,Math.floor(height)-1,.085,9]
- ];
- for(const [type,minY,maxY,chance,salt,requiredBiome] of oreBands){
-  if(y>=minY&&y<=maxY&&(!requiredBiome||biome===requiredBiome)&&oreChance(salt)<chance)return type;
+ for(const ore of ORE_GENERATION){
+  if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&(!ore.biome||biome===ore.biome)&&oreChance(ore.salt)<ore.chance)return ore.type;
  }
  if(oreRoll>.925)return "gravel";
  return "stone";
@@ -4319,6 +4312,17 @@ let miningPointerHeld=false,miningBlockKey=null,miningElapsed=0,miningCrackStage
 let magicCharging=false,magicChargeElapsed=0,magicChargeVisual=null,magicChargeKind='wand';
 const MAGIC_WAND_MAX_POWER=20,ICE_BOOK_MAX_POWER=1000;
 const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,coal_ore:1.4,iron_ore:2.6,magic_ore:2.9,gold_ore:2.3,lapis_ore:2.1,redstone_ore:2.4,diamond_ore:3.6,emerald_ore:3.2,netherite_ore:5.0,ice_crystal_ore:3.8,heart_crystal:1.1,bedrock:8};
+const ORE_GENERATION=[
+ {type:'netherite_ore',minY:3,maxY:18,chance:.008,salt:1},
+ {type:'diamond_ore',minY:1,maxY:12,chance:.006,salt:2},
+ {type:'emerald_ore',minY:5,maxY:35,chance:.004,salt:3,biome:'mountains'},
+ {type:'magic_ore',minY:4,maxY:32,chance:.018,salt:4},
+ {type:'gold_ore',minY:3,maxY:28,chance:.012,salt:5},
+ {type:'lapis_ore',minY:8,maxY:38,chance:.016,salt:6},
+ {type:'redstone_ore',minY:4,maxY:30,chance:.020,salt:7},
+ {type:'iron_ore',minY:5,maxY:44,chance:.042,salt:8},
+ {type:'coal_ore',minY:12,maxY:Infinity,chance:.085,salt:9}
+];
 function createCrackTexture(stage){
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,64,64);
@@ -5432,6 +5436,16 @@ if(new URLSearchParams(location.search).has('test')){
    const creativeVisible=types.every(type=>CREATIVE_CATEGORIES.combat.items.includes(type));
    const models=types.map(type=>{const model=createItemModel(type);let count=0;model.traverse(node=>{if(node.isMesh)count++;});model.traverse(node=>node.geometry?.dispose());return count>0;});
    return {typesRegistered:types.every(type=>ITEM_TYPES.includes(type)),recipes:recipes.every(Boolean),creativeVisible,models:models.every(Boolean),effects:Object.keys(ARROW_EFFECTS).length===3&&ARROW_EFFECTS.magic_arrow==='explosion'&&ARROW_EFFECTS.crystal_arrow==='freeze'&&ARROW_EFFECTS.cactus_arrow==='poison'};
+  },
+  auditOreBalance(){
+   const chance=type=>ORE_GENERATION.find(ore=>ore.type===type)?.chance??0;
+   const required=['coal_ore','iron_ore','magic_ore','gold_ore','lapis_ore','redstone_ore','diamond_ore','emerald_ore','netherite_ore'];
+   const registered=required.every(type=>ORE_GENERATION.some(ore=>ore.type===type));
+   const rarityOrder=chance('coal_ore')>chance('iron_ore')&&chance('iron_ore')>chance('magic_ore')&&chance('magic_ore')>chance('gold_ore')&&chance('netherite_ore')>chance('diamond_ore');
+   const depthBands=ORE_GENERATION.every(ore=>Number.isFinite(ore.minY)&&ore.maxY>=ore.minY&&ore.chance>0&&ore.chance<1);
+   const resistance=required.every(type=>Number.isFinite(MINING_SECONDS[type])&&MINING_SECONDS[type]>0)&&MINING_SECONDS.netherite_ore>MINING_SECONDS.diamond_ore&&MINING_SECONDS.diamond_ore>MINING_SECONDS.iron_ore;
+   const samples=ORE_GENERATION.map(ore=>{let hits=0;for(let i=0;i<4000;i++){const roll=(hash2(i*17+ore.salt*127.1,-i*31-ore.salt*311.7)+1)*.5;if(roll<ore.chance)hits++;}const observed=hits/4000;return {type:ore.type,expected:ore.chance,observed:+observed.toFixed(4),withinTolerance:Math.abs(observed-ore.chance)<.025};});
+   return {registered,rarityOrder,depthBands,resistance,sampling:samples.every(sample=>sample.withinTolerance),samples,rarities:ORE_GENERATION.map(({type,chance,minY,maxY})=>({type,chance,minY,maxY})),miningSeconds:Object.fromEntries(required.map(type=>[type,MINING_SECONDS[type]]))};
   },
   auditTerrainBlockRotations(){
    const axisAlignedTypes=new Set(['grass','dirt','stone','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5','wood','leaves','planks','stone_bricks','coarse_dirt','sandstone','ice','farmland','wheat_crop']);
