@@ -1508,7 +1508,7 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
     for(const side of [-1,1]){part(.62,.8,.72,iron,side*1.02,3.1,0);part(.76,.24,.82,copper,side*1.02,3.52,0);const arm=new THREE.Group();arm.position.set(side*1.12,2.15,0);group.add(arm);makeMobPart(arm,new THREE.BoxGeometry(.42,1.35,.46),iron,0,-.48,0);makeMobPart(arm,new THREE.BoxGeometry(.62,.36,.62),copper,0,-1.12,-.04);arms.push(arm);const leg=new THREE.Group();leg.position.set(side*.48,.86,0);group.add(leg);makeMobPart(leg,new THREE.BoxGeometry(.55,.95,.62),dark,0,-.42,0);makeMobPart(leg,new THREE.BoxGeometry(.64,.22,.7),copper,0,-.88,-.02);legs.push(leg);}
     for(let i=0;i<8;i++){const angle=i*Math.PI/4,gear=new THREE.Mesh(new THREE.BoxGeometry(.22,.72,.18),copper);gear.position.set(Math.cos(angle)*.98,2.35,Math.sin(angle)*.76);gear.rotation.y=-angle;group.add(gear);}
     const crown=new THREE.Mesh(new THREE.CylinderGeometry(.22,.5,.72,6),iron);crown.position.set(0,4.05,0);group.add(crown);for(let i=0;i<4;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.13,.62,5),copper);const angle=i*Math.PI/2;spike.position.set(Math.cos(angle)*.35,4.58,Math.sin(angle)*.35);spike.rotation.z=Math.cos(angle)*.35;group.add(spike);}
-    for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8+i*.2,.045,6,32),i===1?glow:copper);ring.rotation.set(Math.PI/2+(i-1)*.22,i*.8,0);ring.position.y=2.2+i*.45;group.add(ring);}
+    for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8+i*.2,.045,6,32),i===1?glow:copper);ring.userData.rotor=true;ring.rotation.set(Math.PI/2+(i-1)*.22,i*.8,0);ring.position.y=2.2+i*.45;group.add(ring);}
     part(.8,.28,.78,iron,0,.34,0);const coreLight=new THREE.PointLight(0xff5722,2.4,7);coreLight.position.set(0,2.75,-.9);group.add(coreLight);group.userData.bossDecorations={kind:'nether_forge',gears:8,core:true,rotors:3,coreLight};
    }else if(type==='cave_spider'){
    const shell=new THREE.MeshLambertMaterial({color:0x183e39}),legsMat=new THREE.MeshLambertMaterial({color:0x245b50}),glow=new THREE.MeshBasicMaterial({color:0x8fffe0});
@@ -2060,7 +2060,7 @@ function updateMobs(dt){
     for(const [ox,oz] of [[-3,-2],[0,-3],[3,-2],[-2,2],[2,2]])createArrowProjectile(new THREE.Vector3(player.x+ox,player.y+9,player.z+oz),new THREE.Vector3(0,-1,0),14,'sand_colossus',null);
    }
   }else if(mob.type==='nether_forge'&&started){
-   const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.2);moving=distance>5.5;mob.overheatTimer=Math.max(0,(mob.overheatTimer||0)-dt);mob.forgeCooldown=Math.max(0,(mob.forgeCooldown||0)-dt);mob.forgePullTimer=Math.max(0,(mob.forgePullTimer||0)-dt);
+   const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.2);moving=false;for(const rotor of mob.mesh.children)if(rotor.userData.rotor)rotor.rotation.y+=dt*1.8;mob.overheatTimer=Math.max(0,(mob.overheatTimer||0)-dt);mob.forgeCooldown=Math.max(0,(mob.forgeCooldown||0)-dt);mob.forgePullTimer=Math.max(0,(mob.forgePullTimer||0)-dt);
    if(mob.forgeCooldown<=0&&distance<=27&&(mob.forgeStage||0)===0){mob.forgeCooldown=17;mob.forgeStage=1;mob.forgePullTimer=2.6;mob.attackAnim=1.4;notify('A Forja Abissal está sugando energia! Afaste-se do núcleo!');}
    if(mob.forgeStage===1){const pullDistance=Math.max(1,distance);if(distance<23){player.vx+=(p.x-player.x)/pullDistance*5.2*dt;player.vz+=(p.z-player.z)/pullDistance*5.2*dt;}if(mob.forgePullTimer<=0){mob.forgeStage=2;mob.forgeHazards=[];for(const [ox,oz] of [[0,0],[-3.2,1.8],[3.2,-1.8]]){const hx=player.x+ox,hz=player.z+oz,ground=mobGroundY(hx,hz,player.y);if(ground!==null)mob.forgeHazards.push(createNetherBossHazard(hx,ground,hz));}mob.attackAnim=1.8;notify('Fissuras de magma! Saia das marcas no chão!');}}
    if(mob.forgeStage===2){updateNetherBossHazards(mob,dt);if(!mob.forgeHazards.length){mob.forgeStage=0;mob.overheatTimer=4.5;notify('A Forja superaqueceu! Ataque o núcleo exposto!');}}
@@ -3917,7 +3917,8 @@ function acquireInventoryItem(type,amount=1){
 function updateBossHealthHud(){
  const entries=[
   {type:'ice_titan',id:'iceBossHealthPanel',value:'iceBossHealthValue',fill:'iceBossHealthFill',max:1600},
-  {type:'sand_colossus',id:'desertBossHealthPanel',value:'desertBossHealthValue',fill:'desertBossHealthFill',max:1900}
+  {type:'sand_colossus',id:'desertBossHealthPanel',value:'desertBossHealthValue',fill:'desertBossHealthFill',max:1900},
+  {type:'nether_forge',id:'netherBossHealthPanel',value:'netherBossHealthValue',fill:'netherBossHealthFill',max:2600}
  ];
  for(const entry of entries){
   const {type,max}=entry,panel=$(entry.id),value=$(entry.value),fill=$(entry.fill);
@@ -5643,25 +5644,33 @@ if(new URLSearchParams(location.search).has('test')){
   },
   auditBossHealthHud(){
    const created=[];
-   const makeBoss=(type,x,health)=>({type,dead:false,health,dimension:mobSpawnDimensionAt(player.y),mesh:{position:{x,y:player.y,z:player.z}}});
+   const makeBoss=(type,x,health)=>({type,dead:false,health,dimension:mobSpawnDimensionAt(player.y),overheatTimer:0,mesh:{position:{x,y:player.y,z:player.z}}});
    try{
-    created.push(makeBoss('ice_titan',player.x+4,800),makeBoss('sand_colossus',player.x+6,950));
+    created.push(makeBoss('ice_titan',player.x+4,800),makeBoss('sand_colossus',player.x+6,950),makeBoss('nether_forge',player.x+8,1300));
     mobs.push(...created);
     updateBossHealthHud();
-    const iceVisible=!$('iceBossHealthPanel').classList.contains('hidden'),desertVisible=!$('desertBossHealthPanel').classList.contains('hidden');
-    const iceWidth=$('iceBossHealthFill').style.width,desertWidth=$('desertBossHealthFill').style.width;
-    const iceValue=$('iceBossHealthValue').textContent,desertValue=$('desertBossHealthValue').textContent;
-    return {iceVisible,desertVisible,iceWidth,desertWidth,iceValue,desertValue,bothVisible:iceVisible&&desertVisible,correctRatios:iceWidth==='50%'&&desertWidth==='50%'};
+    const iceVisible=!$('iceBossHealthPanel').classList.contains('hidden'),desertVisible=!$('desertBossHealthPanel').classList.contains('hidden'),netherVisible=!$('netherBossHealthPanel').classList.contains('hidden');
+    const iceWidth=$('iceBossHealthFill').style.width,desertWidth=$('desertBossHealthFill').style.width,netherWidth=$('netherBossHealthFill').style.width;
+    const iceValue=$('iceBossHealthValue').textContent,desertValue=$('desertBossHealthValue').textContent,netherValue=$('netherBossHealthValue').textContent;
+    return {iceVisible,desertVisible,netherVisible,iceWidth,desertWidth,netherWidth,iceValue,desertValue,netherValue,bothVisible:iceVisible&&desertVisible,allVisible:iceVisible&&desertVisible&&netherVisible,correctRatios:iceWidth==='50%'&&desertWidth==='50%'&&netherWidth==='50%'};
    }finally{
     for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);}
     updateBossHealthHud();
    }
   },
   auditBossVisuals(){
-   const created=[createMob('ice_titan',player.x+100,player.y,player.z,null,true),createMob('sand_colossus',player.x+110,player.y,player.z,null,true)];
+   const created=[createMob('ice_titan',player.x+100,player.y,player.z,null,true),createMob('sand_colossus',player.x+110,player.y,player.z,null,true),createMob('nether_forge',player.x+120,-16,player.z,null,true)];
    const result=created.map(mob=>{let meshes=0;mob.mesh.traverse(node=>{if(node.isMesh)meshes++;});return {type:mob.type,decorations:mob.mesh.userData.bossDecorations,meshCount:meshes};});
    for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}
    return {bosses:result,complete:result.every(item=>item.decorations&&item.meshCount>=30)};
+  },
+  auditNetherBoss(){
+   const recipe=CRAFTING_RECIPES.find(item=>item.output==='infernal_core'),created=createMob('nether_forge',player.x+100,-16,player.z+100,null,true),initial=created.health;
+   damageMob(created,20,false);const shieldBlocksDamage=created.health===initial;created.overheatTimer=2;damageMob(created,20,false);const exposedTakesBonusDamage=created.health===initial-30;
+   const hazard=createNetherBossHazard(player.x+110,-16,player.z+110);created.forgeHazards.push(hazard);const hazardVisual=hazard.mesh.children.length===2&&hazard.timer>0;
+   let meshCount=0;created.mesh.traverse(node=>{if(node.isMesh)meshCount++;});
+   const result={itemRegistered:ITEM_TYPES.includes('infernal_core')&&ITEM_TYPES.includes('infernal_fragment'),creativeCategory:CREATIVE_CATEGORIES.nether?.items.includes('infernal_core')&&CREATIVE_CATEGORIES.nether?.items.includes('infernal_fragment'),recipe:!!recipe&&recipe.size===3&&recipeRequirements(recipe).netherite_ingot===4&&recipeRequirements(recipe).obsidian===2&&recipeRequirements(recipe).glowstone===2&&recipeRequirements(recipe).magic_ore===1,netherOnly:canSummonNetherBossOn({type:'netherrack',y:-16})&&!canSummonNetherBossOn({type:'netherrack',y:4})&&!canSummonNetherBossOn({type:'stone',y:-16}),bossRegistered:created.boss&&created.hostile&&created.dimension==='nether',health:initial,shieldBlocksDamage,exposedTakesBonusDamage,hazardVisual,model:created.mesh.userData.bossDecorations?.kind==='nether_forge'&&meshCount>=30,drop:ITEM_TYPES.includes('infernal_fragment')};
+   clearBossEntrance(created);scene.remove(created.mesh);const index=mobs.indexOf(created);if(index>=0)mobs.splice(index,1);disposeMobMesh(created.mesh);return result;
   },
   auditDesertBossRules(){
    const recipe=CRAFTING_RECIPES.find(item=>item.output==='desert_totem');
