@@ -5437,13 +5437,14 @@ if(new URLSearchParams(location.search).has('test')){
    for(let pass=0;pass<3;pass++){
     for(const chunk of selected)rebuildChunk(chunk);
     let checked=0,maxAngle=0,invalid=[];
+    const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3();
     for(const chunk of selected)for(const mesh of chunk.meshes){
      const list=mesh.userData?.blockList;if(!mesh.isInstancedMesh||!Array.isArray(list))continue;
      for(let i=0;i<list.length;i++){
       const block=list[i];if(!axisAlignedTypes.has(block?.type))continue;
-      mesh.getMatrixAt(i,instanceMatrix);
-      instanceMatrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
-      const angle=dummy.quaternion.angleTo(new THREE.Quaternion());
+      mesh.getMatrixAt(i,matrix);
+      matrix.decompose(position,quaternion,scale);
+      const angle=quaternion.angleTo(new THREE.Quaternion());
       checked++;maxAngle=Math.max(maxAngle,angle);
       if(angle>1e-5&&invalid.length<20)invalid.push({chunk:chunk.key,type:block.type,x:block.x,y:block.y,z:block.z,angle});
      }
