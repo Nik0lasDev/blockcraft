@@ -3758,7 +3758,7 @@ function renderInventoryGrid(){
      slot.classList.add("is-dragging");
     });
     slot.addEventListener("dragend",()=>slot.classList.remove("is-dragging"));
-   }else{const armorSlot=armorSlotFor(type);if(armorSlot){slot.title='Clique para equipar '+BLOCK_LABELS[type]+' · arraste para a hotbar';slot.addEventListener('click',()=>equipArmor(type));slot.addEventListener('contextmenu',event=>{event.preventDefault();equipArmor(type);});}else if(ARROW_AMMO_TYPES.includes(type)&&hasGlowstoneQuiver()){slot.title='Clique para guardar na aljava';slot.addEventListener('click',()=>storeArrowInQuiver(type));}slot.draggable=true;if(!armorSlot)slot.title='Arraste para um espaço da hotbar';slot.addEventListener("dragstart",event=>{event.dataTransfer.effectAllowed="copy";event.dataTransfer.setData("text/plain",type);});}
+   }else{const armorSlot=armorSlotFor(type);if(armorSlot){slot.title='Clique para equipar '+BLOCK_LABELS[type]+' · arraste para a hotbar';slot.addEventListener('click',()=>equipArmor(type));slot.addEventListener('contextmenu',event=>{event.preventDefault();equipArmor(type);});}else if(ARROW_AMMO_TYPES.includes(type)&&hasGlowstoneQuiver()){slot.title='Clique para guardar na aljava';slot.addEventListener('click',()=>storeArrowInQuiver(type));}else if(gameMode==="creative"){slot.title='Clique para colocar na posição selecionada da hotbar';slot.addEventListener("click",()=>assignHotbarSlot(selectedHotbarIndex,type));}slot.draggable=true;if(!armorSlot&&gameMode!=="creative")slot.title='Arraste para um espaço da hotbar';slot.addEventListener("dragstart",event=>{event.dataTransfer.effectAllowed="copy";event.dataTransfer.setData("text/plain",type);});}
   }else slot.disabled=true;
   grid.append(slot);
  }
@@ -5423,6 +5423,32 @@ if(new URLSearchParams(location.search).has('test')){
    for(const entry of entries)counts.set(entry.type,(counts.get(entry.type)||0)+1);
    const missing=allTypes.filter(type=>!counts.has(type)),duplicates=[...counts].filter(([,count])=>count!==1).map(([type,count])=>({type,count})),unknown=entries.filter(entry=>!allTypes.includes(entry.type)).map(entry=>entry.type);
    return {categoryCount:Object.keys(CREATIVE_CATEGORIES).length,totalTypes:allTypes.length,categorized:entries.length,missing,duplicates,unknown,emptyCategories:Object.entries(CREATIVE_CATEGORIES).filter(([,data])=>!data.items.length).map(([id])=>id),labels:Object.values(CREATIVE_CATEGORIES).every(category=>!!category.label),functionalGroups:CREATIVE_CATEGORIES.stations.items.includes('furnace')&&CREATIVE_CATEGORIES.farming.items.includes('wheat_seeds')&&CREATIVE_CATEGORIES.drops.items.includes('bone')&&CREATIVE_CATEGORIES.magic.items.includes('archmage_scepter')&&CREATIVE_CATEGORIES.combat.items.includes('glowstone_bow')};
+  },
+  auditCreativeNewItems(){
+   const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
+   const previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,hotbarSlots:[...hotbarSlots],selectedHotbarIndex,selected};
+   const groups={nether:['infernal_core','infernal_fragment'],desert:['desert_totem','hard_sandstone_powder'],magic:['magic_wand','diamond_magic_wand','ice_spellbook','arcane_staff','archmage_scepter','vitality_potion','arcane_bomb'],combat:['magic_sword']};
+   const visible=[],clickSelectable=[],missing=[];
+   try{
+    gameMode='creative';inventoryOpen=true;screen.classList.remove('hidden');setInventoryTab('inventory');
+    for(const [category,types] of Object.entries(groups)){
+     creativeCategory=category;renderInventoryGrid();
+     const tab=[...$('creativeCategoryTabs').querySelectorAll('.creative-category-tab')].find(button=>button.textContent.startsWith(CREATIVE_CATEGORIES[category].label));
+     if(!tab||tab.getBoundingClientRect().width<=0||tab.getBoundingClientRect().height<=0)missing.push(category+':category');
+     tab?.click();
+     for(const type of types){
+      const slot=[...$('inventoryGrid').querySelectorAll('.inventory-slot')].find(item=>item.querySelector('.swatch')?.classList.contains(type));
+      if(!slot){missing.push(type);continue;}
+      visible.push(type);slot.click();
+      if(hotbarSlots[selectedHotbarIndex]===type&&selected===type)clickSelectable.push(type);
+     }
+    }
+    return {visible,clickSelectable,missing,allVisible:visible.length===Object.values(groups).flat().length,allClickable:clickSelectable.length===visible.length};
+   }finally{
+    gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;hotbarSlots=previous.hotbarSlots;selectedHotbarIndex=previous.selectedHotbarIndex;selected=previous.selected;
+    setInventoryTab(previous.inventoryTab);updateInventoryHud();
+    if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
+   }
   },
   auditCreativeDesertItems(){
    const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
