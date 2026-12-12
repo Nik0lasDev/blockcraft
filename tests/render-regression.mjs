@@ -145,7 +145,7 @@ try {
 
   const magicAudit = await page.evaluate(() => window.__blockcraftTest.auditMagicExpansion());
   if (!magicAudit.mageWeaponsRegistered || !magicAudit.mageRecipes || !magicAudit.mageStats || !magicAudit.mageConsumption || !magicAudit.mageCreative || !magicAudit.mageModels || !magicAudit.mageIcons) failures.push('As armas de mago não possuem registro, receitas, dano, consumo de minério, modelos ou ícones corretos.');
-  if (!magicAudit.registered || !magicAudit.recipes || !magicAudit.balancedRecipes || !magicAudit.creativeCategory || !magicAudit.swordDamage || !magicAudit.swordDurability || !magicAudit.potionHealing || !magicAudit.bombDamage || !magicAudit.bombGravity || !magicAudit.models || !magicAudit.icons) failures.push('Os novos itens mágicos não possuem registro, receitas equilibradas, modelos, ícones ou efeitos corretos.');
+  if (!magicAudit.registered || !magicAudit.recipes || !magicAudit.balancedRecipes || !magicAudit.creativeCategory || !magicAudit.swordDamage || !magicAudit.swordDurability || !magicAudit.potionHealing || !magicAudit.bombDamage || !magicAudit.bombGravity || !magicAudit.bombModelDistinct || !magicAudit.models || !magicAudit.icons) failures.push('Os novos itens mágicos não possuem registro, receitas equilibradas, modelos, ícones ou efeitos corretos.');
   console.log('Magic expansion regression:', JSON.stringify(magicAudit));
 
   const witchAudit = await page.evaluate(() => window.__blockcraftTest.auditWitchArmorAndGlowstone());
