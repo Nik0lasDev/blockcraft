@@ -4426,7 +4426,7 @@ function createArcaneBombModel(size=.28){
  return group;
 }
 function createMagicProjectile(origin,direction,power,{gravity=false}={}){
- const size=gravity?.4:.22+power*.045;
+ const size=gravity ? 0.4 : 0.22 + power * 0.045;
  const group=gravity?createArcaneBombModel(size):new THREE.Group();
  let outer=null,auraEdges=null;
  if(!gravity){
