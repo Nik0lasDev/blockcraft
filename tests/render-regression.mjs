@@ -168,6 +168,10 @@ try {
   if (!specialArrowAudit.typesRegistered || !specialArrowAudit.recipes || !specialArrowAudit.creativeVisible || !specialArrowAudit.models || !specialArrowAudit.effects) failures.push('As flechas mágicas, de cristal e de cacto não possuem registro, receitas, modelos ou efeitos distintos.');
   console.log('Special arrows regression:', JSON.stringify(specialArrowAudit));
 
+  const caveEntranceAudit = await page.evaluate(() => window.__blockcraftTest.auditCaveSurfaceEntrances());
+  if (!caveEntranceAudit.valid) failures.push('As entradas de cavernas não possuem abertura superficial, borda rochosa e câmara conectada.');
+  console.log('Cave surface entrance regression:', JSON.stringify(caveEntranceAudit));
+
   const terrainRotationAudit = await page.evaluate(() => window.__blockcraftTest.auditTerrainBlockRotations());
   if (!terrainRotationAudit.stable) failures.push('Blocos comuns do terreno receberam rotação indevida após reconstruções repetidas de chunks.');
   console.log('Terrain block rotation regression:', JSON.stringify(terrainRotationAudit));
