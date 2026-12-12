@@ -156,6 +156,10 @@ try {
   if (!glowstoneArmorAudit.leatherRegistered || !glowstoneArmorAudit.leatherDrop || !glowstoneArmorAudit.recipes || !glowstoneArmorAudit.creativeArmor || !glowstoneArmorAudit.models || !glowstoneArmorAudit.defense || !glowstoneArmorAudit.arrowBonuses || !glowstoneArmorAudit.quiverGate) failures.push('A armadura de pedra luminosa, a aljava ou os bônus de flechas estão incorretos.');
   console.log('Glowstone armor and quiver regression:', JSON.stringify(glowstoneArmorAudit));
 
+  const oreBalanceAudit = await page.evaluate(() => window.__blockcraftTest.auditOreBalance());
+  if (!oreBalanceAudit.registered || !oreBalanceAudit.rarityOrder || !oreBalanceAudit.depthBands || !oreBalanceAudit.resistance || !oreBalanceAudit.sampling) failures.push('A raridade, distribuição por profundidade ou resistência dos minérios está incorreta.');
+  console.log('Ore rarity and mining resistance regression:', JSON.stringify(oreBalanceAudit));
+
   const netheriteAudit = await page.evaluate(() => window.__blockcraftTest.auditNetheriteProgression());
   if (!netheriteAudit.oreRegistered || !netheriteAudit.oreDrops || !netheriteAudit.oreMoreCommon || !netheriteAudit.ingotRegistered || !netheriteAudit.recipes || !netheriteAudit.creativeMaterials || !netheriteAudit.creativeArmor || !netheriteAudit.models || !netheriteAudit.durability || !netheriteAudit.defense || !netheriteAudit.swordDamage || netheriteAudit.miningTier !== 5) failures.push('A progressão de netherita não possui minério, receitas, modelos, defesa ou bônus de espada corretos.');
   console.log('Netherite progression regression:', JSON.stringify(netheriteAudit));
