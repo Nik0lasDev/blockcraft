@@ -212,8 +212,9 @@ try {
 
   const netherAudit = await page.evaluate(() => window.__blockcraftTest.auditNether());
   if (!netherAudit.chunkLoaded || netherAudit.netherrack <= 0) failures.push('O Nether não gerou terreno de netherrack abaixo da bedrock.');
-  if (netherAudit.lava <= 0) failures.push('O Nether não gerou o mar de lava subterrâneo.');
+  if (netherAudit.lava <= 0) failures.push('O Nether não gerou bacias de lava subterrâneas.');
   if (!netherAudit.bedrock) failures.push('A camada inferior de bedrock do Nether não foi gerada.');
+  if (!netherAudit.ceiling || !netherAudit.floor || !netherAudit.glowstone || !netherAudit.spawnPlatform) failures.push('A caverna do Nether está sem teto, piso, glowstone ou plataforma de entrada.');
   if (netherAudit.staticLavaSimulationEntries !== 0) failures.push('A lava estática do Nether foi registrada desnecessariamente na simulação contínua.');
   if (!netherAudit.dynamicLavaTracked) failures.push('A lava colocada pelo jogador deixou de participar da simulação.');
   if (!netherAudit.icePickaxeCanMine || netherAudit.otherPickaxeCanMine) failures.push('A regra de mineração da bedrock não exige corretamente a picareta de gelo.');
