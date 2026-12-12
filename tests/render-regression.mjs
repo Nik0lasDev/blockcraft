@@ -164,6 +164,9 @@ try {
   if (!specialArrowAudit.typesRegistered || !specialArrowAudit.recipes || !specialArrowAudit.creativeVisible || !specialArrowAudit.models || !specialArrowAudit.effects) failures.push('As flechas mágicas, de cristal e de cacto não possuem registro, receitas, modelos ou efeitos distintos.');
   console.log('Special arrows regression:', JSON.stringify(specialArrowAudit));
 
+  const terrainRotationAudit = await page.evaluate(() => window.__blockcraftTest.auditTerrainBlockRotations());
+  if (!terrainRotationAudit.stable) failures.push('Blocos comuns do terreno receberam rotação indevida após reconstruções repetidas de chunks.');
+  console.log('Terrain block rotation regression:', JSON.stringify(terrainRotationAudit));
   const iceCrystalAudit = await page.evaluate(() => window.__blockcraftTest.auditIceCrystalGroundModel());
   if (iceCrystalAudit.visibleMeshes !== 3 || !iceCrystalAudit.blockRefs || !iceCrystalAudit.facetedGeometry) failures.push('O cristal de gelo no chão não foi renderizado como um conjunto 3D selecionável de três cristais facetados.');
   if (iceCrystalAudit.heartVisibleMeshes !== 6 || !iceCrystalAudit.heartBlockRefs || !iceCrystalAudit.heartFacetedGeometry) failures.push('O cristal de vida no chão não foi renderizado como um conjunto 3D selecionável de seis peças facetadas.');
