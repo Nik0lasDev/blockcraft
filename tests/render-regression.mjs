@@ -189,12 +189,12 @@ try {
   if (!multipleBossAudit.unlimitedByType) failures.push('A invocação de múltiplos chefes continua limitada.');
   console.log('Multiple boss audit:', JSON.stringify(multipleBossAudit));
   const bossHealthAudit = await page.evaluate(() => window.__blockcraftTest.auditBossHealthHud());
-  if (!bossHealthAudit.bothVisible || !bossHealthAudit.correctRatios) failures.push('As barras de vida dos dois chefes não aparecem ou não refletem corretamente a vida atual.');
-  if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
+  if (!bossHealthAudit.allVisible || !bossHealthAudit.correctRatios) failures.push('As barras de vida dos três chefes não aparecem ou não refletem corretamente a vida atual.');
+  if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900' || bossHealthAudit.netherValue !== '1300 / 2600') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
   console.log('Boss health HUD regression:', JSON.stringify(bossHealthAudit));
 
   const bossVisualAudit = await page.evaluate(() => window.__blockcraftTest.auditBossVisuals());
-  if (!bossVisualAudit.complete) failures.push('Os modelos visuais dos chefes estão sem detalhes essenciais.');
+  if (!bossVisualAudit.complete || !bossVisualAudit.bosses.some(boss => boss.type === 'nether_forge' && boss.decorations?.kind === 'nether_forge')) failures.push('Os modelos visuais dos três chefes estão sem detalhes essenciais.');
   console.log('Boss visual regression:', JSON.stringify(bossVisualAudit));
 
   const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
@@ -204,6 +204,10 @@ try {
   if (!desertBossAudit.strongerThanIceBoss || !desertBossAudit.bossRegistered) failures.push('O Colosso das Dunas não possui registro de chefe ou não supera a vida do Titã Glacial.');
   if (desertBossAudit.dropType !== 'hard_sandstone_powder') failures.push('O drop do chefe do deserto está incorreto.');
   console.log('Desert boss regression:', JSON.stringify(desertBossAudit));
+
+  const netherBossAudit = await page.evaluate(() => window.__blockcraftTest.auditNetherBoss());
+  if (!netherBossAudit.itemRegistered || !netherBossAudit.creativeCategory || !netherBossAudit.recipe || !netherBossAudit.netherOnly || !netherBossAudit.bossRegistered || !netherBossAudit.shieldBlocksDamage || !netherBossAudit.exposedTakesBonusDamage || !netherBossAudit.hazardVisual || !netherBossAudit.model || !netherBossAudit.drop) failures.push('A Forja Abissal está sem invocação exclusiva do Nether, receita, escudo por fases, fissuras de magma, modelo ou recompensas corretas.');
+  console.log('Nether Forge boss regression:', JSON.stringify(netherBossAudit));
 
   const glowstoneAudit = await page.evaluate(() => window.__blockcraftTest.auditGlowstoneGeneration());
   if (!glowstoneAudit.overworldBlocked) failures.push('A geração de estruturas ainda permite pedra luminosa no mundo normal.');
