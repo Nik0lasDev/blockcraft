@@ -5650,7 +5650,7 @@ if(new URLSearchParams(location.search).has('test')){
    const convergence=CRAFTING_RECIPES.find(recipe=>recipe.output==="rift_convergence"),requirements=convergence?recipeRequirements(convergence):{};
    scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);
    const playerY=player.y;player.y=-40;const summonAtDepth=canSummonRiftMatrixOn({type:'obsidian',y:-35}),rejectShallow=!canSummonRiftMatrixOn({type:'obsidian',y:-34});player.y=playerY;
-   const complete=mob.health===5200&&model?.kind="rift_matrix"&&model?.voxelOnly===true&&meshCount>=20&&nonBoxMeshes===0&&hitbox.maxY-hitbox.minY>=5.5&&Object.values(classItems).every(Boolean)&&requirements.netherite_ingot===4&&requirements.glowstone===2&&requirements.infernal_core===1&&requirements.sepulcher_core===1&&requirements.rune_fragment===1&&summonAtDepth&&rejectShallow&&hardmodeUnlocked===false;
+   const complete=mob.health===5200&&model?.kind==="rift_matrix"&&model?.voxelOnly===true&&meshCount>=20&&nonBoxMeshes===0&&hitbox.maxY-hitbox.minY>=5.5&&Object.values(classItems).every(Boolean)&&requirements.netherite_ingot===4&&requirements.glowstone===2&&requirements.infernal_core===1&&requirements.sepulcher_core===1&&requirements.rune_fragment===1&&summonAtDepth&&rejectShallow&&hardmodeUnlocked===false;
    return {bossHealth:mob.health,model:{meshCount,nonBoxMeshes,voxelOnly:model?.voxelOnly===true},hitboxHeight:hitbox.maxY-hitbox.minY,classItems,convergenceRequirements:requirements,summonDepth:summonAtDepth,hardmodeInitiallyLocked:!hardmodeUnlocked,complete};
   },
   auditHardmodeContent(){
