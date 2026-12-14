@@ -1505,13 +1505,38 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
    part(1.2,.18,.82,sandShadow,0,.32,0);
    group.userData.bossDecorations={kind:'sand',horns:4,shards:7};
   }else if(type==='nether_forge'){
-    const iron=new THREE.MeshStandardMaterial({color:0x34363c,metalness:.82,roughness:.34}),dark=new THREE.MeshLambertMaterial({color:0x17191f}),copper=new THREE.MeshStandardMaterial({color:0x98502e,metalness:.68,roughness:.38}),glow=new THREE.MeshBasicMaterial({color:0xff5b20}),hot=new THREE.MeshBasicMaterial({color:0xffc45c});
-    part(1.75,1.65,1.3,dark,0,1.75,0);part(1.42,1.35,1.12,iron,0,2.8,-.02);part(1.05,.92,.2,copper,0,2.72,-.63);part(.78,.68,.12,glow,0,2.75,-.76);part(.34,.42,.08,hot,0,2.76,-.84);
-    for(const side of [-1,1]){part(.62,.8,.72,iron,side*1.02,3.1,0);part(.76,.24,.82,copper,side*1.02,3.52,0);const arm=new THREE.Group();arm.position.set(side*1.12,2.15,0);group.add(arm);makeMobPart(arm,new THREE.BoxGeometry(.42,1.35,.46),iron,0,-.48,0);makeMobPart(arm,new THREE.BoxGeometry(.62,.36,.62),copper,0,-1.12,-.04);arms.push(arm);const leg=new THREE.Group();leg.position.set(side*.48,.86,0);group.add(leg);makeMobPart(leg,new THREE.BoxGeometry(.55,.95,.62),dark,0,-.42,0);makeMobPart(leg,new THREE.BoxGeometry(.64,.22,.7),copper,0,-.88,-.02);legs.push(leg);}
-    const gearGeometry=new THREE.BoxGeometry(.22,.72,.18),gears=new THREE.InstancedMesh(gearGeometry,copper,8),gearTransform=new THREE.Object3D();for(let i=0;i<8;i++){const angle=i*Math.PI/4;gearTransform.position.set(Math.cos(angle)*.98,2.35,Math.sin(angle)*.76);gearTransform.rotation.set(0,-angle,0);gearTransform.updateMatrix();gears.setMatrixAt(i,gearTransform.matrix);}gears.instanceMatrix.needsUpdate=true;group.add(gears);
-    const crown=new THREE.Mesh(new THREE.CylinderGeometry(.22,.5,.72,6),iron);crown.position.set(0,4.05,0);group.add(crown);for(let i=0;i<4;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.13,.62,5),copper);const angle=i*Math.PI/2;spike.position.set(Math.cos(angle)*.35,4.58,Math.sin(angle)*.35);spike.rotation.z=Math.cos(angle)*.35;group.add(spike);}
-    for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8+i*.2,.045,6,32),i===1?glow:copper);ring.userData.rotor=true;ring.rotation.set(Math.PI/2+(i-1)*.22,i*.8,0);ring.position.y=2.2+i*.45;group.add(ring);}
-    part(.8,.28,.78,iron,0,.34,0);const coreLight={intensity:2.4,material:glow};group.userData.coreLight=coreLight;group.userData.bossDecorations={kind:'nether_forge',gears:8,core:true,rotors:3,coreLight};
+    const iron=new THREE.MeshStandardMaterial({color:0x34363c,metalness:.35,roughness:.72}),dark=new THREE.MeshLambertMaterial({color:0x17191f}),copper=new THREE.MeshLambertMaterial({color:0x98502e}),glow=new THREE.MeshBasicMaterial({color:0xff5b20}),hot=new THREE.MeshBasicMaterial({color:0xffc45c});
+    // Silhueta inteiramente voxel: todas as peças usam BoxGeometry.
+    part(1.9,1.65,1.45,dark,0,1.72,0);part(1.48,1.38,1.2,iron,0,2.82,-.02);
+    part(1.12,.96,.22,copper,0,2.74,-.68);part(.82,.72,.14,glow,0,2.77,-.82);part(.38,.44,.1,hot,0,2.78,-.91);
+    // Moldura quadrada ao redor do núcleo.
+    for(const side of [-1,1]){
+     part(.64,.82,.76,iron,side*1.08,3.12,0);part(.78,.26,.86,copper,side*1.08,3.56,0);
+     const arm=new THREE.Group();arm.position.set(side*1.18,2.18,0);group.add(arm);
+     makeMobPart(arm,new THREE.BoxGeometry(.48,1.38,.5),iron,0,-.48,0);makeMobPart(arm,new THREE.BoxGeometry(.68,.38,.68),copper,0,-1.16,-.04);arms.push(arm);
+     const leg=new THREE.Group();leg.position.set(side*.5,.86,0);group.add(leg);
+     makeMobPart(leg,new THREE.BoxGeometry(.58,.98,.66),dark,0,-.42,0);makeMobPart(leg,new THREE.BoxGeometry(.72,.24,.78),copper,0,-.9,-.02);legs.push(leg);
+    }
+    // Engrenagens voxel instanciadas: oito dentes cúbicos em uma única chamada.
+    const gearGeometry=new THREE.BoxGeometry(.24,.72,.22),gears=new THREE.InstancedMesh(gearGeometry,copper,8),gearTransform=new THREE.Object3D();
+    for(let i=0;i<8;i++){const angle=i*Math.PI/4;gearTransform.position.set(Math.cos(angle)*1.02,2.38,Math.sin(angle)*.8);gearTransform.rotation.set(0,-angle,0);gearTransform.updateMatrix();gears.setMatrixAt(i,gearTransform.matrix);}
+    gears.instanceMatrix.needsUpdate=true;group.add(gears);
+    // Coroa de blocos escalonados, sem cilindros ou cones.
+    part(.78,.28,.78,iron,0,4.02,0);part(.54,.24,.54,copper,0,4.26,0);
+    for(let i=0;i<4;i++){const angle=i*Math.PI/2;const spike=new THREE.Mesh(new THREE.BoxGeometry(.22,.58,.22),copper);spike.position.set(Math.cos(angle)*.34,4.64,Math.sin(angle)*.34);group.add(spike);}
+    // Três aros quadrados independentes, formados apenas por blocos.
+    for(let i=0;i<3;i++){
+     const rotor=new THREE.Group(),radius=.78+i*.2,y=2.12+i*.48,beam=.12;
+     const material=i===1?glow:copper;
+     makeMobPart(rotor,new THREE.BoxGeometry(radius*2+beam,beam,beam),material,0,0,radius);
+     makeMobPart(rotor,new THREE.BoxGeometry(radius*2+beam,beam,beam),material,0,0,-radius);
+     makeMobPart(rotor,new THREE.BoxGeometry(beam,beam,radius*2+beam),material,radius,0,0);
+     makeMobPart(rotor,new THREE.BoxGeometry(beam,beam,radius*2+beam),material,-radius,0,0);
+     rotor.position.y=y;rotor.userData.rotor=true;group.add(rotor);
+    }
+    part(.88,.3,.86,iron,0,.34,0);
+    const coreLight={intensity:2.4,material:glow};group.userData.coreLight=coreLight;
+    group.userData.bossDecorations={kind:'nether_forge',gears:8,core:true,rotors:3,coreLight,voxelOnly:true};
    }else if(type==='cave_spider'){
    const shell=new THREE.MeshLambertMaterial({color:0x183e39}),legsMat=new THREE.MeshLambertMaterial({color:0x245b50}),glow=new THREE.MeshBasicMaterial({color:0x8fffe0});
    part(.58,.28,.72,shell,0,.43,0);part(.38,.3,.38,mat,0,.48,-.38);
