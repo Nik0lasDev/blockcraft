@@ -33,6 +33,9 @@ try {
   const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
   const sepulcherAudit = await page.evaluate(() => window.__blockcraftTest.auditSepulcherProgression());
   const riftAudit = await page.evaluate(() => window.__blockcraftTest.auditRiftMatrixProgression());
+  const hardmodeAudit = await page.evaluate(() => window.__blockcraftTest.auditHardmodeContent());
+  if (!hardmodeAudit.complete) failures.push('Minérios, fundição, criaturas ou equipamentos de Hardmode incompletos: ' + JSON.stringify(hardmodeAudit));
+  console.log('Hardmode content regression:', JSON.stringify(hardmodeAudit));
   if (!riftAudit.complete) failures.push('Matriz da Ruptura, recompensas de classe ou gatilho de Hardmode inválidos: ' + JSON.stringify(riftAudit));
   console.log('Rift Matrix progression regression:', JSON.stringify(riftAudit));
   if (!sepulcherAudit.complete) failures.push('Câmara Sepulcral, chave, modelo cúbico ou recompensas de classe inválidos: ' + JSON.stringify(sepulcherAudit));
