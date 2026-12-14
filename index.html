@@ -5619,6 +5619,52 @@ if(new URLSearchParams(location.search).has('test')){
    const classes=['warrior','archer','mage'],bosses=Object.entries(BOSS_CLASS_REWARDS).map(([boss,rewards])=>({boss,classes:Object.fromEntries(classes.map(role=>{const item=rewards[role],category=role==='mage'?'magic':'combat';return [role,{item,registered:ITEM_TYPES.includes(item),labeled:!!BLOCK_LABELS[item],categorized:!!CREATIVE_CATEGORIES[category]?.items.includes(item),functional:role==='warrior'?item.endsWith('_sword')||item.endsWith('_blade'):role==='archer'?!!BOW_STATS[item]:item==='ice_spellbook'||!!MAGE_WEAPON_STATS[item],rewarded:Object.values(BOSS_CLASS_REWARDS).some(set=>Object.values(set).includes(item)),crafted:role!=='archer'||CRAFTING_RECIPES.some(recipe=>recipe.output===item)||Object.values(BOSS_CLASS_REWARDS).some(set=>set.archer===item)}];}))}));
    return {bosses,complete:bosses.length===5&&bosses.every(boss=>classes.every(role=>{const item=boss.classes[role];return item.registered&&item.labeled&&item.categorized&&item.functional&&item.crafted;}))};
   },
+  prepareSepulcherFight(){
+   let plan=null;
+   for(let cx=-64;cx<=64&&!plan;cx++)for(let cz=-64;cz<=64&&!plan;cz++){
+    if((hash2(cx+2711,cz-1607)+1)*.5>.34||(hash2(cx+1201,cz-733)+1)*.5>=.035)continue;
+    const candidate=structurePlanForCell(cx,cz);
+    if(candidate?.kind==="sepulcher"&&candidate.surface-14>=2)plan=candidate;
+   }
+   if(!plan)throw new Error("Câmara Sepulcral não encontrada no intervalo de teste.");
+   const altarY=plan.surface-13,altarX=plan.x+4,chestId=key(plan.x-4,altarY,plan.z+4);
+   for(const [x,z] of [[plan.x,plan.z],[altarX,plan.z],[plan.x-4,plan.z+4]]){
+    const cx=chunkCoord(x),cz=chunkCoord(z);if(!getChunk(cx,cz))generateChunk(cx,cz);
+   }
+   const altar=blocks.get(key(altarX,altarY,plan.z)),keyChest=blocks.get(chestId);
+   if(!isSepulcherAltar(altar)||keyChest?.type!=="wood_crate"||!sepulcherKeyChestIds.has(chestId))throw new Error("A câmara ou a chave garantida não foi gerada corretamente.");
+   for(const mob of [...mobs]){scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}
+   mobs.length=0;
+   const boss=spawnSepulcherWardenAt(plan.x,plan.z,altarY,false);
+   if(!boss)throw new Error("O Vigia não pôde ser invocado no altar da Câmara Sepulcral.");
+   const floorY=altarY-1;
+   const candidates=[[0,9],[0,8],[7,0],[-7,0],[0,-8],[6,6],[-6,6]];
+   const playerSpot=candidates.map(([dx,dz])=>({x:plan.x+.5+dx,y:floorY+1,z:plan.z+.5+dz})).find(p=>!collidesAt(p.x,p.y,p.z));
+   if(!playerSpot)throw new Error("Não foi encontrado espaço livre na arena para o jogador.");
+   player.x=playerSpot.x;player.y=playerSpot.y;player.z=playerSpot.z;player.vx=0;player.vy=0;player.vz=0;player.grounded=true;
+   player.yaw=Math.atan2(-(boss.mesh.position.x-player.x),-(boss.mesh.position.z-player.z));player.pitch=0;
+   gameMode="creative";started=true;locked=true;dead=false;health=maxHealth;hunger=20;
+   selected="sepulcher_longbow";selectedHotbarIndex=0;hotbarSlots[0]="sepulcher_longbow";inventory.sepulcher_longbow=1;inventory.arrow=64;inventoryOrder.push("sepulcher_longbow","arrow");
+   dayNightTime=.25;updateDayNight(0);updateChunkWindow(true);updateInventoryHud();updateSurvivalHud();
+   $("startScreen").classList.add("hidden");$("hud").classList.remove("hidden");$("crosshair").classList.remove("hidden");$("chat").classList.add("hidden");
+   camera.position.set(player.x,player.y+eyeHeight,player.z);camera.rotation.set(player.pitch,player.yaw,0,"YXZ");camera.updateMatrixWorld(true);
+   addChatLine("Câmara Sepulcral localizada: X "+plan.x+" · Y "+plan.surface+" · Z "+plan.z+".");
+   addChatLine("Chave garantida no baú da estrutura. O Vigia foi despertado para o teste.");
+   return {found:true,coordinates:{x:plan.x,y:plan.surface,z:plan.z},altarY,keyChest:keyChest.type,keyGuaranteed:true,bossHealth:boss.health,playerPosition:{x:player.x,y:player.y,z:player.z}};
+  },
+  fireSepulcherTestArrow(){
+   const boss=mobs.find(mob=>mob.type==="sepulcher_warden"&&!mob.dead);
+   if(!boss)return {fired:false,defeated:sepulcherBossDefeated};
+   const origin=new THREE.Vector3(player.x,player.y+eyeHeight,player.z);
+   const target=boss.mesh.position.clone().add(new THREE.Vector3(0,2.45,0));
+   const direction=target.sub(origin).normalize();
+   createArrowProjectile(origin.clone().addScaledVector(direction,.65),direction,34,"player",null,1,24,0x9a8cc8,"arrow");
+   return {fired:true,health:boss.health,vulnerable:boss.vulnerableTimer>0};
+  },
+  getSepulcherFightState(){
+   const boss=mobs.find(mob=>mob.type==="sepulcher_warden"&&!mob.dead);
+   return {active:!!boss,defeated:sepulcherBossDefeated,health:boss?.health??0,maxHealth:3200,vulnerable:!!boss&&boss.vulnerableTimer>0,playerHealth:health,playerMaxHealth:maxHealth,position:boss?{x:boss.mesh.position.x,y:boss.mesh.position.y,z:boss.mesh.position.z}:null};
+  },
   auditSepulcherProgression(){
    let plan=null;
    for(let cx=-64;cx<=64&&!plan;cx++)for(let cz=-64;cz<=64&&!plan;cz++){if((hash2(cx+2711,cz-1607)+1)*.5>.34||(hash2(cx+1201,cz-733)+1)*.5>=.035)continue;const candidate=structurePlanForCell(cx,cz);if(candidate?.kind==="sepulcher"&&candidate.surface-14>=2)plan=candidate;}
