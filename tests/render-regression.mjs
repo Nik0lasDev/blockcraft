@@ -30,6 +30,12 @@ try {
     if (!hitboxAudit[key]) failures.push('Auditoria de hitboxes falhou: ' + key + ' = ' + hitboxAudit[key]);
   }
   console.log('Hitbox regression:', JSON.stringify(hitboxAudit));
+  const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
+  if (!classRewardAudit.complete) failures.push('Progressão de recompensas não cobre Guerreiro, Arqueiro e Mago em todos os chefes: ' + JSON.stringify(classRewardAudit));
+  const creativeCatalogAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeCatalog());
+  if (creativeCatalogAudit.missing.length || creativeCatalogAudit.duplicates.length || creativeCatalogAudit.unknown.length) failures.push('Catálogo criativo inconsistente após adicionar recompensas: ' + JSON.stringify(creativeCatalogAudit));
+  console.log('Class reward regression:', JSON.stringify(classRewardAudit));
+  console.log('Creative catalog regression:', JSON.stringify(creativeCatalogAudit));
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
   for (const kind of ['dungeon', 'tower', 'temple']) {
