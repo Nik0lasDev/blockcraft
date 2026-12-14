@@ -933,6 +933,7 @@ itemIconCamera.position.set(3.8,3.0,4.2);itemIconCamera.lookAt(0,0,0);
 const itemIconMaterials={
  wood:new THREE.MeshLambertMaterial({color:0x95602f}),woodLight:new THREE.MeshLambertMaterial({color:0xc18a4b}),
  resonance:new THREE.MeshLambertMaterial({color:0xb86b45}),prism:new THREE.MeshLambertMaterial({color:0x3da6b5}),void:new THREE.MeshLambertMaterial({color:0x7950a7}),
+ stone:new THREE.MeshLambertMaterial({color:0x858b8e}),ice:new THREE.MeshStandardMaterial({color:0x8deaff,emissive:0x1a7c9a,emissiveIntensity:.22,metalness:.18,roughness:.28}),
  iron:new THREE.MeshLambertMaterial({color:0xb8c1c5}),netherite:new THREE.MeshStandardMaterial({color:0x65504a,metalness:.78,roughness:.32}),witch:new THREE.MeshStandardMaterial({color:0x49305f,emissive:0x30104b,emissiveIntensity:.24,metalness:.35,roughness:.48}),gold:new THREE.MeshLambertMaterial({color:0xe7c24c}),
  diamond:new THREE.MeshLambertMaterial({color:0x55d8d5}),leather:new THREE.MeshLambertMaterial({color:0x75452b}),
  string:new THREE.MeshLambertMaterial({color:0xe8dfc8}),dark:new THREE.MeshLambertMaterial({color:0x45494b})
@@ -1090,9 +1091,11 @@ function createItemModel(type){
   if(type==='cactus'){itemBox(group,.12,.86,.12,itemIconMaterials.woodLight,0,0,0);}
   return group;
  }
- const tier=type.startsWith('wooden_')?'wood':type.startsWith('witch_')?'witch':type.startsWith('netherite_')?'netherite':type.startsWith('resonance_')?'resonance':type.startsWith('prism_')?'prism':type.startsWith('void_')?'void':type.startsWith('gold_')?'gold':type.startsWith('diamond_')?'diamond':type.startsWith('ice_')?'ice':'iron';
+ const tier=type.startsWith('wooden_')?'wood':type.startsWith('stone_')?'stone':type.startsWith('witch_')?'witch':type.startsWith('netherite_')?'netherite':type.startsWith('resonance_')?'resonance':type.startsWith('prism_')?'prism':type.startsWith('void_')?'void':type.startsWith('gold_')?'gold':type.startsWith('diamond_')?'diamond':type.startsWith('ice_')?'ice':'iron';
  const metal=itemIconMaterials[tier]||itemIconMaterials.iron;
  const wood=itemIconMaterials.wood,woodLight=itemIconMaterials.woodLight;
+ const accentColors={wood:0xd7a66a,stone:0xb9c1c4,iron:0x6ed6dc,gold:0xffe17b,diamond:0x8cfff5,netherite:0xff9b78,witch:0xd4a1ff,ice:0xbaf5ff,resonance:0xf0a06c,prism:0x9af6f4,void:0xc69aff};
+ const accentColor=accentColors[tier]||0xffffff,accent=new THREE.MeshStandardMaterial({color:accentColor,emissive:accentColor,emissiveIntensity:.22,metalness:.28,roughness:.3});
  if(/_(pickaxe|axe|shovel|hoe|sword)$/.test(type)){
   const tool=type.slice(type.indexOf('_')+1);
   itemBox(group,.105,.92,.105,wood,0,-.12,0);
@@ -1108,22 +1111,24 @@ function createItemModel(type){
   }else{
    itemBox(group,.17,.77,.12,metal,0,.34,0);itemBox(group,.48,.11,.18,woodLight,0,-.12,0);itemBox(group,.16,.2,.15,wood,0,-.28,0);
   }
+  const emblemPosition={pickaxe:[0,.34,.13],axe:[-.2,.29,.13],shovel:[0,.43,.13],hoe:[-.16,.42,.13],sword:[0,.35,.13]}[tool]||[0,.3,.13];
+  const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),accent);emblem.position.set(...emblemPosition);group.add(emblem);
   return group;
  }
  if(type==='glowstone_quiver'){const leather=new THREE.MeshStandardMaterial({color:0x704329,roughness:.9}),seam=new THREE.MeshStandardMaterial({color:0x382316,roughness:1}),glow=new THREE.MeshStandardMaterial({color:0xffdf68,emissive:0xffa91f,emissiveIntensity:1.1});itemBox(group,.52,.72,.24,leather,0,0,0);itemBox(group,.42,.58,.08,seam,0,.02,.15);itemBox(group,.44,.12,.1,leather,0,.34,.18);itemBox(group,.12,.12,.12,glow,0,.38,.24);for(const x of [-.16,.16])itemBox(group,.055,.5,.07,glow,x,.02,.21);return group;}
  if(type.startsWith('glowstone_')){const glow=new THREE.MeshStandardMaterial({color:0xffd45c,emissive:0xffa51f,emissiveIntensity:.65,metalness:.28,roughness:.38}),dark=new THREE.MeshStandardMaterial({color:0x80502d,roughness:.8});if(type.endsWith('_helmet')){itemBox(group,.72,.24,.62,glow,0,.2,0);itemBox(group,.58,.25,.5,glow,0,.38,-.02);itemBox(group,.72,.12,.16,dark,0,.1,.28);}else if(type.endsWith('_leggings')){itemBox(group,.68,.25,.34,glow,0,.3,0);itemBox(group,.25,.62,.3,glow,-.2,-.12,0);itemBox(group,.25,.62,.3,glow,.2,-.12,0);}else{itemBox(group,.28,.42,.48,glow,-.2,-.12,.08);itemBox(group,.28,.42,.48,glow,.2,-.12,.08);}const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.1),new THREE.MeshStandardMaterial({color:0xfff0a1,emissive:0xffbf35,emissiveIntensity:1.5}));gem.position.set(0,.48,.12);group.add(gem);return group;}
  if(type.endsWith('_helmet')){
   itemBox(group,.72,.24,.62,metal,0,.2,0);itemBox(group,.58,.25,.5,metal,0,.38,-.02);
-  itemBox(group,.72,.12,.16,metal,0,.1,.28);return group;
+  itemBox(group,.72,.12,.16,metal,0,.1,.28);itemBox(group,.16,.13,.12,accent,0,.49,.13);return group;
  }
  if(type.endsWith('_chestplate')){
-  itemBox(group,.72,.7,.34,metal,0,0,0);itemBox(group,.24,.26,.38,metal,-.42,.2,0);itemBox(group,.24,.26,.38,metal,.42,.2,0);return group;
+  itemBox(group,.72,.7,.34,metal,0,0,0);itemBox(group,.24,.26,.38,metal,-.42,.2,0);itemBox(group,.24,.26,.38,metal,.42,.2,0);itemBox(group,.2,.24,.09,accent,0,.06,.22);return group;
  }
  if(type.endsWith('_leggings')){
-  itemBox(group,.68,.25,.34,metal,0,.3,0);itemBox(group,.25,.62,.3,metal,-.2,-.12,0);itemBox(group,.25,.62,.3,metal,.2,-.12,0);return group;
+  itemBox(group,.68,.25,.34,metal,0,.3,0);itemBox(group,.25,.62,.3,metal,-.2,-.12,0);itemBox(group,.25,.62,.3,metal,.2,-.12,0);itemBox(group,.62,.07,.1,accent,0,.28,.2);itemBox(group,.12,.12,.08,accent,0,.28,.27);return group;
  }
  if(type.endsWith('_boots')){
-  itemBox(group,.28,.42,.48,metal,-.2,-.12,.08);itemBox(group,.28,.42,.48,metal,.2,-.12,.08);return group;
+  itemBox(group,.28,.42,.48,metal,-.2,-.12,.08);itemBox(group,.28,.42,.48,metal,.2,-.12,.08);itemBox(group,.22,.08,.08,accent,-.2,-.08,.34);itemBox(group,.22,.08,.08,accent,.2,-.08,.34);return group;
  }
  if(type==='wool'){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,1),new THREE.MeshLambertMaterial({color:0xece8df}));puff.scale.set(1,.9,.85);group.add(puff);return group;}
  if(type==='shears'){itemBox(group,.09,.82,.09,wood,0,-.08,0);const blade=new THREE.MeshLambertMaterial({color:0xc3cbce});itemBox(group,.08,.42,.07,blade,-.13,.35,0);itemBox(group,.08,.42,.07,blade,.13,.35,0);itemBox(group,.22,.1,.08,blade,-.13,.55,0);itemBox(group,.22,.1,.08,blade,.13,.55,0);return group;}
@@ -1231,7 +1236,7 @@ function applyInventoryTextures(){
 }
 const itemTextures={};
 function createItemTexture(type){
- const wooden=type.startsWith('wooden_'),metalHead=type.startsWith('witch_')?'#9b65bd':type.startsWith('netherite_')?'#a87962':type.startsWith('gold_')?'#e5bf48':type.startsWith('diamond_')?'#46d2d0':type.startsWith('ice_')?'#8deaff':'#aeb5b8',palette=wooden?['#8c5b32','#c18a4b','#e0b16d']:['#62686b','#9ba2a4',metalHead];
+ const wooden=type.startsWith('wooden_'),metalHead=type.startsWith('witch_')?'#9b65bd':type.startsWith('netherite_')?'#a87962':type.startsWith('gold_')?'#e5bf48':type.startsWith('diamond_')?'#46d2d0':type.startsWith('ice_')?'#8deaff':type.startsWith('stone_')?'#858b8e':'#aeb5b8',palette=wooden?['#8c5b32','#c18a4b','#e0b16d']:['#62686b','#9ba2a4',metalHead];
  return pixelTexture(ctx=>{
   ctx.clearRect(0,0,16,16);
   const handle=wooden?'#80502d':'#777f83',edge=wooden?'#50351f':'#3e4549',head=wooden?'#c18a4b':metalHead,tool=type.split('_')[1];
@@ -1302,7 +1307,7 @@ function createItemTexture(type){
   }
   if(type.startsWith('glowstone_')){const gold='#e9b943',leather='#80502d';ctx.fillStyle=type==='glowstone_quiver'?leather:gold;if(type==='glowstone_quiver'){ctx.fillRect(3,2,10,12);ctx.fillStyle='#4a2c1c';ctx.fillRect(5,4,6,8);ctx.fillStyle='#ffe27a';ctx.fillRect(7,2,2,3);ctx.fillRect(4,5,2,7);ctx.fillRect(10,5,2,7);}else if(type.endsWith('_helmet')){ctx.fillRect(3,3,10,3);ctx.fillRect(2,6,12,4);ctx.fillRect(4,10,8,2);}else if(type.endsWith('_leggings')){ctx.fillRect(3,2,10,5);ctx.fillRect(3,7,4,8);ctx.fillRect(9,7,4,8);}else{ctx.fillRect(3,8,4,6);ctx.fillRect(9,8,4,6);ctx.fillRect(2,13,6,2);ctx.fillRect(8,13,6,2);}ctx.fillStyle='#fff0a0';ctx.fillRect(6,4,4,2);ctx.fillRect(7,8,2,3);return;}
   if(type==='leather'){ctx.fillStyle='#704329';ctx.fillRect(3,4,10,8);ctx.fillStyle='#a06a3e';ctx.fillRect(4,3,8,2);ctx.fillRect(5,12,6,2);return;}
-  if(type.endsWith('_helmet')||type.endsWith('_chestplate')||type.endsWith('_leggings')||type.endsWith('_boots')){const tier=type.startsWith('witch_')?'#a96bd1':type.startsWith('iron_')?'#aeb8bd':type.startsWith('gold_')?'#e5bf48':type.startsWith('netherite_')?'#a87962':'#46d2d0';ctx.fillStyle='#343a3d';if(type.endsWith('_helmet')){ctx.fillRect(3,3,10,3);ctx.fillRect(2,6,12,4);ctx.fillRect(4,10,8,2);}else if(type.endsWith('_chestplate')){ctx.fillRect(3,2,10,12);ctx.fillRect(1,3,3,5);ctx.fillRect(12,3,3,5);}else if(type.endsWith('_leggings')){ctx.fillRect(3,2,10,5);ctx.fillRect(3,7,4,8);ctx.fillRect(9,7,4,8);}else{ctx.fillRect(3,8,4,6);ctx.fillRect(9,8,4,6);ctx.fillRect(2,13,6,2);ctx.fillRect(8,13,6,2);}ctx.fillStyle=tier;ctx.fillRect(4,4,8,2);ctx.fillRect(4,7,2,3);ctx.fillRect(10,7,2,3);return;}
+  if(type.endsWith('_helmet')||type.endsWith('_chestplate')||type.endsWith('_leggings')||type.endsWith('_boots')){const tier=type.startsWith('witch_')?'#a96bd1':type.startsWith('ice_')?'#8deaff':type.startsWith('iron_')?'#aeb8bd':type.startsWith('gold_')?'#e5bf48':type.startsWith('netherite_')?'#a87962':'#46d2d0';ctx.fillStyle='#343a3d';if(type.endsWith('_helmet')){ctx.fillRect(3,3,10,3);ctx.fillRect(2,6,12,4);ctx.fillRect(4,10,8,2);}else if(type.endsWith('_chestplate')){ctx.fillRect(3,2,10,12);ctx.fillRect(1,3,3,5);ctx.fillRect(12,3,3,5);}else if(type.endsWith('_leggings')){ctx.fillRect(3,2,10,5);ctx.fillRect(3,7,4,8);ctx.fillRect(9,7,4,8);}else{ctx.fillRect(3,8,4,6);ctx.fillRect(9,8,4,6);ctx.fillRect(2,13,6,2);ctx.fillRect(8,13,6,2);}ctx.fillStyle=tier;ctx.fillRect(4,4,8,2);ctx.fillRect(4,7,2,3);ctx.fillRect(10,7,2,3);return;}
   if(type==='bow'||BOW_STATS[type]){const color=BOW_STATS[type]?.icon||'#95602f';ctx.fillStyle=color;ctx.fillRect(4,1,2,2);ctx.fillRect(6,3,2,2);ctx.fillRect(8,5,2,6);ctx.fillRect(6,11,2,2);ctx.fillRect(4,13,2,2);ctx.fillStyle='#e5ddc8';ctx.fillRect(6,3,1,10);ctx.fillStyle='#fff';ctx.fillRect(7,7,2,2);return;}
   ctx.fillStyle=edge;
   if(tool==='pickaxe'){ctx.fillRect(2,2,12,3);ctx.fillRect(2,4,3,3);ctx.fillRect(11,4,3,3);ctx.fillRect(7,4,3,11);}
@@ -4180,7 +4185,7 @@ function updateBossHealthHud(){
 }
 function updateSurvivalHud(){const hp=Math.max(0,Math.min(20,health)),food=Math.max(0,Math.min(20,hunger)),energy=Math.max(0,Math.min(MAX_MANA,mana));$("healthValue").textContent=hp+" / "+maxHealth;$("hungerValue").textContent=food+" / 20";$("healthBar").style.width=(hp/maxHealth*100)+"%";$("hungerBar").style.width=(food/20*100)+"%";$("manaStat").hidden=!manaUnlocked;$("manaValue").textContent=energy+" / "+MAX_MANA;$("manaBar").style.width=(energy/MAX_MANA*100)+"%";}
 function updateModeHud(){const survival=gameMode==="survival";$("survivalStats").classList.toggle("hidden",!survival);$("worldHud").textContent=currentWorldName+" · "+(survival?"SOBREVIVÊNCIA":"CRIATIVO")+" · SEED "+worldSeed+(hardmodeUnlocked?" · HARDMODE":"");$("controlHints").textContent=survival?"WASD mover · Espaço pular · Shift correr · R trocar flecha · Fome e vida":"WASD mover · Espaço pular · F voar · Shift descer · R trocar flecha · V/clique direito negociar";updateInventoryHud();updateSurvivalHud();}
-function setGameMode(mode){gameMode=mode==="survival"?"survival":"creative";if(gameMode==="creative")for(const type of BLOCK_TYPES)if(!inventoryOrder.includes(type))inventoryOrder.push(type);flying=false;fallStartY=null;const modeSelect=$("pauseGameMode");if(modeSelect)modeSelect.value=gameMode;updateModeHud();}
+function setGameMode(mode){gameMode=mode==="survival"?"survival":"creative";if(gameMode==="creative"){creativeCategory='all';const search=$('creativeSearch');if(search)search.value='';for(const type of BLOCK_TYPES)if(!inventoryOrder.includes(type))inventoryOrder.push(type);}flying=false;fallStartY=null;const modeSelect=$("pauseGameMode");if(modeSelect)modeSelect.value=gameMode;updateModeHud();}
 function damagePlayer(amount,reason){if(gameMode!=="survival"||amount<=0||dead)return;if(offhandBlocking&&offhandItem==='shield')amount=Math.max(1,Math.ceil(amount*.25));const armorPieces=Object.entries(equippedArmor).filter(([,type])=>type&&armorDurability[type]>0);const armorPoints=reason==='Fome'?0:armorPieces.reduce((total,[,type])=>total+armorDefensePoints(type),0);const incomingDamage=amount;amount=Math.max(1,Math.ceil(amount*(1-Math.min(0.8,armorPoints*.04))));if(reason!=='Fome'&&armorPieces.length){const wear=Math.max(1,Math.ceil(incomingDamage/4));for(const [slot,type] of armorPieces){armorDurability[type]=Math.max(0,armorDurability[type]-wear);if(armorDurability[type]===0){equippedArmor[slot]=null;delete armorDurability[type];notify(BLOCK_LABELS[type]+' quebrou!');}}renderArmorSlots();}health=Math.max(0,health-amount);updateSurvivalHud();if(health<=0){dead=true;keys.clear();flying=false;chatOpen=false;inventoryOpen=false;resetMining();$("chat").classList.add("hidden");$("inventoryScreen").classList.add("hidden");$("hud").classList.add("hidden");$("crosshair").classList.add("hidden");saveWorldNow();document.exitPointerLock?.();showScreen("deathScreen");return;}notify(reason+" (-"+amount+" vida)");saveWorldNow();}
 function updateSurvivalNeeds(dt){if(gameMode!=="survival")return;if(manaUnlocked&&mana<MAX_MANA){manaRechargeClock+=dt;if(manaRechargeClock>=MANA_RECHARGE_SECONDS){const restored=Math.min(MAX_MANA-mana,Math.floor(manaRechargeClock/MANA_RECHARGE_SECONDS));mana+=restored;manaRechargeClock-=restored*MANA_RECHARGE_SECONDS;updateSurvivalHud();saveWorldNow();}}hungerClock+=dt;regenClock+=dt;starveClock+=dt;if(hungerClock>=45){hunger=Math.max(0,hunger-1);hungerClock=0;updateSurvivalHud();}if(hunger>=18&&health<maxHealth&&regenClock>=8){health=Math.min(maxHealth,health+1);hunger=Math.max(0,hunger-1);regenClock=0;updateSurvivalHud();}if(hunger===0&&health>1&&starveClock>=5){damagePlayer(1,"Fome");starveClock=0;}}
 function selectBlock(type){
