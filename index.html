@@ -5768,6 +5768,33 @@ if(new URLSearchParams(location.search).has('test')){
    const missing=allTypes.filter(type=>!counts.has(type)),duplicates=[...counts].filter(([,count])=>count!==1).map(([type,count])=>({type,count})),unknown=entries.filter(entry=>!allTypes.includes(entry.type)).map(entry=>entry.type);
    return {categoryCount:Object.keys(CREATIVE_CATEGORIES).length,totalTypes:allTypes.length,categorized:entries.length,missing,duplicates,unknown,emptyCategories:Object.entries(CREATIVE_CATEGORIES).filter(([,data])=>!data.items.length).map(([id])=>id),labels:Object.values(CREATIVE_CATEGORIES).every(category=>!!category.label),functionalGroups:CREATIVE_CATEGORIES.stations.items.includes('furnace')&&CREATIVE_CATEGORIES.farming.items.includes('wheat_seeds')&&CREATIVE_CATEGORIES.drops.items.includes('bone')&&CREATIVE_CATEGORIES.magic.items.includes('archmage_scepter')&&CREATIVE_CATEGORIES.combat.items.includes('glowstone_bow')};
   },
+  auditCreativeAllItems(){
+   const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden'),previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,search:$('creativeSearch').value};
+   try{
+    gameMode='creative';inventoryOpen=true;creativeCategory='all';$('creativeSearch').value='';screen.classList.remove('hidden');setInventoryTab('inventory');renderInventoryGrid();
+    const allTypes=[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES],visible=[...$('inventoryGrid').querySelectorAll('.inventory-slot .swatch')].map(node=>allTypes.find(type=>node.classList.contains(type))).filter(Boolean);
+    const allVisible=allTypes.every(type=>visible.includes(type));
+    $('creativeSearch').value='infernal';renderInventoryGrid();
+    const filtered=[...$('inventoryGrid').querySelectorAll('.inventory-slot .swatch')].map(node=>allTypes.find(type=>node.classList.contains(type))).filter(Boolean);
+    const searchWorks=filtered.length>0&&filtered.every(type=>type.includes('infernal')||(BLOCK_LABELS[type]||'').toLocaleLowerCase('pt-BR').includes('infernal'));
+    const allTab=[...$('creativeCategoryTabs').querySelectorAll('.creative-category-tab')].find(button=>button.textContent.startsWith('Todos os itens'));
+    return {total:allTypes.length,visible:visible.length,allVisible,searchResults:filtered,searchWorks,allTabVisible:!!allTab&&allTab.getBoundingClientRect().width>0,defaultCategory:previous.creativeCategory};
+   }finally{
+    gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;$('creativeSearch').value=previous.search;
+    setInventoryTab(previous.inventoryTab);updateInventoryHud();if(wasHidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
+   }
+  },
+  auditNonBlockItemVisuals(){
+   const signatures=new Map(),iconSignatures=new Map();
+   for(const type of ITEM_TYPES){
+    const model=createItemModel(type),parts=[];
+    model.traverse(node=>{if(!node.isMesh)return;const geometry=node.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();const size=geometry.boundingBox.getSize(new THREE.Vector3());const material=Array.isArray(node.material)?node.material[0]:node.material;const color=material?.color?.getHexString?.()||'none',emissive=material?.emissive?.getHexString?.()||'none';parts.push([geometry.type,...size.toArray().map(value=>value.toFixed(3)),...node.position.toArray().map(value=>value.toFixed(3)),...node.rotation.toArray().slice(0,3).map(value=>value.toFixed(3)),...node.scale.toArray().map(value=>value.toFixed(3)),color,emissive].join(':'));});
+    const signature=parts.join('|');signatures.set(signature,[...(signatures.get(signature)||[]),type]);
+    const icon=renderItemIcon(type);iconSignatures.set(icon,[...(iconSignatures.get(icon)||[]),type]);
+    model.traverse(node=>{if(node.isMesh)node.geometry?.dispose();});
+   }
+   return {total:ITEM_TYPES.length,uniqueModels:signatures.size,duplicateModels:[...signatures.values()].filter(types=>types.length>1),uniqueIcons:iconSignatures.size,duplicateIcons:[...iconSignatures.values()].filter(types=>types.length>1)};
+  },
   auditCreativeNewItems(){
    const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
    const previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,hotbarSlots:[...hotbarSlots],selectedHotbarIndex,selected};
@@ -5831,7 +5858,7 @@ if(new URLSearchParams(location.search).has('test')){
     const slots=[...$('inventoryGrid').querySelectorAll('.inventory-slot')];
     const visibleTypes=bowTypes.filter(type=>{const slot=slots.find(item=>item.querySelector('.swatch')?.classList.contains(type));return !!slot&&!!slot.querySelector('.swatch')?.style.backgroundImage;});
     const models=bowTypes.map(type=>{const model=createItemModel(type);let meshes=0;model.traverse(node=>{if(node.isMesh){meshes++;node.geometry?.dispose();}});return meshes>=3;});
-    return {initialCategoryIsCombat:previous.creativeCategory==='combat',count:bowTypes.length,allRecipesCraftable:recipeChecks.every(Boolean),recipeChecks,categoryVisible,categoryClicked:creativeCategory==='combat',visibleTypes,allCreativeItemsVisible:visibleTypes.length===bowTypes.length,allModelsValid:models.every(Boolean),strongerThanDiamond:BOW_STATS.glowstone_bow.damage>BOW_STATS.diamond_bow.damage&&BOW_STATS.glowstone_bow.speed>BOW_STATS.diamond_bow.speed,noIceBow:!bowTypes.some(type=>type.includes('ice'))};
+    return {initialCategoryIsAll:previous.creativeCategory==='all',count:bowTypes.length,allRecipesCraftable:recipeChecks.every(Boolean),recipeChecks,categoryVisible,categoryClicked:creativeCategory==='combat',visibleTypes,allCreativeItemsVisible:visibleTypes.length===bowTypes.length,allModelsValid:models.every(Boolean),strongerThanDiamond:BOW_STATS.glowstone_bow.damage>BOW_STATS.diamond_bow.damage&&BOW_STATS.glowstone_bow.speed>BOW_STATS.diamond_bow.speed,noIceBow:!bowTypes.some(type=>type.includes('ice'))};
    }finally{
     gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;craftingGridSize=previous.craftingGridSize;
     for(let i=0;i<craftingItems.length;i++)craftingItems[i]=previous.craftingItems[i];
