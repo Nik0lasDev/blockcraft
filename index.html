@@ -4081,7 +4081,7 @@ function commandHelp(){
  addChatLine('JOGADOR: /gamemode survival|creative · /tp x y z · /spawn · /speed valor · /jump valor · /heal');
  addChatLine('ITENS: /give <item> [quantidade] · /summon <criatura> [x y z] · /kill [tipo|@e]');
  addChatLine('MUNDO: /seed · /world info|seed <texto>|preset <tipo> · /time set day|night|noon|midnight');
- addChatLine('EXPLORAÇÃO: /locate <dungeon|torre|templo> [nearest] · /find <estrutura> — encontra a mais próxima.');
+ addChatLine('EXPLORAÇÃO: /locate <dungeon|torre|templo|sepulcro> [nearest] · /find <estrutura> — encontra a mais próxima.');
  addChatLine('BLOCOS: /setblock x y z <bloco> · /fill x1 y1 z1 x2 y2 z2 <bloco> (máximo 512 blocos)');
  addChatLine('JOGADOR: /player spawn|tp x y z|speed valor|jump valor · /w = /world · /p = /player');
  addChatLine('Utilize IDs em inglês, como diamond, stone, zombie, iron_golem e wooden_pickaxe.');
@@ -4096,11 +4096,11 @@ function runCommand(raw){
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
  if(root==='locate'||root==='find'||root==='localizar'){
-  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',templo:'temple',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
+  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',sepulcro:'sepulcher',sepulcher:'sepulcher',camara:'sepulcher',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
   const normalizedArgs=args.map(v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
   const requested=normalizedArgs.find(v=>!['nearest','near','closest','proxima','proximo','mais','menos','ou','perto','prox','+','-'].includes(v));
   const target=aliases[requested];
-  if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|estrutura> [nearest]. Ex.: /locate dungeon','error');return;}
+  if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|sepulcro|estrutura> [nearest]. Ex.: /locate sepulcro','error');return;}
   const cellSize=112,originX=Math.floor(player.x/cellSize),originZ=Math.floor(player.z/cellSize),searchCells=24,candidates=[];
   for(let cx=originX-searchCells;cx<=originX+searchCells;cx++)for(let cz=originZ-searchCells;cz<=originZ+searchCells;cz++){
    const plan=structurePlanForCell(cx,cz);
@@ -4109,8 +4109,8 @@ function runCommand(raw){
    if(distance<=searchCells*cellSize)candidates.push({plan,distance,dx,dz});
   }
   candidates.sort((a,b)=>a.distance-b.distance);
-  if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'dungeon':target==='tower'?'torre':'templo')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
-  const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
+  if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'dungeon':target==='tower'?'torre':target==='sepulcher'?'Câmara Sepulcral':'templo')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
+  const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo',sepulcher:'Câmara Sepulcral'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
   addChatLine('Mais próxima: '+names[found.plan.kind]+'.');
   const distanceBlocks=Math.round(found.distance);
   addChatLine('Aproximadamente '+distanceBlocks+(distanceBlocks===1?' bloco':' blocos')+' a '+direction+'.');
@@ -5541,7 +5541,7 @@ if(new URLSearchParams(location.search).has('test')){
   },
   auditSepulcherProgression(){
    let plan=null;
-   for(let cx=-48;cx<=48&&!plan;cx++)for(let cz=-48;cz<=48&&!plan;cz++){const candidate=structurePlanForCell(cx,cz);if(candidate?.kind==="sepulcher"&&candidate.surface-14>=2)plan=candidate;}
+   for(let cx=-64;cx<=64&&!plan;cx++)for(let cz=-64;cz<=64&&!plan;cz++){if((hash2(cx+2711,cz-1607)+1)*.5>.34||(hash2(cx+1201,cz-733)+1)*.5>=.035)continue;const candidate=structurePlanForCell(cx,cz);if(candidate?.kind==="sepulcher"&&candidate.surface-14>=2)plan=candidate;}
    if(!plan)return {found:false,complete:false};
    const floorY=plan.surface-14,altarY=floorY+1,altarX=plan.x+4,chestId=key(plan.x-4,altarY,plan.z+4);
    for(const [x,z] of [[plan.x,plan.z],[altarX,plan.z],[plan.x-4,plan.z+4]]){const cx=chunkCoord(x),cz=chunkCoord(z);if(!getChunk(cx,cz))generateChunk(cx,cz);}
