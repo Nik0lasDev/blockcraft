@@ -2580,7 +2580,7 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  for(const ore of ORE_GENERATION){
   if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&(!ore.biome||biome===ore.biome)&&oreChance(ore.salt)<ore.chance)return ore.type;
  }
- if(hardmodeUnlocked)for(const ore of HARDMODE_ORE_GENERATION){if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&oreChance(ore.salt)<ore.chance)return ore.type;}
+ if(hardmodeUnlocked){const hardmodeOre=hardmodeOreAt(x,y,z,height);if(hardmodeOre)return hardmodeOre;}
  if(oreRoll>.925)return "gravel";
  return "stone";
 }
@@ -4599,10 +4599,11 @@ const ORE_GENERATION=[
  {type:'coal_ore',minY:12,maxY:Infinity,chance:.085,salt:9}
 ]; 
 const HARDMODE_ORE_GENERATION=[{type:'resonance_ore',minY:8,maxY:42,chance:.016,salt:11},{type:'prism_ore',minY:6,maxY:32,chance:.01,salt:12},{type:'void_ore',minY:1,maxY:18,chance:.004,salt:13}];
+function hardmodeOreAt(x,y,z,height=Infinity){for(const ore of HARDMODE_ORE_GENERATION)if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&((hash2(x+ore.salt*127.1,z-ore.salt*311.7)+1)*.5)<ore.chance)return ore.type;return null;}
 const NETHERITE_ORE_CHANCE=.004;
 function applyHardmodeOresToChunk(chunk){
  if(!hardmodeUnlocked||!chunk)return 0;let changed=0;
- for(const id of [...chunk.blockKeys]){if(blockOverrides.has(id))continue;const block=blocks.get(id);if(block?.type!=='stone')continue;const height=terrainHeight(block.x,block.z),ore=HARDMODE_ORE_GENERATION.find(entry=>block.y>=entry.minY&&block.y<=Math.min(entry.maxY,height-1)&&((hash2(block.x+entry.salt*127.1,block.z-entry.salt*311.7)+1)*.5)<entry.chance);if(ore&&addLoadedBlock(chunk,block.x,block.y,block.z,ore.type))changed++;}
+ for(const id of [...chunk.blockKeys]){if(blockOverrides.has(id))continue;const block=blocks.get(id);if(block?.type!=='stone')continue;const height=terrainHeight(block.x,block.z),ore=hardmodeOreAt(block.x,block.y,block.z,height);if(ore&&addLoadedBlock(chunk,block.x,block.y,block.z,ore))changed++;}
  return changed;
 }
 function createCrackTexture(stage){
