@@ -5474,8 +5474,8 @@ if(new URLSearchParams(location.search).has('test')){
    return null;
   },
   auditClassBossRewards(){
-   const classes=['warrior','archer','mage'],bosses=Object.entries(BOSS_CLASS_REWARDS).map(([boss,rewards])=>({boss,classes:Object.fromEntries(classes.map(role=>{const item=rewards[role],category=role==='mage'?'magic':'combat';return [role,{item,registered:ITEM_TYPES.includes(item),labeled:!!BLOCK_LABELS[item],categorized:!!CREATIVE_CATEGORIES[category]?.items.includes(item),functional:role==='warrior'?item.endsWith('_sword'):role==='archer'?!!BOW_STATS[item]:item==='ice_spellbook'||!!MAGE_WEAPON_STATS[item]}];}))}));
-   return {bosses,complete:bosses.length===3&&bosses.every(boss=>classes.every(role=>{const item=boss.classes[role];return item.registered&&item.labeled&&item.categorized&&item.functional;}))};
+   const classes=['warrior','archer','mage'],bosses=Object.entries(BOSS_CLASS_REWARDS).map(([boss,rewards])=>({boss,classes:Object.fromEntries(classes.map(role=>{const item=rewards[role],category=role==='mage'?'magic':'combat';return [role,{item,registered:ITEM_TYPES.includes(item),labeled:!!BLOCK_LABELS[item],categorized:!!CREATIVE_CATEGORIES[category]?.items.includes(item),functional:role==='warrior'?item.endsWith('_sword'):role==='archer'?!!BOW_STATS[item]:item==='ice_spellbook'||!!MAGE_WEAPON_STATS[item],crafted:role!=='archer'||CRAFTING_RECIPES.some(recipe=>recipe.output===item)}];}))}));
+   return {bosses,complete:bosses.length===3&&bosses.every(boss=>classes.every(role=>{const item=boss.classes[role];return item.registered&&item.labeled&&item.categorized&&item.functional&&item.crafted;}))};
   },
   auditCreativeCatalog(){
    const allTypes=[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES],entries=Object.entries(CREATIVE_CATEGORIES).flatMap(([category,data])=>data.items.map(type=>({category,type}))),counts=new Map();
@@ -5527,7 +5527,7 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditOreBows(){
-   const bowTypes=Object.keys(BOW_STATS).filter(type=>type!=='bow');
+   const bossBowTypes=new Set(Object.values(BOSS_CLASS_REWARDS).map(rewards=>rewards.archer)),bowTypes=Object.keys(BOW_STATS).filter(type=>type!=='bow'&&!bossBowTypes.has(type));
    const previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,craftingGridSize,craftingItems:[...craftingItems]};
    const screen=$('inventoryScreen'),wasHidden=screen.classList.contains('hidden');
    const recipeChecks=[];
