@@ -31,6 +31,9 @@ try {
   }
   console.log('Hitbox regression:', JSON.stringify(hitboxAudit));
   const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
+  const sepulcherAudit = await page.evaluate(() => window.__blockcraftTest.auditSepulcherProgression());
+  if (!sepulcherAudit.complete) failures.push('Câmara Sepulcral, chave, modelo cúbico ou recompensas de classe inválidos: ' + JSON.stringify(sepulcherAudit));
+  console.log('Sepulcher progression regression:', JSON.stringify(sepulcherAudit));
   if (!classRewardAudit.complete) failures.push('Progressão de recompensas não cobre Guerreiro, Arqueiro e Mago em todos os chefes: ' + JSON.stringify(classRewardAudit));
   const classCatalogAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeCatalog());
   if (classCatalogAudit.missing.length || classCatalogAudit.duplicates.length || classCatalogAudit.unknown.length) failures.push('Catálogo criativo inconsistente após adicionar recompensas: ' + JSON.stringify(classCatalogAudit));
