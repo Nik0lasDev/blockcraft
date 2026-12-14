@@ -5447,6 +5447,11 @@ requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
   pauseAnimation:true,
+  auditHitboxes(){
+   const box={minX:-.3,minY:0,minZ:-.3,maxX:.3,maxY:1.8,maxZ:.3},start=new THREE.Vector3(-2,.9,0),end=new THREE.Vector3(2,.9,0),outsideStart=new THREE.Vector3(-2,2.2,0),outsideEnd=new THREE.Vector3(2,2.2,0);
+   const zombie={type:'zombie',baby:false,mesh:{position:new THREE.Vector3(0,0,0),scale:new THREE.Vector3(1,1,1)}},mobBox=getMobHitbox(zombie);
+   return {playerHeightMatchesMovement:PLAYER_COLLISION_HEIGHT===1.72&&PLAYER_COLLISION_FOOT===.05,playerProjectileSweep:projectileHitsPlayer(new THREE.Vector3(player.x-1,player.y+1,player.z),new THREE.Vector3(player.x+1,player.y+1,player.z),0),mobBoxValid:mobBox.minX<0&&mobBox.maxX>0&&mobBox.maxY===1.8,mobProjectileSweep:projectileHitsMob(start,end,zombie,0),sweepRejectsMiss:!segmentIntersectsAabb(outsideStart,outsideEnd,box),allMobDimensionsValid:Object.values(MOB_HITBOXES).every(([w,d,h])=>w>0&&d>0&&h>0)};
+  },
   findVillages(radius=12){
    const plans=[];
    for(let cx=-radius;cx<=radius;cx++)for(let cz=-radius;cz<=radius;cz++){
