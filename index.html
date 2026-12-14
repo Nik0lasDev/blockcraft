@@ -1740,7 +1740,7 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
  group.traverse(node=>{if(node.isMesh){const heavyBoss=type==='nether_forge'||type==='sepulcher_warden'||type==='rift_matrix';node.frustumCulled=heavyBoss;if(heavyBoss){node.castShadow=false;node.receiveShadow=false;}}});
  const flying=['blaze','ghast','phantom','gloom','prism_wisp'].includes(type),groundOffsets={zombie:.08,skeleton:.12,creeper:0,spider:0,cave_spider:0,enderman:.14,slime:0,magma_cube:0,witch:.06,silverfish:0,iron_golem:.12,villager:.04},groundOffset=groundOffsets[type]??0,flightHeight=flying?5+Math.random()*3:0;group.position.set(x,y+groundOffset+flightHeight,z);scene.add(group);
  const stats={ice_titan:[1600,1.35],sand_colossus:[1900,1.45],nether_forge:[2600,.72],sepulcher_warden:[3200,.78],rift_matrix:[5200,.62],rift_stalker:[42,2.7],prism_wisp:[28,1.7],void_howler:[56,1.1],villager:[20,.48],iron_golem:[100,.9],creeper:[20,1.05],spider:[16,3.1],cave_spider:[12,3.4],enderman:[40,2.8],slime:[12,1.25],magma_cube:[18,1.5],witch:[26,1.0],blaze:[20,1.15],ghast:[10,.8],phantom:[20,2.6],silverfish:[8,2.8],gloom:[32,1.8]};
- const mob={type,dimension:mobSpawnDimensionAt(y),mesh:group,legs,arms,woolParts,woolBody,profession,homeX:x,homeZ:z,workX:x,workZ:z,villageNpcId:null,villageId:null,villageCenterX:null,villageCenterZ:null,tradeUses:0,tradeXp:0,tradeStock:[],tradeRestockTimer:DAY_LENGTH_SECONDS,panicTimer:0,aiThinkTimer:0,aiTarget:null,workstationCheckTimer:0,hasWorkstation:false,isWorking:false,woolSheared:false,woolRegrowTimer:0,groundOffset,flying,flightHeight,health:stats[type]?.[0]||(hostile?20:10),hostile,boss:type==='ice_titan'||type==='sand_colossus'||type==='nether_forge'||type==='sepulcher_warden'||type==='rift_matrix',frozen:false,attackAnim:0,abilityCooldown:2,iceStormCooldown:10,sandStormCooldown:9,forgeCooldown:8,forgePullTimer:0,forgeStage:0,forgeHazards:[],overheatTimer:0,vulnerableTimer:0,sealCooldown:8,riftPullTimer:0,riftPullCooldown:10,speed:stats[type]?.[1]||(hostile?1.55:.65),dir:Math.random()*Math.PI*2,wander:1+Math.random()*3,attackCooldown:0,turnCooldown:0,shootCooldown:1+Math.random()*1.5,jumpVelocity:0,jumpCooldown:0,age:0,baby:false,growth:120,loveTimer:0,breedCooldown:0,hitTimer:0,hazardCooldown:0,dead:false};
+ const mob={type,dimension:mobSpawnDimensionAt(y),mesh:group,legs,arms,woolParts,woolBody,profession,homeX:x,homeZ:z,workX:x,workZ:z,villageNpcId:null,villageId:null,villageCenterX:null,villageCenterZ:null,tradeUses:0,tradeXp:0,tradeStock:[],tradeRestockTimer:DAY_LENGTH_SECONDS,panicTimer:0,aiThinkTimer:0,aiTarget:null,workstationCheckTimer:0,hasWorkstation:false,isWorking:false,woolSheared:false,woolRegrowTimer:0,groundOffset,flying,flightHeight,health:stats[type]?.[0]||(hostile?20:10),hostile,boss:type==='ice_titan'||type==='sand_colossus'||type==='nether_forge'||type==='sepulcher_warden'||type==='rift_matrix',frozen:false,attackAnim:0,abilityCooldown:2,iceStormCooldown:10,sandStormCooldown:9,forgeCooldown:8,forgePullTimer:0,forgeStage:0,forgeHazards:[],bossTelegraphs:[],bossPhase:1,bossPatternCooldown:8,overheatTimer:0,vulnerableTimer:0,sealCooldown:8,riftPullTimer:0,riftPullCooldown:10,speed:stats[type]?.[1]||(hostile?1.55:.65),dir:Math.random()*Math.PI*2,wander:1+Math.random()*3,attackCooldown:0,turnCooldown:0,shootCooldown:1+Math.random()*1.5,jumpVelocity:0,jumpCooldown:0,age:0,baby:false,growth:120,loveTimer:0,breedCooldown:0,hitTimer:0,hazardCooldown:0,dead:false};
  mobs.push(mob);if(mob.boss&&!skipBossEntrance)startBossEntrance(mob);return mob;
 }
 function disposeMobMesh(mesh){const mob=mobs.find(candidate=>candidate.mesh===mesh);if(mob)clearBossEntrance(mob);const shared=new Set(Object.values(mobMaterials)),geometries=new Set(),materials=new Set();mesh.traverse(node=>{if(node.geometry&&!geometries.has(node.geometry)){geometries.add(node.geometry);node.geometry.dispose();}if(node.material){for(const material of Array.isArray(node.material)?node.material:[node.material])if(material&&!shared.has(material))materials.add(material);}});for(const material of materials)material.dispose();}
@@ -1936,6 +1936,26 @@ function spawnNetherBossAt(x,z,netherrackY,restore=false){
 }
 function restoreNetherBoss(){if(netherBossDefeated||!netherBossPosition)return;const {x,z,y}=netherBossPosition,cx=chunkCoord(x),cz=chunkCoord(z);if(!getChunk(cx,cz))generateChunk(cx,cz);spawnNetherBossAt(x,z,y,true);}
 const NETHER_HAZARD_RING_GEOMETRY=new THREE.RingGeometry(.35,1.05,16),NETHER_HAZARD_CORE_GEOMETRY=new THREE.CylinderGeometry(.18,.5,1.6,6,1,true),NETHER_HAZARD_RING_MATERIAL=new THREE.MeshBasicMaterial({color:0xff4a1e,transparent:true,opacity:.9,depthWrite:false}),NETHER_HAZARD_CORE_MATERIAL=new THREE.MeshBasicMaterial({color:0xffa044,transparent:true,opacity:.25,depthWrite:false});
+const BOSS_TELEGRAPH_GEOMETRY=new THREE.RingGeometry(.78,1,24),BOSS_TELEGRAPH_MATERIALS={ice:new THREE.MeshBasicMaterial({color:0x6bdcff,transparent:true,opacity:.88,depthWrite:false}),sand:new THREE.MeshBasicMaterial({color:0xffc05a,transparent:true,opacity:.88,depthWrite:false}),sepulcher:new THREE.MeshBasicMaterial({color:0xc5a0f0,transparent:true,opacity:.9,depthWrite:false}),rift:new THREE.MeshBasicMaterial({color:0xd18aff,transparent:true,opacity:.9,depthWrite:false})};
+const BOSS_MAX_HEALTH={ice_titan:1600,sand_colossus:1900,nether_forge:2600,sepulcher_warden:3200,rift_matrix:5200};
+function updateBossPhase(mob){
+ const max=BOSS_MAX_HEALTH[mob.type]||mob.health,ratio=Math.max(0,mob.health/max),phase=ratio<=.3?3:ratio<=.65?2:1;
+ if(mob.bossPhase!==phase){const previous=mob.bossPhase;mob.bossPhase=phase;if(previous&&phase>previous)notify((BLOCK_LABELS[mob.type]||'O chefe')+' entrou na fase '+phase+'!');}
+ return phase;
+}
+function createBossTelegraph(mob,x,z,radius,delay,damage,reason){
+ const ground=mobGroundY(x,z,player.y);if(ground===null)return false;
+ const kind=mob.type==='ice_titan'?'ice':mob.type==='sand_colossus'?'sand':mob.type==='sepulcher_warden'?'sepulcher':'rift';
+ const marker=new THREE.Mesh(BOSS_TELEGRAPH_GEOMETRY,BOSS_TELEGRAPH_MATERIALS[kind]);marker.rotation.x=-Math.PI/2;marker.position.set(x,ground+.09,z);marker.scale.setScalar(radius);scene.add(marker);
+ mob.bossTelegraphs.push({mesh:marker,x,z,radius,timer:delay,damage,reason,kind});return true;
+}
+function updateBossTelegraphs(mob,dt){
+ for(let i=mob.bossTelegraphs.length-1;i>=0;i--){const mark=mob.bossTelegraphs[i];mark.timer-=dt;const pulse=1+Math.sin((Math.max(0,mark.timer))*18)*.08;mark.mesh.scale.setScalar(mark.radius*pulse);if(mark.timer>0)continue;
+  if(Math.hypot(player.x-mark.x,player.z-mark.z)<=mark.radius&&Math.abs(player.y-mark.mesh.position.y)<3){damagePlayer(mark.damage,mark.reason);const dx=player.x-mark.x,dz=player.z-mark.z,d=Math.max(.1,Math.hypot(dx,dz));player.vx+=dx/d*5.2;player.vz+=dz/d*5.2;}
+  scene.remove(mark.mesh);mob.bossTelegraphs.splice(i,1);
+ }
+}
+function clearBossTelegraphs(mob){for(const mark of mob?.bossTelegraphs||[])scene.remove(mark.mesh);if(mob?.bossTelegraphs)mob.bossTelegraphs.length=0;}
 function createNetherBossHazard(x,y,z){
  const group=new THREE.Group(),ring=new THREE.Mesh(NETHER_HAZARD_RING_GEOMETRY,NETHER_HAZARD_RING_MATERIAL),core=new THREE.Mesh(NETHER_HAZARD_CORE_GEOMETRY,NETHER_HAZARD_CORE_MATERIAL);
  ring.rotation.x=-Math.PI/2;ring.position.y=.06;core.position.y=.8;group.add(ring,core);group.position.set(x,y+.02,z);scene.add(group);return {mesh:group,ring,core,ringMaterial:NETHER_HAZARD_RING_MATERIAL,coreMaterial:NETHER_HAZARD_CORE_MATERIAL,x,z,timer:1.25,life:.55,detonated:false};
@@ -1964,7 +1984,7 @@ function spawnNetherWave(amount=1){
  return spawned;
 }
 function killMob(mob){
- if(!mob||mob.dead)return;mob.dead=true;clearBossEntrance(mob);scene.remove(mob.mesh);
+ if(!mob||mob.dead)return;mob.dead=true;clearBossEntrance(mob);clearBossTelegraphs(mob);scene.remove(mob.mesh);
  const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
  const x=mob.mesh.position.x,y=mob.mesh.position.y+.5,z=mob.mesh.position.z;clearBossEntrance(mob);disposeMobMesh(mob.mesh);
  const drop=type=>spawnDroppedItem(type,x+(Math.random()-.5)*.3,y,z+(Math.random()-.5)*.3);
@@ -2133,7 +2153,7 @@ function updateMobs(dt){
   mob.loveTimer=Math.max(0,mob.loveTimer-dt);mob.breedCooldown=Math.max(0,mob.breedCooldown-dt);
   const p=mob.mesh.position;
   if(mob.type==='sheep'&&mob.woolSheared){const ground=blocks.get(key(Math.floor(p.x),Math.floor(p.y-.05),Math.floor(p.z)));if(ground?.type==='grass')mob.woolRegrowTimer+=dt;if(mob.woolRegrowTimer>=24){mob.woolSheared=false;mob.woolRegrowTimer=0;for(const part of mob.woolParts)part.visible=true;if(mob.woolBody)mob.woolBody.material.color.set(0xe8e5de);}}
-  mob.attackCooldown=Math.max(0,mob.attackCooldown-dt);mob.abilityCooldown=Math.max(0,(mob.abilityCooldown||0)-dt);mob.iceStormCooldown=Math.max(0,(mob.iceStormCooldown||0)-dt);mob.vulnerableTimer=Math.max(0,(mob.vulnerableTimer||0)-dt);mob.sealCooldown=Math.max(0,(mob.sealCooldown||0)-dt);mob.riftPullCooldown=Math.max(0,(mob.riftPullCooldown||0)-dt);mob.attackAnim=Math.max(0,(mob.attackAnim||0)-dt*2.8);mob.turnCooldown=Math.max(0,mob.turnCooldown-dt);mob.hitTimer=Math.max(0,mob.hitTimer-dt);mob.hazardCooldown=Math.max(0,mob.hazardCooldown-dt);
+  mob.attackCooldown=Math.max(0,mob.attackCooldown-dt);mob.abilityCooldown=Math.max(0,(mob.abilityCooldown||0)-dt);mob.iceStormCooldown=Math.max(0,(mob.iceStormCooldown||0)-dt);mob.vulnerableTimer=Math.max(0,(mob.vulnerableTimer||0)-dt);mob.sealCooldown=Math.max(0,(mob.sealCooldown||0)-dt);mob.riftPullCooldown=Math.max(0,(mob.riftPullCooldown||0)-dt);mob.attackAnim=Math.max(0,(mob.attackAnim||0)-dt*2.8);mob.turnCooldown=Math.max(0,mob.turnCooldown-dt);mob.hitTimer=Math.max(0,mob.hitTimer-dt);mob.hazardCooldown=Math.max(0,mob.hazardCooldown-dt);mob.bossPatternCooldown=Math.max(0,(mob.bossPatternCooldown||0)-dt);
   mob.sunBurnCooldown=Math.max(0,(mob.sunBurnCooldown||0)-dt);
   if(mob.hostile&&['zombie','skeleton','phantom'].includes(mob.type)&&!isHostileNight()&&mob.sunBurnCooldown<=0&&hasDirectSky(mob)){
    damageMob(mob,2,false);mob.sunBurnCooldown=1;
@@ -2150,18 +2170,21 @@ function updateMobs(dt){
    if(hazard){damageMob(mob,hazard==='lava'?4:2,false);mob.hazardCooldown=hazard==='lava'?.75:1;}
   }
   if(mob.dead)continue;
+  if(mob.bossTelegraphs?.length)updateBossTelegraphs(mob,dt);
   const dx=player.x-p.x,dz=player.z-p.z,distance=Math.hypot(dx,dz);
   let moving=false;
   if(mob.type==='ice_titan'&&mob.frozen)continue;
   if(mob.arrowFrozenTimer>0)continue;
   if(mob.type==='sand_colossus'&&started){
+   const phase=updateBossPhase(mob);
+   if(phase>=2&&mob.bossPatternCooldown<=0&&distance<=28){mob.bossPatternCooldown=phase===3?7.5:11;const spread=phase===3?[-3,0,3]:[0];for(const offset of spread)createBossTelegraph(mob,player.x+Math.cos(mob.dir)*offset,player.z-Math.sin(mob.dir)*offset,phase===3?1.55:2.35,1.15,phase===3?16:13,'Erupção das Dunas');}
    const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*4.8);
    if(distance>3.6)moving=true;
    if(mob.abilityCooldown<=0&&distance<=5.2){
-    mob.attackAnim=1.8;mob.abilityCooldown=3.6;
+    mob.attackAnim=1.8;mob.abilityCooldown=phase===3?2.7:phase===2?3.1:3.6;
     if(distance<4.8&&Math.abs(player.y-p.y)<3){damagePlayer(16,'Golpe do Colosso das Dunas');player.vx+=-Math.sin(mob.dir)*7;player.vz+=-Math.cos(mob.dir)*7;}
    }else if(mob.abilityCooldown<=0&&distance<=22){
-    mob.attackAnim=1.2;mob.abilityCooldown=4.2;const origin=p.clone().add(new THREE.Vector3(0,3.25,0));
+    mob.attackAnim=1.2;mob.abilityCooldown=phase===3?2.8:phase===2?3.4:4.2;const origin=p.clone().add(new THREE.Vector3(0,3.25,0));
     for(const spread of [-.16,0,.16]){const aim=new THREE.Vector3(dx,player.y+1.05-(p.y+3.25),dz);aim.x+=Math.cos(mob.dir)*spread*distance;aim.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,aim,17,'sand_colossus',null);}
    }
    mob.sandStormCooldown=Math.max(0,mob.sandStormCooldown-dt);
@@ -2175,32 +2198,39 @@ function updateMobs(dt){
    if(mob.abilityCooldown<=0&&distance<30){mob.abilityCooldown=mob.type==='prism_wisp'?3.1:4.5;const origin=p.clone().add(new THREE.Vector3(0,mob.type==='prism_wisp'?1.2:2.4,0)),aim=new THREE.Vector3(dx,player.y+1.05-(p.y+(mob.type==='prism_wisp'?1.2:2.4)),dz);createArrowProjectile(origin,aim,mob.type==='prism_wisp'?15:13,mob.type,null);}
    if(mob.type==='void_howler'&&distance<4.6&&mob.attackCooldown<=0){damagePlayer(12,'Golpe do Uivante Oco');mob.attackCooldown=2.4;}
   }else if(mob.type==='rift_matrix'&&started){
+   const phase=updateBossPhase(mob);
+   if(phase>=2&&mob.bossPatternCooldown<=0&&distance<=36){mob.bossPatternCooldown=phase===3?6.5:9.5;const offsets=phase===3?[[0,0],[-3,0],[3,0],[0,-3],[0,3],[-2.2,-2.2],[2.2,2.2]]:[[0,0],[-2.8,0],[2.8,0],[0,-2.8],[0,2.8]];for(const [ox,oz] of offsets)createBossTelegraph(mob,player.x+ox,player.z+oz,1.45,1.05,phase===3?19:16,'Colapso de Convergência');}
    const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.5);moving=false;
    const phase=mob.health/5200,plates=mob.mesh.userData.riftPlates||[];for(let i=0;i<plates.length;i++){const plate=plates[i];plate.rotation.y=mob.age*(i%2?1.5:-1.5);plate.rotation.x=Math.sin(mob.age*1.7+i)*.18;}
    if(mob.sealCooldown<=0){mob.sealCooldown=14;mob.vulnerableTimer=5;mob.attackAnim=1.6;notify('A Matriz abriu o núcleo! Ataque enquanto a Fenda estiver exposta.');}
    if(phase<.67&&mob.riftPullCooldown<=0&&distance<22){mob.riftPullCooldown=11;mob.riftPullTimer=1.8;notify('A Matriz inverteu a gravidade. Resista à sucção!');}
    if(mob.riftPullTimer>0){mob.riftPullTimer=Math.max(0,mob.riftPullTimer-dt);if(distance>1){player.vx+=dx/distance*8*dt;player.vz+=dz/distance*8*dt;}if(mob.riftPullTimer===0&&distance<7){damagePlayer(15,'Pulso de convergência');player.vx-=dx/Math.max(distance,.001)*7;player.vz-=dz/Math.max(distance,.001)*7;}}
-   if(mob.abilityCooldown<=0&&distance<=34){mob.abilityCooldown=phase<.33?2.1:phase<.67?2.8:3.5;mob.attackAnim=1.2;const origin=p.clone().add(new THREE.Vector3(0,3.1,0)),aim=new THREE.Vector3(dx,player.y+1.05-(p.y+3.1),dz),spreads=phase<.33?[-.24,-.12,0,.12,.24]:[-.14,0,.14];for(const spread of spreads){const shot=aim.clone();shot.x+=Math.cos(mob.dir)*spread*distance;shot.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,shot,19,'rift_matrix',null);}}
+   if(mob.abilityCooldown<=0&&distance<=34){mob.abilityCooldown=phase===3?1.7:phase===2?2.4:3.5;mob.attackAnim=1.2;const origin=p.clone().add(new THREE.Vector3(0,3.1,0)),aim=new THREE.Vector3(dx,player.y+1.05-(p.y+3.1),dz),spreads=phase<.33?[-.24,-.12,0,.12,.24]:[-.14,0,.14];for(const spread of spreads){const shot=aim.clone();shot.x+=Math.cos(mob.dir)*spread*distance;shot.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,shot,19,'rift_matrix',null);}}
    if(distance<4.8&&mob.attackCooldown<=0){damagePlayer(17,'Impacto da Matriz da Ruptura');player.vx+=-Math.sin(mob.dir)*7;player.vz+=-Math.cos(mob.dir)*7;mob.attackCooldown=2.1;mob.attackAnim=1.8;}
    const core=mob.mesh.userData.riftCoreMaterial;if(core)core.color.setHex(mob.vulnerableTimer>0?0xf1d8ff:0x8e4bb6);
   }else if(mob.type==='sepulcher_warden'&&started){
+   const phase=updateBossPhase(mob);
+   if(phase>=2&&mob.bossPatternCooldown<=0&&distance<=30){mob.bossPatternCooldown=phase===3?7:10;const offsets=phase===3?[[0,0],[-2.6,0],[2.6,0],[0,-2.6],[0,2.6]]:[[0,0],[-2.4,0],[2.4,0]];for(const [ox,oz] of offsets)createBossTelegraph(mob,player.x+ox,player.z+oz,1.5,1.2,phase===3?17:14,'Ruptura Rúnica');}
    const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.8);moving=false;
    for(let i=0;i<mob.arms.length;i++){const arm=mob.arms[i];arm.rotation.z=Math.sin(mob.age*2.6+i*Math.PI)*.16;arm.rotation.x=Math.sin(mob.age*1.8+i)*.1;}
    if(mob.sealCooldown<=0){mob.sealCooldown=13;mob.vulnerableTimer=4.5;mob.attackAnim=1.5;notify('O selo do Vigia se rompeu! O núcleo está exposto por alguns segundos.');}
-   if(mob.abilityCooldown<=0&&distance<=28){mob.abilityCooldown=3.8;mob.attackAnim=1.2;const origin=p.clone().add(new THREE.Vector3(0,3.15,0)),aim=new THREE.Vector3(dx,player.y+1.05-(p.y+3.15),dz);for(const spread of [-.12,0,.12]){const shot=aim.clone();shot.x+=Math.cos(mob.dir)*spread*distance;shot.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,shot,17,'sepulcher_warden',null);}}
+   if(mob.abilityCooldown<=0&&distance<=28){mob.abilityCooldown=phase===3?2.4:phase===2?3.1:3.8;mob.attackAnim=1.2;const origin=p.clone().add(new THREE.Vector3(0,3.15,0)),aim=new THREE.Vector3(dx,player.y+1.05-(p.y+3.15),dz);for(const spread of [-.12,0,.12]){const shot=aim.clone();shot.x+=Math.cos(mob.dir)*spread*distance;shot.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,shot,17,'sepulcher_warden',null);}}
    if(distance<4.6&&mob.attackCooldown<=0&&Math.abs(player.y-p.y)<4){damagePlayer(14,'Impacto do Vigia do Sepulcro');player.vx+=-Math.sin(mob.dir)*5.5;player.vz+=-Math.cos(mob.dir)*5.5;mob.attackCooldown=2.4;mob.attackAnim=1.8;}
    const core=mob.mesh.userData.sepulcherCoreMaterial;if(core)core.color.setHex(mob.vulnerableTimer>0?0xf0d7ff:0x8b62b0);
   }else if(mob.type==='nether_forge'&&started){
+   const phase=updateBossPhase(mob);
    const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.2);moving=false;for(const rotor of mob.mesh.children)if(rotor.userData.rotor)rotor.rotation.y+=dt*1.8;mob.overheatTimer=Math.max(0,(mob.overheatTimer||0)-dt);mob.forgeCooldown=Math.max(0,(mob.forgeCooldown||0)-dt);mob.forgePullTimer=Math.max(0,(mob.forgePullTimer||0)-dt);
-   if(mob.forgeCooldown<=0&&distance<=27&&(mob.forgeStage||0)===0){mob.forgeCooldown=17;mob.forgeStage=1;mob.forgePullTimer=2.6;mob.attackAnim=1.4;notify('A Forja Abissal está sugando energia! Afaste-se do núcleo!');}
+   if(mob.forgeCooldown<=0&&distance<=27&&(mob.forgeStage||0)===0){mob.forgeCooldown=phase===3?11:phase===2?14:17;mob.forgeStage=1;mob.forgePullTimer=2.6;mob.attackAnim=1.4;notify('A Forja Abissal está sugando energia! Afaste-se do núcleo!');}
    if(mob.forgeStage===1){const pullDistance=Math.max(1,distance);if(distance<23){player.vx+=(p.x-player.x)/pullDistance*5.2*dt;player.vz+=(p.z-player.z)/pullDistance*5.2*dt;}if(mob.forgePullTimer<=0){mob.forgeStage=2;mob.forgeHazards=[];for(const [ox,oz] of [[0,0],[-3.2,1.8],[3.2,-1.8]]){const hx=player.x+ox,hz=player.z+oz,ground=mobGroundY(hx,hz,player.y);if(ground!==null)mob.forgeHazards.push(createNetherBossHazard(hx,ground,hz));}mob.attackAnim=1.8;notify('Fissuras de magma! Saia das marcas no chão!');}}
    if(mob.forgeStage===2){updateNetherBossHazards(mob,dt);if(!mob.forgeHazards.length){mob.forgeStage=0;mob.overheatTimer=4.5;notify('A Forja superaqueceu! Ataque o núcleo exposto!');}}
    if(mob.mesh.userData.coreLight){const exposed=(mob.overheatTimer||0)>0,coreLight=mob.mesh.userData.coreLight;coreLight.intensity=exposed?4+Math.sin(mob.age*12)*1.5:2.4;mob.coreVisualTimer=(mob.coreVisualTimer||0)-dt;if(mob.coreVisualTimer<=0){coreLight.material.color.setHex(exposed?0xffc45c:0xff5b20);mob.coreVisualTimer=.12;}}
   }else if(mob.type==='ice_titan'&&started){
+   const phase=updateBossPhase(mob);
+   if(phase>=2&&mob.bossPatternCooldown<=0&&distance<=26){mob.bossPatternCooldown=phase===3?7.5:11;const offsets=phase===3?[[0,0],[-3,0],[3,0],[0,-3],[0,3]]:[[0,0]];for(const [ox,oz] of offsets)createBossTelegraph(mob,player.x+ox,player.z+oz,phase===3?1.5:2.4,1.1,phase===3?17:14,'Estilhaço Glacial');}
    const targetDir=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(targetDir-mob.dir),Math.cos(targetDir-mob.dir));mob.dir+=delta*Math.min(1,dt*4.5);
    if(distance>4.2)moving=true;
-   if(mob.abilityCooldown<=0&&distance<=5.2){mob.attackAnim=1.8;mob.abilityCooldown=4.8;if(distance<4.8&&Math.abs(player.y-p.y)<3){damagePlayer(12,'Esmagamento do Titã Glacial');player.vx+=-Math.sin(mob.dir)*5;player.vz+=-Math.cos(mob.dir)*5;}}
-   else if(mob.abilityCooldown<=0&&distance<=19){mob.attackAnim=1.1;mob.abilityCooldown=3.2;const origin=p.clone().add(new THREE.Vector3(0,3.1,0));for(const spread of [-.13,0,.13]){const aim=new THREE.Vector3(dx,player.y+1.1-(p.y+3.1),dz);aim.x+=Math.cos(mob.dir)*spread*distance;aim.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,aim,18,'ice_titan',null);}}
+   if(mob.abilityCooldown<=0&&distance<=5.2){mob.attackAnim=1.8;mob.abilityCooldown=phase===3?3.1:phase===2?3.9:4.8;if(distance<4.8&&Math.abs(player.y-p.y)<3){damagePlayer(12,'Esmagamento do Titã Glacial');player.vx+=-Math.sin(mob.dir)*5;player.vz+=-Math.cos(mob.dir)*5;}}
+   else if(mob.abilityCooldown<=0&&distance<=19){mob.attackAnim=1.1;mob.abilityCooldown=phase===3?2.1:phase===2?2.6:3.2;const origin=p.clone().add(new THREE.Vector3(0,3.1,0));for(const spread of [-.13,0,.13]){const aim=new THREE.Vector3(dx,player.y+1.1-(p.y+3.1),dz);aim.x+=Math.cos(mob.dir)*spread*distance;aim.z-=Math.sin(mob.dir)*spread*distance;createArrowProjectile(origin,aim,18,'ice_titan',null);}}
    if(mob.iceStormCooldown<=0&&distance>5&&distance<=24){mob.iceStormCooldown=12;mob.attackAnim=1.3;for(const [ox,oz] of [[-2,-2],[0,0],[2,2],[-2,2],[2,-2]]){const origin=new THREE.Vector3(player.x+ox,player.y+10,player.z+oz);createArrowProjectile(origin,new THREE.Vector3(0,-1,0),13,'ice_titan',null);}}
   }else if(mob.type==='iron_golem'&&started){
    mob.aiThinkTimer-=dt;if(mob.aiThinkTimer<=0){mob.aiTarget=gameMode==='survival'?findGolemThreat(mob):null;mob.aiThinkTimer=.22;}const target=mob.aiTarget;
