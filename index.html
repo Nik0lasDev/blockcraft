@@ -1422,9 +1422,9 @@ function clearBossEntrance(mob){
 function startBossEntrance(mob){
  if(!mob?.boss||mob.dead)return;
  clearBossEntrance(mob);
- const ice=mob.type==='ice_titan',nether=mob.type==='nether_forge',duration=ice?3.25:3.05,entryColor=ice?0x62e8ff:nether?0xff6428:0xffc05a,visual=new THREE.Group(),ringMaterial=new THREE.MeshBasicMaterial({color:entryColor,transparent:true,opacity:.9,depthWrite:false});
+ const ice=mob.type==='ice_titan',nether=mob.type==='nether_forge',sepulcher=mob.type==='sepulcher_warden',rift=mob.type==='rift_matrix',duration=ice?3.25:3.05,entryColor=ice?0x62e8ff:nether?0xff6428:sepulcher?0xb99ce0:rift?0xc57bff:0xffc05a,visual=new THREE.Group(),ringMaterial=new THREE.MeshBasicMaterial({color:entryColor,transparent:true,opacity:.9,depthWrite:false});
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.075,6,36),ringMaterial);ring.rotation.x=-Math.PI/2;ring.position.y=.08;visual.add(ring);
- const particles=[],particleMaterial=new THREE.MeshBasicMaterial({color:ice?0x9ceeff:nether?0xff7a32:0xe4a34c,transparent:true,opacity:.88,depthWrite:false}),particleCount=nether?8:16;
+ const particles=[],particleMaterial=new THREE.MeshBasicMaterial({color:ice?0x9ceeff:nether?0xff7a32:sepulcher?0xd8c4f4:rift?0xd7a4ff:0xe4a34c,transparent:true,opacity:.88,depthWrite:false}),particleCount=nether?8:rift?20:sepulcher?12:ice?8:16;
  if(ice){
   const geometry=new THREE.ConeGeometry(.22,.95,5);
   for(let i=0;i<8;i++){
@@ -1433,17 +1433,17 @@ function startBossEntrance(mob){
    shard.rotation.set(.12,angle,-.12);shard.scale.set(.8+((i%3)*.15),.8+(i%2)*.3,.8+((i%3)*.15));visual.add(shard);particles.push({mesh:shard,angle,delay:i*.055});
   }
  }else{
-  const geometry=new THREE.DodecahedronGeometry(.16,0);
+  const geometry=sepulcher?new THREE.BoxGeometry(.2,.2,.2):rift?new THREE.OctahedronGeometry(.18,0):new THREE.DodecahedronGeometry(.16,0);
   for(let i=0;i<particleCount;i++){
    const angle=i*Math.PI*2/particleCount,particle=new THREE.Mesh(geometry,particleMaterial);
    particle.position.set(Math.cos(angle)*(.9+(i%3)*.24),-.15+(i%4)*.34,Math.sin(angle)*(.9+(i%3)*.24));
    particle.rotation.set(angle*.7,angle,angle*.4);visual.add(particle);particles.push({mesh:particle,angle,delay:(i%4)*.045,radius:.9+(i%3)*.24,height:-.15+(i%4)*.34});
   }
  }
- const light=new THREE.PointLight(ice?0x55dfff:nether?0xff5422:0xffa43b,ice?3.2:nether?4:2.8,ice?10:nether?13:9);light.position.y=2.1;visual.add(light);
+ const lightColor=ice?0x55dfff:nether?0xff5422:sepulcher?0xa77bce:rift?0xc57bff:0xffa43b,light=new THREE.PointLight(lightColor,ice?3.2:nether?4:sepulcher?2.5:rift?3.8:2.8,ice?10:nether?13:rift?15:9);light.position.y=2.1;visual.add(light);
  visual.position.set(mob.mesh.position.x,mob.mesh.position.y,mob.mesh.position.z);scene.add(visual);
  const baseY=mob.mesh.position.y;
- mob.bossEntrance={visual,ring,ringMaterial,particleMaterial,particles,light,elapsed:0,duration,baseY,startY:baseY-(ice?3.1:nether?1.2:2.7),ice,nether};
+ mob.bossEntrance={visual,ring,ringMaterial,particleMaterial,particles,light,elapsed:0,duration,baseY,startY:rift?baseY+3.8:baseY-(ice?3.1:nether?1.2:sepulcher?4.2:2.7),ice,nether,kind:mob.type};
  mob.mesh.position.y=mob.bossEntrance.startY;mob.mesh.scale.setScalar(.68);
 }
 function updateBossEntrance(mob,dt){
@@ -1498,7 +1498,7 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
    part(.78,.72,.16,armor,0,2.35,-.64);part(.3,.42,.12,glow,0,2.35,-.75);
    for(let i=0;i<5;i++){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.22+(i%2)*.07),ice);shard.position.set((i-2)*.28,2.25+(i%2)*.22,.62);shard.rotation.z=(i-2)*.22;group.add(shard);}
    part(.9,.16,.9,deep,0,.34,0);
-   group.userData.bossDecorations={kind:'ice',crown:true,crystals:5};
+   group.userData.bossCoreMaterial=glow;group.userData.bossDecorations={kind:'ice',crown:true,crystals:5};
   }else if(type==='sand_colossus'){
    const sandstone=new THREE.MeshLambertMaterial({color:0xc99655}),darkSand=new THREE.MeshLambertMaterial({color:0x70451f}),gold=new THREE.MeshLambertMaterial({color:0xe2a83f}),glow=new THREE.MeshBasicMaterial({color:0xff9b32});
    part(1.9,1.85,1.25,darkSand,0,1.85,0);part(1.55,1.45,1.12,sandstone,0,3.25,-.02);
@@ -1524,7 +1524,7 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
    }
    for(let i=0;i<7;i++){const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.27+(i%3)*.06),gold);shard.position.set((i-3)*.29,2.8+(i%2)*.24,.7);shard.rotation.set(.3*i,.4*i,.2*i);group.add(shard);}
    part(1.2,.18,.82,sandShadow,0,.32,0);
-   group.userData.bossDecorations={kind:'sand',horns:4,shards:7};
+   group.userData.bossCoreMaterial=glow;group.userData.bossDecorations={kind:'sand',horns:4,shards:7};
   }else if(type==='nether_forge'){
     const iron=new THREE.MeshStandardMaterial({color:0x34363c,metalness:.35,roughness:.72}),dark=new THREE.MeshLambertMaterial({color:0x17191f}),copper=new THREE.MeshLambertMaterial({color:0x98502e}),glow=new THREE.MeshBasicMaterial({color:0xff5b20}),hot=new THREE.MeshBasicMaterial({color:0xffc45c});
     // Silhueta inteiramente voxel: todas as peças usam BoxGeometry.
@@ -1941,7 +1941,7 @@ const BOSS_MAX_HEALTH={ice_titan:1600,sand_colossus:1900,nether_forge:2600,sepul
 function bossPhaseForHealth(type,health){const max=BOSS_MAX_HEALTH[type];if(!max||!Number.isFinite(health))return 1;const ratio=Math.max(0,health/max);return ratio<=.3?3:ratio<=.65?2:1;}
 function updateBossPhase(mob){
  const phase=bossPhaseForHealth(mob.type,mob.health);
- if(mob.bossPhase!==phase){const previous=mob.bossPhase;mob.bossPhase=phase;if(previous&&phase>previous)notify((BLOCK_LABELS[mob.type]||'O chefe')+' entrou na fase '+phase+'!');}
+ if(mob.bossPhase!==phase){const previous=mob.bossPhase;mob.bossPhase=phase;const core=mob.mesh?.userData?.bossCoreMaterial;if(core){const colors=mob.type==='ice_titan'?[0x49eaff,0x86f4ff,0xffffff]:[0xff9b32,0xff6a32,0xffd16b];core.color.setHex(colors[phase-1]);}if(previous&&phase>previous)notify((BLOCK_LABELS[mob.type]||'O chefe')+' entrou na fase '+phase+'!');}
  return phase;
 }
 function createBossTelegraph(mob,x,z,radius,delay,damage,reason){
@@ -2307,7 +2307,7 @@ function updateMobs(dt){
    else{if(mob.type==='villager')mob.pathBlockedTimer=(mob.pathBlockedTimer||0)+dt;if(mob.turnCooldown<=0){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}}
   }
   mob.mesh.rotation.y=mob.dir+Math.PI;mob.mesh.rotation.z=mob.hitTimer>0?Math.sin(mob.hitTimer*42)*.13:0;const hitScale=1+(mob.hitTimer>0?Math.sin((.22-mob.hitTimer)/.22*Math.PI)*.09:0);mob.mesh.scale.set(hitScale,1-hitScale*.12,hitScale);
-  mob.legs.forEach((leg,index)=>{const diagonalPhase=(index===0||index===3)?0:Math.PI;if(mob.type==='phantom'){leg.rotation.z=Math.sin(mob.age*9)*.48*(index===0?1:-1);}else if(mob.type==='ghast'){leg.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;leg.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;}else if(mob.flying){leg.rotation.x=Math.sin(mob.age*3+index)*.12;}else{leg.rotation.x=moving?Math.sin(mob.age*8+diagonalPhase)*.48:0;leg.rotation.z=0;}});if(mob.arms?.length){mob.arms.forEach((arm,index)=>{const swing=moving?Math.sin(mob.age*8+index*Math.PI)*.12:0;arm.rotation.x=(mob.type==='zombie'?1.05:mob.type==='ice_titan'?(mob.attackAnim>0?-.95:0):0)+swing+(mob.hitTimer>0?-.18:0);});}
+  mob.legs.forEach((leg,index)=>{const diagonalPhase=(index===0||index===3)?0:Math.PI;if(mob.type==='phantom'){leg.rotation.z=Math.sin(mob.age*9)*.48*(index===0?1:-1);}else if(mob.type==='ghast'){leg.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;leg.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;}else if(mob.flying){leg.rotation.x=Math.sin(mob.age*3+index)*.12;}else{leg.rotation.x=moving?Math.sin(mob.age*8+diagonalPhase)*.48:0;leg.rotation.z=0;}});if(mob.arms?.length){mob.arms.forEach((arm,index)=>{const swing=moving?Math.sin(mob.age*8+index*Math.PI)*.12:0,attackPulse=mob.attackAnim>0?Math.sin((1-Math.min(1,mob.attackAnim/1.8))*Math.PI):0,bossPose=mob.type==='ice_titan'?-1.05:mob.type==='sand_colossus'?1.15:mob.type==='nether_forge'?.9:mob.type==='sepulcher_warden'?-.85:mob.type==='rift_matrix'?-.65:0;arm.rotation.x=(mob.type==='zombie'?1.05:mob.boss?bossPose*attackPulse:0)+swing+(mob.hitTimer>0?-.18:0);});}
  }
 }
 
