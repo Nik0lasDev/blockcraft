@@ -1882,6 +1882,7 @@ function ensureFrozenIceBoss(){
 function isSepulcherAltar(block){if(!block||block.type!=="mossy_cobblestone")return false;const cellX=Math.floor(block.x/112),cellZ=Math.floor(block.z/112),plan=structurePlanForCell(cellX,cellZ);return !!plan&&plan.kind==="sepulcher"&&block.x===plan.x+4&&block.z===plan.z&&block.y===plan.surface-13;}
 function spawnSepulcherWardenAt(x,z,altarY,restore=false){
  if(!Number.isInteger(altarY)||altarY<2||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ if(!restore&&mobs.some(mob=>mob.type==="sepulcher_warden"&&!mob.dead))return null;
  if(!restore&&!isSepulcherAltar(blocks.get(key(x+4,altarY,z))))return null;
  for(let y=altarY;y<=altarY+5;y++)if(blocks.has(key(x,y,z)))return null;
  sepulcherBoss=createMob("sepulcher_warden",x+.5,altarY,z+.5);sepulcherBossPosition={x,z,y:altarY};sepulcherBossDefeated=false;saveWorldNow();return sepulcherBoss;
@@ -2901,7 +2902,7 @@ function generateBiomeStructures(chunk){
    for(let dx=-7;dx<=7;dx++)for(let dz=-7;dz<=7;dz++)for(let h=1;h<=7;h++)clear(dx,floorY+h,dz);
    for(let h=1;h<=7;h++)for(let dx=-8;dx<=8;dx++)for(let dz=-8;dz<=8;dz++)if(Math.abs(dx)===8||Math.abs(dz)===8)put(dx,floorY+h,dz,stone);
    for(const [dx,dz] of [[-7,-7],[7,-7],[-7,7],[7,7]])b.pillar(x+dx,floorY+1,z+dz,7,stone);
-   for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++)if((dx*dx+dz*dz)%13===0&&(dx!==0||dz!==0)&&!(dx===4&&dz===0))put(dx,floorY+1,dz,"mossy_cobblestone");
+   for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++)if((dx*dx+dz*dz)%13===0)put(dx,floorY,dz,"mossy_cobblestone");
    put(4,floorY+1,0,"mossy_cobblestone");chest(-4,floorY+1,4);
    for(let step=0;step<12;step++){const stairX=7-step,stairY=surface-1-step;clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);put(stairX,stairY,stone);}
    for(let dx=-2;dx<=2;dx++){put(dx,floorY+1,-8,stone);put(dx,floorY+1,8,stone);}
@@ -4903,7 +4904,7 @@ function interact(e){
  }
  const usingOffhand=!selected,useItem=selected||offhandItem;
  if(useItem==='infernal_fragment'){if(activateManaSystem())notify('Sistema de mana desbloqueado! 20 pontos disponíveis; +1 a cada 3 segundos.');else notify(manaUnlocked?'O sistema de mana já foi desbloqueado.':'Você precisa de um Fragmento da Forja.');e.preventDefault();return;}
- if(useItem==='sepulcher_key'&&aimed&&isSepulcherAltar(aimed.block)){const altar=aimed.block,spawned=spawnSepulcherWardenAt(altar.x-4,altar.z,altar.y);if(spawned){if(gameMode!=='creative')consumeInventoryItem('sepulcher_key',1);triggerFirstPersonAction('use',.3);notify('A Chave do Sepulcro rompeu o selo. O Vigia despertou!');updateInventoryHud();}else notify('O altar não tem espaço livre para despertar o Vigia.');e.preventDefault();return;}
+ if(useItem==='sepulcher_key'&&aimed&&isSepulcherAltar(aimed.block)){const altar=aimed.block,spawned=spawnSepulcherWardenAt(altar.x-4,altar.z,altar.y);if(spawned){if(gameMode!=='creative')consumeInventoryItem('sepulcher_key',1);triggerFirstPersonAction('use',.3);notify('A Chave do Sepulcro rompeu o selo. O Vigia despertou!');updateInventoryHud();}else notify('Já existe um Vigia desperto ou o altar está bloqueado.');e.preventDefault();return;}
  if(e.button===2&&aimed&&(aimed.block.type==='door_bottom'||aimed.block.type==='door_top')){toggleDoor(aimed.block);e.preventDefault();return;}
  const aimedMob=getMobTarget();if(aimedMob?.type==='villager'){openVillagerTrade(aimedMob);e.preventDefault();return;}if(aimedMob?.type==='iron_golem'&&useItem==='iron_ingot'){const healed=healIronGolem(aimedMob,25);if(healed>0){if(gameMode!=='creative')consumeInventoryItem('iron_ingot',1);updateInventoryHud();saveWorldNow();notify('Golem reparado: +'+healed+' de vida.');}else notify('Este golem já está com a vida cheia.');e.preventDefault();return;}
 
