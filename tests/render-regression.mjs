@@ -219,7 +219,7 @@ try {
   console.log('Boss health HUD regression:', JSON.stringify(bossHealthAudit));
 
   const bossVisualAudit = await page.evaluate(() => window.__blockcraftTest.auditBossVisuals());
-  if (!bossVisualAudit.complete || !bossVisualAudit.bosses.some(boss => boss.type === 'nether_forge' && boss.decorations?.kind === 'nether_forge')) failures.push('Os modelos visuais dos três chefes estão sem detalhes essenciais.');
+  if (!bossVisualAudit.complete || !bossVisualAudit.bosses.some(boss => boss.type === 'nether_forge' && boss.decorations?.kind === 'nether_forge')) failures.push('Os modelos visuais dos cinco chefes estão sem detalhes essenciais.');
   console.log('Boss visual regression:', JSON.stringify(bossVisualAudit));
   const bossCombatAudit = await page.evaluate(() => window.__blockcraftTest.auditBossCombatPhases());
   if (!bossCombatAudit.complete) failures.push('As fases, os avisos visuais de ataques ou a cobertura das recompensas de classe dos cinco chefes estão incompletos.');
