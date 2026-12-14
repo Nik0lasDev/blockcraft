@@ -2577,7 +2577,7 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  }
  const oreRoll=(hash2(x*31+y*17,z*29-y*11)+1)*.5;
  // Cristais especiais surgem em cavernas; cada veio comum usa uma rolagem independente.
- const oreChance=(salt)=>(hash2(x+salt*127.1,z-salt*311.7)+1)*.5;
+ const oreChance=(salt)=>(hash2(x+salt*127.1+y*73856093,z-salt*311.7+y*19349663)+1)*.5;
  if(y>2&&y<height-4&&(oreRoll>.9985||(iceCrystalsAwakened&&oreRoll>.996))){
   const caveAdjacent=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>{
    const nx=x+dx,ny=y+dy,nz=z+dz,nd=caveEntranceDistance(nx,nz);
@@ -2600,7 +2600,7 @@ function generatedUndergroundBlock(x,y,z,height,biome,entranceDistance=Infinity)
  if(biome==="snowy"){
   const iceNoise=noise2(x+y*1.55-1701,z-y*1.9+613,29),vaultNoise=noise2(x+y*2.4-231,z-y*2.1+1771,15);
   if(depth>6&&depth<32&&Math.abs(iceNoise)<.13)return vaultNoise>.45?"ice":"snow";
-  if(depth>10&&depth<28&&vaultNoise>.78&&oreRoll>.72)return "ice_crystal_ore";
+  if(depth>10&&depth<28&&vaultNoise>.78&&oreRoll>.99)return "ice_crystal_ore";
  }
  for(const ore of ORE_GENERATION){
   if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&(!ore.biome||biome===ore.biome)&&oreChance(ore.salt)<ore.chance)return ore.type;
@@ -4616,17 +4616,17 @@ let magicCharging=false,magicChargeElapsed=0,magicChargeVisual=null,magicChargeK
 const MAGIC_WAND_MAX_POWER=20,ICE_BOOK_MAX_POWER=1000;
 const MINING_SECONDS={grass:.45,stone:2.0,dirt:.35,wood:1.5,leaves:.25,coal_ore:1.4,iron_ore:2.6,magic_ore:2.9,gold_ore:2.3,lapis_ore:2.1,redstone_ore:2.4,diamond_ore:3.6,emerald_ore:3.2,netherite_ore:6.5,ice_crystal_ore:3.8,resonance_ore:6.8,prism_ore:7.2,void_ore:7.8,heart_crystal:1.1,bedrock:8};
 const ORE_GENERATION=[
- {type:'diamond_ore',minY:1,maxY:12,chance:.006,salt:2},
- {type:'emerald_ore',minY:5,maxY:35,chance:.004,salt:3,biome:'mountains'},
- {type:'magic_ore',minY:4,maxY:32,chance:.018,salt:4},
- {type:'gold_ore',minY:3,maxY:28,chance:.012,salt:5},
- {type:'lapis_ore',minY:8,maxY:38,chance:.016,salt:6},
- {type:'redstone_ore',minY:4,maxY:30,chance:.020,salt:7},
- {type:'iron_ore',minY:5,maxY:44,chance:.042,salt:8},
- {type:'coal_ore',minY:12,maxY:Infinity,chance:.085,salt:9}
+ {type:'diamond_ore',minY:1,maxY:12,chance:.0025,salt:2},
+ {type:'emerald_ore',minY:5,maxY:35,chance:.0015,salt:3,biome:'mountains'},
+ {type:'magic_ore',minY:4,maxY:32,chance:.009,salt:4},
+ {type:'gold_ore',minY:3,maxY:28,chance:.006,salt:5},
+ {type:'lapis_ore',minY:8,maxY:38,chance:.008,salt:6},
+ {type:'redstone_ore',minY:4,maxY:30,chance:.010,salt:7},
+ {type:'iron_ore',minY:5,maxY:44,chance:.022,salt:8},
+ {type:'coal_ore',minY:12,maxY:Infinity,chance:.045,salt:9}
 ]; 
 const REQUIRED_PICKAXE_TIER={coal_ore:1,iron_ore:2,magic_ore:2,ice_crystal_ore:3,gold_ore:3,lapis_ore:3,redstone_ore:3,diamond_ore:3,emerald_ore:3,netherite_ore:5,obsidian:4,resonance_ore:6,prism_ore:7,void_ore:8};
-const HARDMODE_ORE_GENERATION=[{type:'resonance_ore',minY:8,maxY:42,chance:.016,salt:11},{type:'prism_ore',minY:6,maxY:32,chance:.01,salt:12},{type:'void_ore',minY:1,maxY:18,chance:.004,salt:13}];
+const HARDMODE_ORE_GENERATION=[{type:'resonance_ore',minY:8,maxY:42,chance:.008,salt:11},{type:'prism_ore',minY:6,maxY:32,chance:.005,salt:12},{type:'void_ore',minY:1,maxY:18,chance:.002,salt:13}];
 function hardmodeOreAt(x,y,z,height=Infinity){for(const ore of HARDMODE_ORE_GENERATION)if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&((hash2(x+ore.salt*127.1,z-ore.salt*311.7)+1)*.5)<ore.chance)return ore.type;return null;}
 const NETHERITE_ORE_CHANCE=.004;
 function applyHardmodeOresToChunk(chunk){
@@ -5882,8 +5882,9 @@ if(new URLSearchParams(location.search).has('test')){
    const rarityOrder=chance('coal_ore')>chance('iron_ore')&&chance('iron_ore')>chance('magic_ore')&&chance('magic_ore')>chance('gold_ore')&&NETHERITE_ORE_CHANCE<chance('diamond_ore');
    const depthBands=ORE_GENERATION.every(ore=>Number.isFinite(ore.minY)&&ore.maxY>=ore.minY&&ore.chance>0&&ore.chance<1)&&NETHERITE_ORE_CHANCE>0&&NETHERITE_ORE_CHANCE<1&&!ORE_GENERATION.some(ore=>ore.type==='netherite_ore');
    const resistance=required.every(type=>Number.isFinite(MINING_SECONDS[type])&&MINING_SECONDS[type]>0)&&MINING_SECONDS.netherite_ore>MINING_SECONDS.ice_crystal_ore&&MINING_SECONDS.ice_crystal_ore>MINING_SECONDS.diamond_ore&&MINING_SECONDS.diamond_ore>MINING_SECONDS.iron_ore;
-   const samples=ORE_GENERATION.map(ore=>{let hits=0;for(let i=0;i<4000;i++){const roll=(hash2(i*17+ore.salt*127.1,-i*31-ore.salt*311.7)+1)*.5;if(roll<ore.chance)hits++;}const observed=hits/4000;return {type:ore.type,expected:ore.chance,observed:+observed.toFixed(4),withinTolerance:Math.abs(observed-ore.chance)<.025};});
-   return {registered,rarityOrder,depthBands,resistance,netheriteOnly:!ORE_GENERATION.some(ore=>ore.type==='netherite_ore')&&NETHERITE_ORE_CHANCE===.004,netheriteHarderThanIce:MINING_SECONDS.netherite_ore>MINING_SECONDS.ice_crystal_ore,sampling:samples.every(sample=>sample.withinTolerance),samples,rarities:[...ORE_GENERATION.map(({type,chance,minY,maxY})=>({type,chance,minY,maxY})),{type:'netherite_ore',chance:NETHERITE_ORE_CHANCE,dimension:'nether'}],miningSeconds:{...Object.fromEntries(required.map(type=>[type,MINING_SECONDS[type]])),netherite_ore:MINING_SECONDS.netherite_ore,ice_crystal_ore:MINING_SECONDS.ice_crystal_ore}};
+   const samples=ORE_GENERATION.map(ore=>{let hits=0;for(let i=0;i<4000;i++){const roll=(hash2(i*17+ore.salt*127.1+i*13*73856093,-i*31-ore.salt*311.7+i*13*19349663)+1)*.5;if(roll<ore.chance)hits++;}const observed=hits/4000;return {type:ore.type,expected:ore.chance,observed:+observed.toFixed(4),withinTolerance:Math.abs(observed-ore.chance)<.025};});
+   const verticalVariation=ORE_GENERATION.every(ore=>new Set(Array.from({length:32},(_,y)=>(hash2(17+ore.salt*127.1+y*73856093,-31-ore.salt*311.7+y*19349663)+1)*.5)).size>=28);
+   return {registered,rarityOrder,depthBands,resistance,verticalVariation,netheriteOnly:!ORE_GENERATION.some(ore=>ore.type==='netherite_ore')&&NETHERITE_ORE_CHANCE===.004,netheriteHarderThanIce:MINING_SECONDS.netherite_ore>MINING_SECONDS.ice_crystal_ore,sampling:samples.every(sample=>sample.withinTolerance),samples,rarities:[...ORE_GENERATION.map(({type,chance,minY,maxY})=>({type,chance,minY,maxY})),{type:'netherite_ore',chance:NETHERITE_ORE_CHANCE,dimension:'nether'}],miningSeconds:{...Object.fromEntries(required.map(type=>[type,MINING_SECONDS[type]])),netherite_ore:MINING_SECONDS.netherite_ore,ice_crystal_ore:MINING_SECONDS.ice_crystal_ore}};
   },
   auditCaveSurfaceEntrances(){
    const found=[];
