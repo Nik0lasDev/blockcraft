@@ -32,10 +32,10 @@ try {
   console.log('Hitbox regression:', JSON.stringify(hitboxAudit));
   const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
   if (!classRewardAudit.complete) failures.push('Progressão de recompensas não cobre Guerreiro, Arqueiro e Mago em todos os chefes: ' + JSON.stringify(classRewardAudit));
-  const creativeCatalogAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeCatalog());
-  if (creativeCatalogAudit.missing.length || creativeCatalogAudit.duplicates.length || creativeCatalogAudit.unknown.length) failures.push('Catálogo criativo inconsistente após adicionar recompensas: ' + JSON.stringify(creativeCatalogAudit));
+  const classCatalogAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeCatalog());
+  if (classCatalogAudit.missing.length || classCatalogAudit.duplicates.length || classCatalogAudit.unknown.length) failures.push('Catálogo criativo inconsistente após adicionar recompensas: ' + JSON.stringify(classCatalogAudit));
   console.log('Class reward regression:', JSON.stringify(classRewardAudit));
-  console.log('Creative catalog regression:', JSON.stringify(creativeCatalogAudit));
+  console.log('Creative catalog regression:', JSON.stringify(classCatalogAudit));
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
   for (const kind of ['dungeon', 'tower', 'temple']) {
