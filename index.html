@@ -5470,6 +5470,10 @@ if(new URLSearchParams(location.search).has('test')){
    for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
    return null;
   },
+  auditClassBossRewards(){
+   const classes=['warrior','archer','mage'],bosses=Object.entries(BOSS_CLASS_REWARDS).map(([boss,rewards])=>({boss,classes:Object.fromEntries(classes.map(role=>{const item=rewards[role],category=role==='mage'?'magic':'combat';return [role,{item,registered:ITEM_TYPES.includes(item),labeled:!!BLOCK_LABELS[item],categorized:!!CREATIVE_CATEGORIES[category]?.items.includes(item),functional:role==='warrior'?item.endsWith('_sword'):role==='archer'?!!BOW_STATS[item]:item==='ice_spellbook'||!!MAGE_WEAPON_STATS[item]}];}))}));
+   return {bosses,complete:bosses.length===3&&bosses.every(boss=>classes.every(role=>{const item=boss.classes[role];return item.registered&&item.labeled&&item.categorized&&item.functional;}))};
+  },
   auditCreativeCatalog(){
    const allTypes=[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES],entries=Object.entries(CREATIVE_CATEGORIES).flatMap(([category,data])=>data.items.map(type=>({category,type}))),counts=new Map();
    for(const entry of entries)counts.set(entry.type,(counts.get(entry.type)||0)+1);
