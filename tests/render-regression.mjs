@@ -25,6 +25,12 @@ try {
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
+  const hitboxAudit = await page.evaluate(() => window.__blockcraftTest.auditHitboxes());
+  for (const key of ['playerHeightMatchesMovement', 'playerProjectileSweep', 'mobBoxValid', 'mobProjectileSweep', 'sweepRejectsMiss', 'allMobDimensionsValid']) {
+    if (!hitboxAudit[key]) failures.push('Auditoria de hitboxes falhou: ' + key + ' = ' + hitboxAudit[key]);
+  }
+  console.log('Hitbox regression:', JSON.stringify(hitboxAudit));
+
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
   for (const kind of ['dungeon', 'tower', 'temple']) {
     const audit = structureAudit.results[kind];
