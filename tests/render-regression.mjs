@@ -221,6 +221,9 @@ try {
   const bossVisualAudit = await page.evaluate(() => window.__blockcraftTest.auditBossVisuals());
   if (!bossVisualAudit.complete || !bossVisualAudit.bosses.some(boss => boss.type === 'nether_forge' && boss.decorations?.kind === 'nether_forge')) failures.push('Os modelos visuais dos três chefes estão sem detalhes essenciais.');
   console.log('Boss visual regression:', JSON.stringify(bossVisualAudit));
+  const bossCombatAudit = await page.evaluate(() => window.__blockcraftTest.auditBossCombatPhases());
+  if (!bossCombatAudit.complete) failures.push('As fases, os avisos visuais de ataques ou a cobertura das recompensas de classe dos cinco chefes estão incompletos.');
+  console.log('Boss combat phases regression:', JSON.stringify(bossCombatAudit));
 
   const desertBossAudit = await page.evaluate(() => window.__blockcraftTest.auditDesertBossRules());
   if (!desertBossAudit.totemRegistered || !desertBossAudit.powderRegistered) failures.push('Os itens do chefe do deserto não foram registrados.');
