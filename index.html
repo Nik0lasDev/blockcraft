@@ -5955,20 +5955,21 @@ if(new URLSearchParams(location.search).has('test')){
   },
   
   auditBossEntranceAnimations(){
-   const created=[];
+   const created=[],entryKinds=[];
    try{
-    for(const type of ['ice_titan','sand_colossus']){
-     const mob=createMob(type,player.x+34,player.y,player.z+34);
-     created.push(mob);
+    for(const type of ['ice_titan','sand_colossus','nether_forge','sepulcher_warden','rift_matrix']){
+     const mob=createMob(type,player.x+34+created.length*8,type==='nether_forge'?-16:player.y,player.z+34,null,true);
+     created.push(mob);startBossEntrance(mob);
      const entry=mob.bossEntrance,baseY=entry?.baseY,startY=entry?.startY;
-     if(!entry||!(startY<baseY))return {valid:false,type,reason:'entrada não iniciada'};
+     if(!entry||entry.kind!==type||startY===baseY)return {valid:false,type,reason:'entrada não iniciada ou identidade incorreta'};
+     entryKinds.push(entry.kind);
      updateBossEntrance(mob,entry.duration*.5);
-     const halfway=mob.mesh.position.y,animated=!!mob.bossEntrance&&halfway>startY&&halfway<baseY;
+     const halfway=mob.mesh.position.y,animated=startY>baseY?halfway<startY&&halfway>baseY:halfway>startY&&halfway<baseY;
      updateBossEntrance(mob,entry.duration);
      const completed=!mob.bossEntrance&&Math.abs(mob.mesh.position.y-baseY)<.001&&Math.abs(mob.mesh.scale.x-1)<.001;
      if(!animated||!completed)return {valid:false,type,animated,completed};
     }
-    return {valid:true,bosses:created.map(mob=>mob.type),distinctEffects:created.every(mob=>!mob.bossEntrance)};
+    return {valid:true,bosses:created.map(mob=>mob.type),distinctEffects:entryKinds.length===5&&new Set(entryKinds).size===5&&created.every(mob=>!mob.bossEntrance)};
    }finally{
     for(const mob of created){mob.dead=true;clearBossEntrance(mob);scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);}
    }
