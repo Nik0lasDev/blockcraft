@@ -159,6 +159,12 @@ try {
   if (!nonBlockItemModelsAudit.complete) failures.push(`Modelos 3D incompletos para itens não-bloco: ${nonBlockItemModelsAudit.genericFallbacks.join(', ')}`);
   console.log('Non-block item model coverage regression:', JSON.stringify(nonBlockItemModelsAudit));
 
+  const creativeAllItemsAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeAllItems());
+  if (!creativeAllItemsAudit.allVisible || !creativeAllItemsAudit.searchWorks || !creativeAllItemsAudit.allTabVisible) failures.push('O criativo não exibe ou não encontra todos os itens: ' + JSON.stringify(creativeAllItemsAudit));
+  console.log('Creative all-items and search regression:', JSON.stringify(creativeAllItemsAudit));
+  const itemVisualsAudit = await page.evaluate(() => window.__blockcraftTest.auditNonBlockItemVisuals());
+  console.log('Non-block item visual distinctness:', JSON.stringify(itemVisualsAudit));
+
   const creativeNewItemsAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeNewItems());
   if (!creativeNewItemsAudit.allVisible || !creativeNewItemsAudit.allClickable || creativeNewItemsAudit.missing.length) failures.push('Os novos itens não aparecem ou não podem ser selecionados diretamente no inventário criativo.');
   console.log('Creative new items interaction regression:', JSON.stringify(creativeNewItemsAudit));
@@ -169,7 +175,7 @@ try {
   console.log('Creative desert items UI regression:', JSON.stringify(creativeDesertAudit));
 
   const oreBowAudit = await page.evaluate(() => window.__blockcraftTest.auditOreBows());
-  if (!oreBowAudit.initialCategoryIsCombat || oreBowAudit.count !== 9 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.strongerThanDiamond || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
+  if (!oreBowAudit.initialCategoryIsAll || oreBowAudit.count !== 9 || !oreBowAudit.allRecipesCraftable || !oreBowAudit.categoryVisible || !oreBowAudit.categoryClicked || !oreBowAudit.allCreativeItemsVisible || !oreBowAudit.allModelsValid || !oreBowAudit.strongerThanDiamond || !oreBowAudit.noIceBow) failures.push('Os arcos de minério não possuem receitas, modelos ou acesso correto no criativo.');
   console.log('Ore bows regression:', JSON.stringify(oreBowAudit));
 
   const armorSlotsAudit = await page.evaluate(() => window.__blockcraftTest.auditArmorEquipmentSlots());
