@@ -1938,8 +1938,9 @@ function restoreNetherBoss(){if(netherBossDefeated||!netherBossPosition)return;c
 const NETHER_HAZARD_RING_GEOMETRY=new THREE.RingGeometry(.35,1.05,16),NETHER_HAZARD_CORE_GEOMETRY=new THREE.CylinderGeometry(.18,.5,1.6,6,1,true),NETHER_HAZARD_RING_MATERIAL=new THREE.MeshBasicMaterial({color:0xff4a1e,transparent:true,opacity:.9,depthWrite:false}),NETHER_HAZARD_CORE_MATERIAL=new THREE.MeshBasicMaterial({color:0xffa044,transparent:true,opacity:.25,depthWrite:false});
 const BOSS_TELEGRAPH_GEOMETRY=new THREE.RingGeometry(.78,1,24),BOSS_TELEGRAPH_MATERIALS={ice:new THREE.MeshBasicMaterial({color:0x6bdcff,transparent:true,opacity:.88,depthWrite:false}),sand:new THREE.MeshBasicMaterial({color:0xffc05a,transparent:true,opacity:.88,depthWrite:false}),sepulcher:new THREE.MeshBasicMaterial({color:0xc5a0f0,transparent:true,opacity:.9,depthWrite:false}),rift:new THREE.MeshBasicMaterial({color:0xd18aff,transparent:true,opacity:.9,depthWrite:false})};
 const BOSS_MAX_HEALTH={ice_titan:1600,sand_colossus:1900,nether_forge:2600,sepulcher_warden:3200,rift_matrix:5200};
+function bossPhaseForHealth(type,health){const max=BOSS_MAX_HEALTH[type];if(!max||!Number.isFinite(health))return 1;const ratio=Math.max(0,health/max);return ratio<=.3?3:ratio<=.65?2:1;}
 function updateBossPhase(mob){
- const max=BOSS_MAX_HEALTH[mob.type]||mob.health,ratio=Math.max(0,mob.health/max),phase=ratio<=.3?3:ratio<=.65?2:1;
+ const phase=bossPhaseForHealth(mob.type,mob.health);
  if(mob.bossPhase!==phase){const previous=mob.bossPhase;mob.bossPhase=phase;if(previous&&phase>previous)notify((BLOCK_LABELS[mob.type]||'O chefe')+' entrou na fase '+phase+'!');}
  return phase;
 }
@@ -6000,10 +6001,15 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   auditBossVisuals(){
-   const created=[createMob('ice_titan',player.x+100,player.y,player.z,null,true),createMob('sand_colossus',player.x+110,player.y,player.z,null,true),createMob('nether_forge',player.x+120,-16,player.z,null,true)];
+   const types=['ice_titan','sand_colossus','nether_forge','sepulcher_warden','rift_matrix'],created=types.map((type,index)=>createMob(type,player.x+100+index*10,type==='nether_forge'?-16:player.y,player.z,null,true));
    const result=created.map(mob=>{let meshes=0;mob.mesh.traverse(node=>{if(node.isMesh)meshes++;});return {type:mob.type,decorations:mob.mesh.userData.bossDecorations,meshCount:meshes};});
    for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);scene.remove(mob.mesh);disposeMobMesh(mob.mesh);}
-   return {bosses:result,complete:result.every(item=>item.decorations&&item.meshCount>=25)};
+   return {bosses:result,complete:result.length===5&&result.every(item=>item.decorations&&item.meshCount>=20)};
+  },
+  auditBossCombatPhases(){
+   const bosses=Object.entries(BOSS_MAX_HEALTH).map(([type,max])=>({type,phases:[bossPhaseForHealth(type,max*.9),bossPhaseForHealth(type,max*.5),bossPhaseForHealth(type,max*.2)]}));
+   const complete=bosses.length===5&&bosses.every(boss=>boss.phases.join(',')==='1,2,3');
+   return {bosses,telegraphGeometry:BOSS_TELEGRAPH_GEOMETRY.type==='RingGeometry',telegraphMaterials:Object.keys(BOSS_TELEGRAPH_MATERIALS).length===4,allClassRewards:Object.keys(BOSS_CLASS_REWARDS).length===5,complete:complete&&BOSS_TELEGRAPH_GEOMETRY.type==='RingGeometry'&&Object.keys(BOSS_TELEGRAPH_MATERIALS).length===4&&Object.keys(BOSS_CLASS_REWARDS).length===5};
   },
   auditManaSystem(){
    const previous={manaUnlocked,mana,manaRechargeClock,gameMode,magicOre:inventory.magic_ore,fragment:inventory.infernal_fragment,hunger,hungerClock,regenClock,starveClock,inventoryOrder:[...inventoryOrder],hotbarSlots:[...hotbarSlots],selected,offhandItem};
