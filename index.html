@@ -1935,8 +1935,8 @@ function feedAnimal(animal){
 }
 function getMobTarget(){
  const direction=new THREE.Vector3();camera.getWorldDirection(direction);
- const origin=camera.position.clone(),best={mob:null,distance:5};
- for(const mob of mobs){const box=getMobHitbox(mob),distance=origin.distanceTo(mob.mesh.position);if(distance>best.distance+2)continue;const end=origin.clone().addScaledVector(direction,best.distance);if(!segmentIntersectsAabb(origin,end,box,.12))continue;best.mob=mob;best.distance=distance;}
+ const origin=camera.position.clone(),end=origin.clone().addScaledVector(direction,5),best={mob:null,distance:Infinity};
+ for(const mob of mobs){if(mob.dead)continue;const distance=origin.distanceTo(mob.mesh.position);if(distance>=best.distance||!segmentIntersectsAabb(origin,end,getMobHitbox(mob),.12))continue;best.mob=mob;best.distance=distance;}
  return best.mob;
 }
 let tradingOpen=false,activeTradingVillager=null;
@@ -2057,8 +2057,7 @@ function updateMobs(dt){
   // Verifica fogo e lava em toda a altura do corpo da criatura, não apenas nos pés.
   if(mob.hazardCooldown<=0){
    let hazard=null;
-   const minX=Math.floor(hitbox.minX),maxX=Math.floor(hitbox.maxX),minZ=Math.floor(hitbox.minZ),maxZ=Math.floor(hitbox.maxZ);
-   const hitbox=getMobHitbox(mob),minY=Math.floor(hitbox.minY),maxY=Math.floor(hitbox.maxY);
+   const hitbox=getMobHitbox(mob),minX=Math.floor(hitbox.minX),maxX=Math.floor(hitbox.maxX),minZ=Math.floor(hitbox.minZ),maxZ=Math.floor(hitbox.maxZ),minY=Math.floor(hitbox.minY),maxY=Math.floor(hitbox.maxY);
    for(let x=minX;x<=maxX&&!hazard;x++)for(let z=minZ;z<=maxZ&&!hazard;z++)for(let y=minY;y<=maxY;y++){
     const block=blocks.get(key(x,y,z));
     if(block?.type==='fire'){hazard='fire';break;}
@@ -2232,10 +2231,7 @@ function updateArrowProjectiles(dt){
    let hitMob=null;
    for(const mob of mobs){
     if(mob.dead||(mob.type==='ice_titan'&&mob.frozen))continue;
-    const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
-    const t=segmentLengthSq>0?THREE.MathUtils.clamp(target.clone().sub(previous).dot(segment)/segmentLengthSq,0,1):0;
-    const closest=previous.clone().addScaledVector(segment,t);
-    if(target.distanceToSquared(closest)<arrow.hitRadius*arrow.hitRadius){hitMob=mob;break;}
+    if(projectileHitsMob(previous,current,mob,arrow.hitRadius)){hitMob=mob;break;}
    }
    if(hitMob){
     damageMob(hitMob,arrow.damage,false);
@@ -2258,18 +2254,15 @@ function updateArrowProjectiles(dt){
   const p=arrow.mesh.position;
   if(arrow.owner!=='player'){
    if(arrow.targetMob&&!arrow.targetMob.dead){
-    const target=arrow.targetMob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
-    if(p.distanceTo(target)<.72){damageMob(arrow.targetMob,arrow.owner==='ghast'?8:5,false);removeArrowProjectile(i);continue;}
+    if(projectileHitsMob(previous,p,arrow.targetMob,.08)){damageMob(arrow.targetMob,arrow.owner==='ghast'?8:5,false);removeArrowProjectile(i);continue;}
    }else if(!arrow.targetMob){
-    const target=new THREE.Vector3(player.x,player.y+1.05,player.z);
-    if(p.distanceTo(target)<.58){damagePlayer(arrow.owner==='sand_colossus'?8:arrow.owner==='ice_titan'?8:arrow.owner==='ghast'?4:2,arrow.owner==='sand_colossus'?'Estilhaço de areia':arrow.owner==='ice_titan'?'Estilhaço de gelo':arrow.owner==='skeleton'?'Flecha de esqueleto':'Projétil de '+arrow.owner);removeArrowProjectile(i);continue;}
+    if(projectileHitsPlayer(previous,p,.04)){damagePlayer(arrow.owner==='sand_colossus'?8:arrow.owner==='ice_titan'?8:arrow.owner==='ghast'?4:2,arrow.owner==='sand_colossus'?'Estilhaço de areia':arrow.owner==='ice_titan'?'Estilhaço de gelo':arrow.owner==='skeleton'?'Flecha de esqueleto':'Projétil de '+arrow.owner);removeArrowProjectile(i);continue;}
    }
   }else{
    let hitMob=null;
    for(const mob of mobs){
     if(mob.dead)continue;
-    const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
-    if(target.distanceTo(p)<.72){hitMob=mob;break;}
+    if(projectileHitsMob(previous,p,mob,.08)){hitMob=mob;break;}
    }
    if(hitMob){applySpecialArrowEffect(hitMob,arrow);removeArrowProjectile(i);continue;}
   }
