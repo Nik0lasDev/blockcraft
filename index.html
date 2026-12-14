@@ -3224,7 +3224,6 @@ function generateChunk(cx,cz){
  generateNetherTerrain(chunk);
  generateStructureBlocks(chunk);
  generateBiomeStructures(chunk);
- if(hardmodeUnlocked)applyHardmodeOresToChunk(chunk);
  // Reaplica alterações feitas pelo jogador quando o chunk volta a ser carregado.
  for(const [blockId,type] of blockOverrides){
   const [x,y,z]=blockId.split(',').map(Number);
@@ -4607,8 +4606,8 @@ const HARDMODE_ORE_GENERATION=[{type:'resonance_ore',minY:8,maxY:42,chance:.016,
 function hardmodeOreAt(x,y,z,height=Infinity){for(const ore of HARDMODE_ORE_GENERATION)if(y>=ore.minY&&y<=Math.min(ore.maxY,height-1)&&((hash2(x+ore.salt*127.1,z-ore.salt*311.7)+1)*.5)<ore.chance)return ore.type;return null;}
 const NETHERITE_ORE_CHANCE=.004;
 function applyHardmodeOresToChunk(chunk){
- if(!hardmodeUnlocked||!chunk)return 0;let changed=0;
- for(const id of [...chunk.blockKeys]){if(blockOverrides.has(id))continue;const block=blocks.get(id);if(block?.type!=='stone')continue;const height=terrainHeight(block.x,block.z),ore=hardmodeOreAt(block.x,block.y,block.z,height);if(ore&&addLoadedBlock(chunk,block.x,block.y,block.z,ore))changed++;}
+ if(!hardmodeUnlocked||!chunk)return 0;let changed=0;const heights=new Map();
+ for(const id of [...chunk.blockKeys]){if(blockOverrides.has(id))continue;const block=blocks.get(id);if(block?.type!=='stone'||block.y<1||block.y>42)continue;const column=block.x+','+block.z;if(!heights.has(column))heights.set(column,terrainHeight(block.x,block.z));const ore=hardmodeOreAt(block.x,block.y,block.z,heights.get(column));if(ore&&addLoadedBlock(chunk,block.x,block.y,block.z,ore))changed++;}
  return changed;
 }
 function createCrackTexture(stage){
