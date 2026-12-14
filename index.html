@@ -5977,6 +5977,10 @@ if(new URLSearchParams(location.search).has('test')){
    }
   },
   
+  auditNonBlockItemModels(){
+   const items=ITEM_TYPES.map(type=>{const model=createItemModel(type);let meshes=0;model.traverse(node=>{if(node.isMesh){meshes++;node.geometry?.dispose();}});return {type,meshes,genericFallback:!!model.userData.genericFallback};});
+   return {total:items.length,missing:items.filter(item=>!item.meshes).map(item=>item.type),genericFallbacks:items.filter(item=>item.genericFallback).map(item=>item.type),complete:items.every(item=>item.meshes>0&&!item.genericFallback)};
+  },
   auditBossEntranceAnimations(){
    const created=[],entryKinds=[];
    try{
