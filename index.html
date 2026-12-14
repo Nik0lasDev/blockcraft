@@ -3639,8 +3639,8 @@ function glowstoneArmorPieces(){return Object.values(equippedArmor).filter(type=
 function armorArrowDamageMultiplier(){return 1+.1*glowstoneArmorPieces();}
 function armorArrowCriticalChance(){return .05*glowstoneArmorPieces();}
 function hasGlowstoneQuiver(){return equippedArmor.chestplate==='glowstone_quiver'&&armorDurability.glowstone_quiver>0;}
-function equipArmor(type){const slot=armorSlotFor(type);if(!slot||(gameMode!=='creative'&&(inventory[type]||0)<1))return;const previous=equippedArmor[slot];if(previous&&gameMode!=='creative')inventory[previous]=Math.min(64,(inventory[previous]||0)+1);if(previous)delete armorDurability[previous];if(gameMode!=='creative')consumeInventoryItem(type,1);equippedArmor[slot]=type;armorDurability[type]=armorMaxDurability(type);renderArmorSlots();updateInventoryHud();saveWorldNow();}
-function removeArmor(slotName){const type=equippedArmor[slotName];if(!type)return;if(gameMode!=='creative')inventory[type]=Math.min(64,(inventory[type]||0)+1);equippedArmor[slotName]=null;delete armorDurability[type];renderArmorSlots();updateInventoryHud();saveWorldNow();}
+function equipArmor(type){const slot=armorSlotFor(type);if(!slot||(gameMode!=='creative'&&(inventory[type]||0)<1))return;const previous=equippedArmor[slot];if(previous&&gameMode!=='creative')acquireInventoryItem(previous,1);if(previous)delete armorDurability[previous];if(gameMode!=='creative')consumeInventoryItem(type,1);equippedArmor[slot]=type;armorDurability[type]=armorMaxDurability(type);renderArmorSlots();updateInventoryHud();saveWorldNow();}
+function removeArmor(slotName){const type=equippedArmor[slotName];if(!type)return;if(gameMode!=='creative')acquireInventoryItem(type,1);equippedArmor[slotName]=null;delete armorDurability[type];renderArmorSlots();updateInventoryHud();saveWorldNow();}
 function renderArmorSlots(){
  const root=$('armorEquipment');if(!root)return;root.innerHTML='';
  const labels={helmet:'CAPACETE',chestplate:type=>type==='glowstone_quiver'?'ALJAVA':'PEITORAL',leggings:'CALÇAS',boots:'BOTAS'},symbols={helmet:'⛑',chestplate:'▥',leggings:'Ⅲ',boots:'▰'};
@@ -5655,6 +5655,7 @@ requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
   pauseAnimation:true,
+  auditInventoryStacking(){const stacks=inventoryStackCounts(130);return {stacks,split:stacks.length===3&&stacks[0]===64&&stacks[1]===64&&stacks[2]===2,totalPreserved:stacks.reduce((sum,count)=>sum+count,0)===130,empty:inventoryStackCounts(0).length===0,stackLimit:INVENTORY_STACK_LIMIT};},
   auditHitboxes(){
    const box={minX:-.3,minY:0,minZ:-.3,maxX:.3,maxY:1.8,maxZ:.3},start=new THREE.Vector3(-2,.9,0),end=new THREE.Vector3(2,.9,0),outsideStart=new THREE.Vector3(-2,2.2,0),outsideEnd=new THREE.Vector3(2,2.2,0);
    const zombie={type:'zombie',baby:false,mesh:{position:new THREE.Vector3(0,0,0),scale:new THREE.Vector3(1,1,1)}},mobBox=getMobHitbox(zombie);
