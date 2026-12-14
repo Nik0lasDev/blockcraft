@@ -4928,7 +4928,7 @@ function interact(e){
  if(!locked)return;
  if(e.button===0&&(selected==='bow'||BOW_STATS[selected])){shootArrow();e.preventDefault();return;}
  if(e.button===0&&(selected==='magic_wand'||selected==='diamond_magic_wand')){startMagicCharge();e.preventDefault();return;}
- if(e.button===0){const targetMob=getMobTarget();if(targetMob&&MAGE_WEAPON_STATS[selected]){useMageWeapon(targetMob);e.preventDefault();return;}if(targetMob){const sword=selected?.endsWith('_sword');triggerFirstPersonAction('attack',.28);damageMob(targetMob,(selected==='sepulcher_sword'?20:selected==='infernal_sword'?17:selected==='dune_sword'?15:selected==='netherite_sword'?14:selected==='ice_sword'?12:selected==='magic_sword'?10:sword?7:2)*(sword?armorSwordDamageMultiplier():1));e.preventDefault();return;}
+ if(e.button===0){const targetMob=getMobTarget();if(targetMob&&MAGE_WEAPON_STATS[selected]){useMageWeapon(targetMob);e.preventDefault();return;}if(targetMob){const sword=selected?.endsWith('_sword');triggerFirstPersonAction('attack',.28);damageMob(targetMob,(selected==='rift_sword'?26:selected==='sepulcher_sword'?20:selected==='infernal_sword'?17:selected==='dune_sword'?15:selected==='netherite_sword'?14:selected==='ice_sword'?12:selected==='magic_sword'?10:sword?7:2)*(sword?armorSwordDamageMultiplier():1));e.preventDefault();return;}
   miningPointerHeld=true;miningBlockKey=null;miningElapsed=0;
   triggerFirstPersonAction('mine',.3);
   e.preventDefault();return;
@@ -5594,6 +5594,16 @@ if(new URLSearchParams(location.search).has('test')){
    scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);
    const complete=altar?.type==="mossy_cobblestone"&&isSepulcherAltar(altar)&&keyChest?.type==="wood_crate"&&sepulcherKeyChestIds.has(chestId)&&model?.voxelOnly===true&&meshCount>=20&&nonBoxMeshes===0&&hitbox.maxY-hitbox.minY>=5&&Object.values(classes).every(Boolean);
    return {found:true,kind:plan.kind,floorY,altar:altar?.type||null,altarRecognized:isSepulcherAltar(altar),keyChest:keyChest?.type||null,keyGuaranteed:sepulcherKeyChestIds.has(chestId),model:{meshCount,nonBoxMeshes,voxelOnly:model?.voxelOnly===true},health:3200,hitboxHeight:hitbox.maxY-hitbox.minY,classes,complete};
+  },
+  auditRiftMatrixProgression(){
+   const mob=createMob("rift_matrix",player.x+120,-40,player.z+120,null,true);
+   let meshCount=0,nonBoxMeshes=0;mob.mesh.traverse(node=>{if(node.isMesh){meshCount++;if(node.geometry?.type!=="BoxGeometry")nonBoxMeshes++;}});
+   const model=mob.mesh.userData.bossDecorations,hitbox=getMobHitbox(mob),rewards=BOSS_CLASS_REWARDS.rift_matrix;
+   const classItems={warrior:ITEM_TYPES.includes(rewards.warrior)&&CREATIVE_CATEGORIES.combat.items.includes(rewards.warrior),archer:!!BOW_STATS[rewards.archer]&&CREATIVE_CATEGORIES.combat.items.includes(rewards.archer),mage:MAGE_WEAPON_STATS[rewards.mage]?.damage===31&&CRAFTING_RECIPES.some(recipe=>recipe.output===rewards.mage)};
+   const convergence=CRAFTING_RECIPES.find(recipe=>recipe.output==="rift_convergence"),requirements=convergence?recipeRequirements(convergence):{};
+   scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);
+   const complete=mob.health===5200&&model?.kind==="rift_matrix"&&model?.voxelOnly===true&&meshCount>=20&&nonBoxMeshes===0&&hitbox.maxY-hitbox.minY>=5.5&&Object.values(classItems).every(Boolean)&&requirements.netherite_ingot===4&&requirements.glowstone===2&&requirements.infernal_core===1&&requirements.sepulcher_core===1&&requirements.rune_fragment===1&&canSummonRiftMatrixOn({type:"obsidian",y:-35})&&!canSummonRiftMatrixOn({type:"obsidian",y:-34})&&hardmodeUnlocked===false;
+   return {bossHealth:mob.health,model:{meshCount,nonBoxMeshes,voxelOnly:model?.voxelOnly===true},hitboxHeight:hitbox.maxY-hitbox.minY,classItems,convergenceRequirements:requirements,summonDepth:canSummonRiftMatrixOn({type:"obsidian",y:-35}),hardmodeInitiallyLocked:!hardmodeUnlocked,complete};
   },
   auditCreativeCatalog(){
    const allTypes=[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES],entries=Object.entries(CREATIVE_CATEGORIES).flatMap(([category,data])=>data.items.map(type=>({category,type}))),counts=new Map();
