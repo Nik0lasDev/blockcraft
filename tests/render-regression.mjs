@@ -151,6 +151,10 @@ try {
   if (creativeCatalogAudit.missing.length || creativeCatalogAudit.duplicates.length || creativeCatalogAudit.unknown.length || creativeCatalogAudit.emptyCategories.length || !creativeCatalogAudit.labels || !creativeCatalogAudit.functionalGroups || creativeCatalogAudit.categorized !== creativeCatalogAudit.totalTypes) failures.push('O inventário criativo possui itens sem categoria, duplicados, desconhecidos ou grupos funcionais incorretos.');
   console.log('Creative inventory catalog regression:', JSON.stringify(creativeCatalogAudit));
 
+  const nonBlockItemModelsAudit = await page.evaluate(() => window.__blockcraftTest.auditNonBlockItemModels());
+  if (!nonBlockItemModelsAudit.complete) failures.push(`Modelos 3D incompletos para itens não-bloco: ${nonBlockItemModelsAudit.genericFallbacks.join(', ')}`);
+  console.log('Non-block item model coverage regression:', JSON.stringify(nonBlockItemModelsAudit));
+
   const creativeNewItemsAudit = await page.evaluate(() => window.__blockcraftTest.auditCreativeNewItems());
   if (!creativeNewItemsAudit.allVisible || !creativeNewItemsAudit.allClickable || creativeNewItemsAudit.missing.length) failures.push('Os novos itens não aparecem ou não podem ser selecionados diretamente no inventário criativo.');
   console.log('Creative new items interaction regression:', JSON.stringify(creativeNewItemsAudit));
