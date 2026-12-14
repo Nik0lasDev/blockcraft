@@ -1926,14 +1926,14 @@ function spawnSepulcherWardenAt(x,z,altarY,restore=false){
 }
 function restoreSepulcherWarden(){if(sepulcherBossDefeated||!sepulcherBossPosition)return;const {x,z,y}=sepulcherBossPosition,cx=chunkCoord(x),cz=chunkCoord(z);if(!getChunk(cx,cz))generateChunk(cx,cz);spawnSepulcherWardenAt(x,z,y,true);}
 function spawnRiftMatrixAt(x,z,obsidianY,restore=false){
- if(!Number.isInteger(obsidianY)||obsidianY>-35||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ if(!Number.isInteger(obsidianY)||obsidianY>-35||!Number.isFinite(x)||!Number.isFinite(z)||(!restore&&player.y>=0))return null;
  if(!restore&&mobs.some(mob=>mob.type==='rift_matrix'&&!mob.dead))return null;
  if(!restore&&blocks.get(key(x,obsidianY,z))?.type!=='obsidian')return null;
  for(let y=obsidianY+1;y<=obsidianY+7;y++)if(blocks.has(key(x,y,z)))return null;
  riftBoss=createMob('rift_matrix',x+.5,obsidianY+1,z+.5);riftBossPosition={x,z,y:obsidianY};riftBossDefeated=false;saveWorldNow();return riftBoss;
 }
 function restoreRiftMatrix(){if(riftBossDefeated||!riftBossPosition)return;const {x,z,y}=riftBossPosition,cx=chunkCoord(x),cz=chunkCoord(z);if(!getChunk(cx,cz))generateChunk(cx,cz);spawnRiftMatrixAt(x,z,y,true);}
-function canSummonRiftMatrixOn(block){return block?.type==='obsidian'&&block.y<=-35;}
+function canSummonRiftMatrixOn(block){return player.y<0&&block?.type==='obsidian'&&block.y<=-35;}
 function canSummonNetherBossOn(block){return block?.type==='netherrack'&&block.y<0;}
 function spawnNetherBossAt(x,z,netherrackY,restore=false){
  if(!Number.isInteger(netherrackY)||netherrackY>=0||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -5649,8 +5649,9 @@ if(new URLSearchParams(location.search).has('test')){
    const classItems={warrior:ITEM_TYPES.includes(rewards.warrior)&&CREATIVE_CATEGORIES.combat.items.includes(rewards.warrior),archer:!!BOW_STATS[rewards.archer]&&CREATIVE_CATEGORIES.combat.items.includes(rewards.archer),mage:MAGE_WEAPON_STATS[rewards.mage]?.damage===31&&CRAFTING_RECIPES.some(recipe=>recipe.output===rewards.mage)};
    const convergence=CRAFTING_RECIPES.find(recipe=>recipe.output==="rift_convergence"),requirements=convergence?recipeRequirements(convergence):{};
    scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);
-   const complete=mob.health===5200&&model?.kind==="rift_matrix"&&model?.voxelOnly===true&&meshCount>=20&&nonBoxMeshes===0&&hitbox.maxY-hitbox.minY>=5.5&&Object.values(classItems).every(Boolean)&&requirements.netherite_ingot===4&&requirements.glowstone===2&&requirements.infernal_core===1&&requirements.sepulcher_core===1&&requirements.rune_fragment===1&&canSummonRiftMatrixOn({type:"obsidian",y:-35})&&!canSummonRiftMatrixOn({type:"obsidian",y:-34})&&hardmodeUnlocked===false;
-   return {bossHealth:mob.health,model:{meshCount,nonBoxMeshes,voxelOnly:model?.voxelOnly===true},hitboxHeight:hitbox.maxY-hitbox.minY,classItems,convergenceRequirements:requirements,summonDepth:canSummonRiftMatrixOn({type:"obsidian",y:-35}),hardmodeInitiallyLocked:!hardmodeUnlocked,complete};
+   const playerY=player.y;player.y=-40;const summonAtDepth=canSummonRiftMatrixOn({type:'obsidian',y:-35}),rejectShallow=!canSummonRiftMatrixOn({type:'obsidian',y:-34});player.y=playerY;
+   const complete=mob.health===5200&&model?.kind="rift_matrix"&&model?.voxelOnly===true&&meshCount>=20&&nonBoxMeshes===0&&hitbox.maxY-hitbox.minY>=5.5&&Object.values(classItems).every(Boolean)&&requirements.netherite_ingot===4&&requirements.glowstone===2&&requirements.infernal_core===1&&requirements.sepulcher_core===1&&requirements.rune_fragment===1&&summonAtDepth&&rejectShallow&&hardmodeUnlocked===false;
+   return {bossHealth:mob.health,model:{meshCount,nonBoxMeshes,voxelOnly:model?.voxelOnly===true},hitboxHeight:hitbox.maxY-hitbox.minY,classItems,convergenceRequirements:requirements,summonDepth:summonAtDepth,hardmodeInitiallyLocked:!hardmodeUnlocked,complete};
   },
   auditHardmodeContent(){
    const oreSamples=HARDMODE_ORE_GENERATION.map(ore=>{let sample=null;for(let x=0;x<500&&!sample;x++)for(let z=0;z<500&&!sample;z++)if(hardmodeOreAt(x,ore.minY,z,64)===ore.type)sample={x,y:ore.minY,z};return {type:ore.type,sample,registered:PLACEABLE_BLOCK_TYPES.includes(ore.type)&&!!materials[ore.type],drop:!!ORE_DROPS[ore.type]&&ITEM_TYPES.includes(ORE_DROPS[ore.type]),smelts:!!FURNACE_RECIPES[ORE_DROPS[ore.type]],creative:CREATIVE_CATEGORIES.ores.items.includes(ore.type),harderThanNetherite:MINING_SECONDS[ore.type]>MINING_SECONDS.netherite_ore};});
