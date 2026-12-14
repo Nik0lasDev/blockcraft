@@ -32,6 +32,9 @@ try {
   console.log('Hitbox regression:', JSON.stringify(hitboxAudit));
   const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
   const sepulcherAudit = await page.evaluate(() => window.__blockcraftTest.auditSepulcherProgression());
+  const riftAudit = await page.evaluate(() => window.__blockcraftTest.auditRiftMatrixProgression());
+  if (!riftAudit.complete) failures.push('Matriz da Ruptura, recompensas de classe ou gatilho de Hardmode inválidos: ' + JSON.stringify(riftAudit));
+  console.log('Rift Matrix progression regression:', JSON.stringify(riftAudit));
   if (!sepulcherAudit.complete) failures.push('Câmara Sepulcral, chave, modelo cúbico ou recompensas de classe inválidos: ' + JSON.stringify(sepulcherAudit));
   console.log('Sepulcher progression regression:', JSON.stringify(sepulcherAudit));
   if (!classRewardAudit.complete) failures.push('Progressão de recompensas não cobre Guerreiro, Arqueiro e Mago em todos os chefes: ' + JSON.stringify(classRewardAudit));
