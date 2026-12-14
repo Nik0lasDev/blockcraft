@@ -1936,7 +1936,7 @@ function feedAnimal(animal){
 function getMobTarget(){
  const direction=new THREE.Vector3();camera.getWorldDirection(direction);
  const origin=camera.position.clone(),best={mob:null,distance:5};
- for(const mob of mobs){const point=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0)),to=point.clone().sub(origin),distance=to.length();if(distance>best.distance)continue;if(direction.dot(to.normalize())<.94)continue;best.mob=mob;best.distance=distance;}
+ for(const mob of mobs){const box=getMobHitbox(mob),distance=origin.distanceTo(mob.mesh.position);if(distance>best.distance+2)continue;const end=origin.clone().addScaledVector(direction,best.distance);if(!segmentIntersectsAabb(origin,end,box,.12))continue;best.mob=mob;best.distance=distance;}
  return best.mob;
 }
 let tradingOpen=false,activeTradingVillager=null;
@@ -2057,8 +2057,8 @@ function updateMobs(dt){
   // Verifica fogo e lava em toda a altura do corpo da criatura, não apenas nos pés.
   if(mob.hazardCooldown<=0){
    let hazard=null;
-   const minX=Math.floor(p.x-.38),maxX=Math.floor(p.x+.38),minZ=Math.floor(p.z-.38),maxZ=Math.floor(p.z+.38);
-   const minY=Math.floor(p.y-.08),maxY=Math.floor(p.y+1.72);
+   const minX=Math.floor(hitbox.minX),maxX=Math.floor(hitbox.maxX),minZ=Math.floor(hitbox.minZ),maxZ=Math.floor(hitbox.maxZ);
+   const hitbox=getMobHitbox(mob),minY=Math.floor(hitbox.minY),maxY=Math.floor(hitbox.maxY);
    for(let x=minX;x<=maxX&&!hazard;x++)for(let z=minZ;z<=maxZ&&!hazard;z++)for(let y=minY;y<=maxY;y++){
     const block=blocks.get(key(x,y,z));
     if(block?.type==='fire'){hazard='fire';break;}
@@ -3390,7 +3390,29 @@ async function generateWorldForCreation(seed,preset,onProgress=()=>{}){
  camera.position.set(player.x,player.y+eyeHeight,player.z);
 }
 
-const eyeHeight=1.62, radius=.29;
+const eyeHeight=1.62, radius=.29,PLAYER_COLLISION_HEIGHT=1.72,PLAYER_COLLISION_FOOT=.05;
+const MOB_HITBOXES={
+ ice_titan:[2.4,1.7,4.2],sand_colossus:[2.8,2.2,4.5],nether_forge:[2.8,2.8,4.3],
+ iron_golem:[1.25,1.05,2.7],villager:[.62,.62,1.8],zombie:[.7,.7,1.8],skeleton:[.62,.62,1.8],creeper:[.85,.85,1.7],
+ spider:[1.35,1.1,.85],cave_spider:[.85,.75,.65],enderman:[.65,.65,2.9],slime:[.9,.9,.9],magma_cube:[1,1,1],
+ witch:[.72,.72,1.8],blaze:[.9,.9,1.8],ghast:[3.2,3.2,3.2],phantom:[2.8,.85,1.1],silverfish:[.55,.55,.45],gloom:[1.2,1.2,2],
+ sheep:[.95,.8,1.25],cow:[1.15,.9,1.45],pig:[.9,.75,1.05],chicken:[.55,.55,.8]
+};
+function getMobHitbox(mob){
+ const [width,depth,height]=MOB_HITBOXES[mob.type]||[.8,.8,1.6],scale=mob.baby?Math.max(.5,mob.mesh.scale.x):1,p=mob.mesh.position;
+ return {minX:p.x-width*scale/2,minY:p.y,minZ:p.z-depth*scale/2,maxX:p.x+width*scale/2,maxY:p.y+height*scale,maxZ:p.z+depth*scale/2};
+}
+function segmentIntersectsAabb(start,end,bounds,padding=0){
+ let minT=0,maxT=1;
+ for(const axis of ['x','y','z']){
+  const min=bounds['min'+axis.toUpperCase()]-padding,max=bounds['max'+axis.toUpperCase()]+padding,origin=start[axis],delta=end[axis]-origin;
+  if(Math.abs(delta)<1e-9){if(origin<min||origin>max)return false;continue;}
+  let a=(min-origin)/delta,b=(max-origin)/delta;if(a>b)[a,b]=[b,a];minT=Math.max(minT,a);maxT=Math.min(maxT,b);if(minT>maxT)return false;
+ }
+ return true;
+}
+function projectileHitsMob(start,end,mob,padding=.08){return !mob.dead&&segmentIntersectsAabb(start,end,getMobHitbox(mob),padding);}
+function projectileHitsPlayer(start,end,padding=.08){return segmentIntersectsAabb(start,end,{minX:player.x-radius,minY:player.y+PLAYER_COLLISION_FOOT,minZ:player.z-radius,maxX:player.x+radius,maxY:player.y+PLAYER_COLLISION_HEIGHT,maxZ:player.z+radius},padding);}
 // A geração inicial será executada no final do módulo, após todas as declarações.
 const raycaster=new THREE.Raycaster();raycaster.far=6;
 const center=new THREE.Vector2(0,0);
@@ -4275,17 +4297,17 @@ document.addEventListener('contextmenu',e=>e.preventDefault());document.addEvent
 function blockAt(x,y,z){return blocks.get(key(Math.floor(x),Math.floor(y),Math.floor(z)));}
 function blockCollisionHeight(block){if(!block||['water','lava','fire','wheat_crop','door_bottom','door_top','rail_ns','rail_ew','redstone_wire','redstone_torch','lever','stone_button','tripwire_hook'].includes(block.type))return null;if(block.type==='stone_pressure_plate')return .12;if(block.type.startsWith('snow_layer_'))return Number(block.type.slice(-1))/5;return 1;}
 function doorCollidesAt(block,x,y,z){
- if(y+1.72<=block.y||y>=block.y+2)return false;
+ if(y+PLAYER_COLLISION_HEIGHT<=block.y||y+PLAYER_COLLISION_FOOT>=block.y+2)return false;
  const state=doorStates.get(key(block.x,block.y,block.z))||{facing:0,open:false,hinge:-1},angle=(state.facing||0)+(state.open?(state.hinge===1?-Math.PI/2:Math.PI/2):0);
  const dx=x-(block.x+.5),dz=z-(block.z+.5),c=Math.cos(angle),sn=Math.sin(angle),localX=c*dx-sn*dz,localZ=sn*dx+c*dz-.43;
  const nearestX=THREE.MathUtils.clamp(localX,-.39,.39),nearestZ=THREE.MathUtils.clamp(localZ,-.038,.038);
  return Math.hypot(localX-nearestX,localZ-nearestZ)<radius;
 }
 function collidesAt(x,y,z){
- const minX=Math.floor(x-radius),maxX=Math.floor(x+radius),minZ=Math.floor(z-radius),maxZ=Math.floor(z+radius),minY=Math.floor(y+.05)-1,maxY=Math.floor(y+1.72);
+ const minX=Math.floor(x-radius),maxX=Math.floor(x+radius),minZ=Math.floor(z-radius),maxZ=Math.floor(z+radius),minY=Math.floor(y+PLAYER_COLLISION_FOOT)-1,maxY=Math.floor(y+PLAYER_COLLISION_HEIGHT);
  for(let bx=minX;bx<=maxX;bx++)for(let bz=minZ;bz<=maxZ;bz++)for(let by=minY;by<=maxY;by++){
   const block=blocks.get(key(bx,by,bz));if(block?.type==='door_bottom'&&doorCollidesAt(block,x,y,z))return true;
-  const height=blockCollisionHeight(block);if(height!==null){const top=by+height;if(y+1.72>by&&y+.05<top)return true;}
+  const height=blockCollisionHeight(block);if(height!==null){const top=by+height;if(y+PLAYER_COLLISION_HEIGHT>by&&y+PLAYER_COLLISION_FOOT<top)return true;}
  }
  return false;
 }
@@ -4612,7 +4634,7 @@ function updateMagicProjectiles(dt){
   for(const mob of mobs){
    if(mob.dead)continue;
    const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
-   if(target.distanceTo(p)<=.62+blastRadius){
+   if(projectileHitsMob(p,p,mob,.62+blastRadius)){
     damageMob(mob,projectile.damage,false);hitMob=true;
    }
   }
