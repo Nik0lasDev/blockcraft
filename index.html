@@ -5929,7 +5929,7 @@ if(new URLSearchParams(location.search).has('test')){
    const plans={dungeon:null,tower:null,temple:null};
    for(let cx=-22;cx<=22;cx++)for(let cz=-22;cz<=22;cz++){
     const plan=structurePlanForCell(cx,cz);
-    if(plan&&!plans[plan.kind])plans[plan.kind]=plan;
+    if(plan&&Object.hasOwn(plans,plan.kind)&&!plans[plan.kind])plans[plan.kind]=plan;
    }
    const results={};
    for(const kind of Object.keys(plans)){
