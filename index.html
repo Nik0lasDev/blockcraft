@@ -4345,7 +4345,7 @@ function runCommand(raw){
  if(root==='give'){
   const type=(args[0]||'').toLowerCase(),amount=args[1]===undefined?1:number(args[1]);
   if(!BLOCK_TYPES.includes(type)||amount===null||!Number.isInteger(amount)||amount<1||amount>64){addChatLine('Uso: /give <id_do_item> [quantidade de 1 a 64]','error');return;}
-  inventory[type]=Math.min(999,(inventory[type]||0)+amount);if(!inventoryOrder.includes(type))inventoryOrder.push(type);
+  inventory[type]=Math.min(MAX_INVENTORY_ITEM_COUNT,(inventory[type]||0)+amount);if(!inventoryOrder.includes(type))inventoryOrder.push(type);
   updateInventoryHud();saveWorldNow();addChatLine('Recebido: '+amount+' × '+(BLOCK_LABELS[type]||type)+'.');return;
  }
  if(root==='summon'){
