@@ -6248,7 +6248,7 @@ if(new URLSearchParams(location.search).has('test')){
    try{
     gameMode='creative';for(const slot of ACCESSORY_SLOT_NAMES)equippedAccessories[slot]=null;renderAccessorySlots();
     const root=$('accessoryEquipment'),cells=[...root.querySelectorAll('.armor-equipment-cell')],expected=ACCESSORY_SLOT_NAMES;
-    const slots=cells.length===ACCESSORY_SLOT_NAMES.length&&cells.every((cell,index)=>cell.querySelector('button')?.dataset.accessorySlot===expected[index]&&cell.querySelector('button')?.dataset.dropTarget==='true');
+    const slots=cells.length===ACCESSORY_SLOT_NAMES.length&&cells.every((cell,index)=>cell.querySelector('button')?.dataset.accessorySlot===expected[index]&&cell.querySelector('button')?.dataset.dropTarget==='true'&&cell.querySelector('.armor-equipment-cell span:last-child')?.textContent===`ACESSÓRIO ${index+1}`);
     const definitions=ACCESSORY_TYPES,registered=definitions.every(type=>ITEM_TYPES.includes(type)&&BLOCK_TYPES.includes(type)&&!!BLOCK_LABELS[type]&&isAccessoryItem(type)&&!!accessorySlotFor(type));
     const slotCompatibility=definitions.every(type=>ACCESSORY_SLOT_NAMES.some(slot=>accessorySlotAccepts(type,slot))),recipes=definitions.every(type=>CRAFTING_RECIPES.some(recipe=>recipe.output===type));
     const creative=CREATIVE_CATEGORIES.accessories?.items.length===definitions.length&&definitions.every(type=>CREATIVE_CATEGORIES.accessories.items.includes(type));
