@@ -459,12 +459,12 @@ const MAGE_WEAPON_STATS={arcane_staff:{damage:13,oreCost:1},archmage_scepter:{da
 const FIREARM_STATS={rift_repeater:{damage:38,speed:48,cooldown:.28,ammo:'rift_shard'}};
 const ACCESSORY_DEFINITIONS={heart_pendant:{slot:'amulet',label:'Pingente Vital',description:'+10 de vida máxima e +1 de defesa.',bonuses:{maxHealth:10,defense:1}},ember_ring:{slot:'ring',label:'Anel da Brasa',description:'+12% de dano corpo a corpo.',bonuses:{meleeDamage:.12}},eagle_ring:{slot:'ring',label:'Anel do Olhar',description:'+12% de dano com arcos e +5% de chance crítica.',bonuses:{rangedDamage:.12,rangedCritical:.05}},aether_charm:{slot:'charm',label:'Talismã de Éter',description:'+15% de dano mágico e recarga de mana 20% mais rápida.',bonuses:{magicDamage:.15,manaRecharge:.2}},miner_emblem:{slot:'emblem',label:'Insígnia do Escavador',description:'Mineração 25% mais rápida.',bonuses:{miningSpeed:.25}},wind_relic:{slot:'relic',label:'Relíquia dos Ventos',description:'+12% de velocidade e +10% de impulso no salto.',bonuses:{moveSpeed:.12,jump:.1}}};
 const ACCESSORY_SLOT_DEFINITIONS={
- amulet:{label:'AMULETO',symbol:'◇',accepts:['amulet']},
- ring1:{label:'ANEL 1',symbol:'○',accepts:['ring']},
- ring2:{label:'ANEL 2',symbol:'○',accepts:['ring']},
- charm:{label:'TALISMÃ',symbol:'✧',accepts:['charm']},
- emblem:{label:'INSÍGNIA',symbol:'✥',accepts:['emblem']},
- relic:{label:'RELÍQUIA',symbol:'✦',accepts:['relic']}
+ amulet:{label:'ACESSÓRIO 1',symbol:'◇'},
+ ring1:{label:'ACESSÓRIO 2',symbol:'◇'},
+ ring2:{label:'ACESSÓRIO 3',symbol:'◇'},
+ charm:{label:'ACESSÓRIO 4',symbol:'◇'},
+ emblem:{label:'ACESSÓRIO 5',symbol:'◇'},
+ relic:{label:'ACESSÓRIO 6',symbol:'◇'}
 };
 const ACCESSORY_SLOT_NAMES=Object.keys(ACCESSORY_SLOT_DEFINITIONS);
 const ACCESSORY_TYPES=Object.freeze(Object.keys(ACCESSORY_DEFINITIONS));
@@ -3668,11 +3668,11 @@ function selectHotbarSlot(index){
 function armorSlotFor(type){return type==='glowstone_quiver'?'chestplate':type.endsWith('_helmet')?'helmet':type.endsWith('_chestplate')?'chestplate':type.endsWith('_leggings')?'leggings':type.endsWith('_boots')?'boots':null;}
 function isAccessoryItem(type){return Object.hasOwn(ACCESSORY_DEFINITIONS,type);}
 function accessorySlotFor(type){return isAccessoryItem(type)?ACCESSORY_DEFINITIONS[type].slot:null;}
-function accessorySlotAccepts(type,slot){const kind=accessorySlotFor(type);return !!kind&&!!ACCESSORY_SLOT_DEFINITIONS[slot]?.accepts.includes(kind);}
+function accessorySlotAccepts(type,slot){return isAccessoryItem(type)&&Object.hasOwn(ACCESSORY_SLOT_DEFINITIONS,slot);}
 function accessoryBonus(stat){return ACCESSORY_SLOT_NAMES.reduce((total,slot)=>total+(ACCESSORY_DEFINITIONS[equippedAccessories[slot]]?.bonuses?.[stat]||0),0);}
 function playerMaxHealth(){return Math.min(110,maxHealth+accessoryBonus('maxHealth'));}
 function manaRechargeInterval(){return MANA_RECHARGE_SECONDS*(1-Math.min(.5,accessoryBonus('manaRecharge')));}
-function equipAccessory(type,targetSlot=null,persist=true){const slot=targetSlot||(accessorySlotFor(type)==='ring'?(equippedAccessories.ring1?equippedAccessories.ring2?'ring1':'ring2':'ring1'):accessorySlotFor(type));if(!slot||!accessorySlotAccepts(type,slot)||(gameMode!=='creative'&&(inventory[type]||0)<1))return false;const previous=equippedAccessories[slot];if(previous===type)return true;if(previous&&gameMode!=='creative'&&(inventory[previous]||0)>=MAX_INVENTORY_ITEM_COUNT){notify('Sem espaço no inventário para guardar o acessório substituído.');return false;}if(previous&&gameMode!=='creative')acquireInventoryItem(previous,1);if(gameMode!=='creative')consumeInventoryItem(type,1);equippedAccessories[slot]=type;health=Math.min(health,playerMaxHealth());renderAccessorySlots();updateSurvivalHud();updateInventoryHud();updateSpecializationHud();if(persist)saveWorldNow();return true;}
+function equipAccessory(type,targetSlot=null,persist=true){const slot=targetSlot||(ACCESSORY_SLOT_NAMES.find(name=>!equippedAccessories[name])||null);if(!slot||!accessorySlotAccepts(type,slot)||(gameMode!=='creative'&&(inventory[type]||0)<1))return false;const previous=equippedAccessories[slot];if(previous===type)return true;if(previous&&gameMode!=='creative'&&(inventory[previous]||0)>=MAX_INVENTORY_ITEM_COUNT){notify('Sem espaço no inventário para guardar o acessório substituído.');return false;}if(previous&&gameMode!=='creative')acquireInventoryItem(previous,1);if(gameMode!=='creative')consumeInventoryItem(type,1);equippedAccessories[slot]=type;health=Math.min(health,playerMaxHealth());renderAccessorySlots();updateSurvivalHud();updateInventoryHud();updateSpecializationHud();if(persist)saveWorldNow();return true;}
 function removeAccessory(slot){const type=equippedAccessories[slot];if(!ACCESSORY_SLOT_NAMES.includes(slot)||!type)return false;if(gameMode!=='creative'&&(inventory[type]||0)>=MAX_INVENTORY_ITEM_COUNT){notify('Sem espaço no inventário para remover este acessório.');return false;}if(gameMode!=='creative')acquireInventoryItem(type,1);equippedAccessories[slot]=null;health=Math.min(health,playerMaxHealth());renderAccessorySlots();updateSurvivalHud();updateInventoryHud();updateSpecializationHud();saveWorldNow();return true;}
 function renderAccessorySlots(){
  const root=$('accessoryEquipment');if(!root)return;root.innerHTML='';
@@ -6254,15 +6254,15 @@ if(new URLSearchParams(location.search).has('test')){
     const creative=CREATIVE_CATEGORIES.accessories?.items.length===definitions.length&&definitions.every(type=>CREATIVE_CATEGORIES.accessories.items.includes(type));
     const models=definitions.every(type=>{const model=createItemModel(type);let valid=false;model.traverse(node=>{if(node.isMesh)valid=true;node.geometry?.dispose();});return valid;});
     const icons=definitions.every(type=>renderItemIcon(type).startsWith('url(data:image/png'));
-    const equipChecks=definitions.every(type=>equipAccessory(type,ACCESSORY_DEFINITIONS[type].slot==='ring'?'ring1':ACCESSORY_DEFINITIONS[type].slot,false));
+    const equipChecks=definitions.every((type,index)=>equipAccessory(type,ACCESSORY_SLOT_NAMES[index],false));
     const ringStacking=equipAccessory('ember_ring','ring1',false)&&equipAccessory('eagle_ring','ring2',false)&&Math.abs(accessoryBonus('meleeDamage')-.12)<1e-8&&Math.abs(accessoryBonus('rangedDamage')-.12)<1e-8;
     refreshPlayerEquipmentVisuals();const visuals=playerEquipmentVisual.children.filter(child=>child.userData.accessory===true).length===definitions.length;
     const effects={health:playerMaxHealth()===Math.min(110,maxHealth+10),defense:accessoryBonus('defense')===1,melee:accessoryBonus('meleeDamage')===.12,ranged:accessoryBonus('rangedDamage')===.12,magic:accessoryBonus('magicDamage')===.15,mining:accessoryBonus('miningSpeed')===.25,movement:accessoryBonus('moveSpeed')===.12,jump:accessoryBonus('jump')===.1,mana:manaRechargeInterval()<MANA_RECHARGE_SECONDS};
-    const invalidSlotRejected=!equipAccessory('wind_relic','amulet',false);
+    const invalidSlotRejected=!equipAccessory('wind_relic','invalid_slot',false),allSlotsUniversal=definitions.every(type=>ACCESSORY_SLOT_NAMES.every(slot=>accessorySlotAccepts(type,slot)));
     gameMode='survival';inventory.ember_ring=MAX_INVENTORY_ITEM_COUNT;inventory.eagle_ring=1;equippedAccessories.ring1='ember_ring';
     const replacementProtected=!equipAccessory('eagle_ring','ring1',false)&&equippedAccessories.ring1==='ember_ring'&&inventory.eagle_ring===1;
     const removalProtected=!removeAccessory('ring1')&&equippedAccessories.ring1==='ember_ring';
-    return {slots,registered,slotCompatibility,recipes,creative,models,icons,equipChecks,ringStacking,visuals,effects,invalidSlotRejected,replacementProtected,removalProtected,complete:slots&&registered&&slotCompatibility&&recipes&&creative&&models&&icons&&equipChecks&&ringStacking&&visuals&&Object.values(effects).every(Boolean)&&invalidSlotRejected&&replacementProtected&&removalProtected};
+    return {slots,registered,slotCompatibility,allSlotsUniversal,recipes,creative,models,icons,equipChecks,ringStacking,visuals,effects,invalidSlotRejected,replacementProtected,removalProtected,complete:slots&&registered&&slotCompatibility&&allSlotsUniversal&&recipes&&creative&&models&&icons&&equipChecks&&ringStacking&&visuals&&Object.values(effects).every(Boolean)&&invalidSlotRejected&&replacementProtected&&removalProtected};
    }finally{Object.assign(equippedAccessories,previous.equipped);gameMode=previous.mode;health=previous.health;maxHealth=previous.maxHealth;selected=previous.selected;inventoryOrder=previous.inventoryOrder;hotbarSlots=previous.hotbarSlots;if(previous.emberRing===undefined)delete inventory.ember_ring;else inventory.ember_ring=previous.emberRing;if(previous.eagleRing===undefined)delete inventory.eagle_ring;else inventory.eagle_ring=previous.eagleRing;renderAccessorySlots();refreshPlayerEquipmentVisuals();updateInventoryHud();updateSurvivalHud();}
   },
   auditManaSystem(){
