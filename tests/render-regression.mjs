@@ -247,6 +247,10 @@ try {
   if (desertBossAudit.dropType !== 'hard_sandstone_powder') failures.push('O drop do chefe do deserto está incorreto.');
   console.log('Desert boss regression:', JSON.stringify(desertBossAudit));
 
+  const specializationAudit = await page.evaluate(() => window.__blockcraftTest.auditEquipmentSpecializations());
+  if (!specializationAudit.complete) failures.push('As seis especializações não são determinadas corretamente pelo equipamento ou não respeitam o desbloqueio do Hardmode.');
+  console.log('Equipment specialization regression:', JSON.stringify(specializationAudit));
+
   const manaAudit = await page.evaluate(() => window.__blockcraftTest.auditManaSystem());
   if (!manaAudit.fragmentUsed || !manaAudit.unlocked || !manaAudit.recharge || !manaAudit.manaCost || !manaAudit.blocked || !manaAudit.upgradeItemRegistered || !manaAudit.upgradeRecipe || !manaAudit.upgradeCreative || !manaAudit.upgradeModel || !manaAudit.upgradeIcon || !manaAudit.upgradeLimit || !manaAudit.fifthBlocked || !manaAudit.singleCast || manaAudit.upgrades !== 4 || manaAudit.max !== 100 || manaAudit.limit !== 100 || manaAudit.wandPower !== 200 || manaAudit.iceBookPower !== 200 || manaAudit.interval !== 3) failures.push('O desbloqueio, item de expansão, receita, limite, recarga ou consumo de mana está incorreto.');
   console.log('Mana system regression:', JSON.stringify(manaAudit));
