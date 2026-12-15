@@ -5616,6 +5616,7 @@ const playerBody=inventoryModelPreview?.model.clone(true)||new THREE.Group();
 playerBody.scale.setScalar(.75);
 playerVisual.add(playerBody);
 const playerEquipmentVisual=new THREE.Group();
+playerEquipmentVisual.scale.setScalar(.75);
 playerVisual.add(playerEquipmentVisual);
 playerVisual.visible=false;
 scene.add(playerVisual);
