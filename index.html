@@ -458,7 +458,16 @@ const BLOCK_TYPES=[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES];
 const MAGE_WEAPON_STATS={arcane_staff:{damage:13,oreCost:1},archmage_scepter:{damage:18,oreCost:2},dune_focus:{damage:15,oreCost:1},infernal_focus:{damage:19,oreCost:2},sepulcher_focus:{damage:24,oreCost:3},rift_focus:{damage:31,oreCost:4},void_focus:{damage:34,oreCost:4}};
 const FIREARM_STATS={rift_repeater:{damage:38,speed:48,cooldown:.28,ammo:'rift_shard'}};
 const ACCESSORY_DEFINITIONS={heart_pendant:{slot:'amulet',label:'Pingente Vital',description:'+10 de vida máxima e +1 de defesa.',bonuses:{maxHealth:10,defense:1}},ember_ring:{slot:'ring',label:'Anel da Brasa',description:'+12% de dano corpo a corpo.',bonuses:{meleeDamage:.12}},eagle_ring:{slot:'ring',label:'Anel do Olhar',description:'+12% de dano com arcos e +5% de chance crítica.',bonuses:{rangedDamage:.12,rangedCritical:.05}},aether_charm:{slot:'charm',label:'Talismã de Éter',description:'+15% de dano mágico e recarga de mana 20% mais rápida.',bonuses:{magicDamage:.15,manaRecharge:.2}},miner_emblem:{slot:'emblem',label:'Insígnia do Escavador',description:'Mineração 25% mais rápida.',bonuses:{miningSpeed:.25}},wind_relic:{slot:'relic',label:'Relíquia dos Ventos',description:'+12% de velocidade e +10% de impulso no salto.',bonuses:{moveSpeed:.12,jump:.1}}};
-const ACCESSORY_SLOT_NAMES=['amulet','ring1','ring2','charm','emblem','relic'];
+const ACCESSORY_SLOT_DEFINITIONS={
+ amulet:{label:'AMULETO',symbol:'◇',accepts:['amulet']},
+ ring1:{label:'ANEL 1',symbol:'○',accepts:['ring']},
+ ring2:{label:'ANEL 2',symbol:'○',accepts:['ring']},
+ charm:{label:'TALISMÃ',symbol:'✧',accepts:['charm']},
+ emblem:{label:'INSÍGNIA',symbol:'✥',accepts:['emblem']},
+ relic:{label:'RELÍQUIA',symbol:'✦',accepts:['relic']}
+};
+const ACCESSORY_SLOT_NAMES=Object.keys(ACCESSORY_SLOT_DEFINITIONS);
+const ACCESSORY_TYPES=Object.freeze(Object.keys(ACCESSORY_DEFINITIONS));
 const BOSS_CLASS_REWARDS={ice_titan:{warrior:'ice_sword',archer:'glacial_bow',mage:'ice_spellbook'},sand_colossus:{warrior:'dune_sword',archer:'dune_bow',mage:'dune_focus'},nether_forge:{warrior:'infernal_sword',archer:'infernal_bow',mage:'infernal_focus'},sepulcher_warden:{warrior:'sepulcher_sword',archer:'sepulcher_longbow',mage:'sepulcher_focus'},rift_matrix:{warrior:'rift_sword',archer:'rift_bow',mage:'rift_focus'}};
 // Utilitários de coordenadas como declarações de função: hoisted e livres de TDZ.
 function key(x,y,z){return x+','+y+','+z;}
@@ -3657,14 +3666,29 @@ function selectHotbarSlot(index){
  selectedHotbarIndex=index;selected=hotbarSlots[index]||null;updateInventoryHud();updateSpecializationHud();
 }
 function armorSlotFor(type){return type==='glowstone_quiver'?'chestplate':type.endsWith('_helmet')?'helmet':type.endsWith('_chestplate')?'chestplate':type.endsWith('_leggings')?'leggings':type.endsWith('_boots')?'boots':null;}
-function accessorySlotFor(type){return ACCESSORY_DEFINITIONS[type]?.slot||null;}
-function accessorySlotAccepts(type,slot){const kind=accessorySlotFor(type);return kind==='ring'?(slot==='ring1'||slot==='ring2'):kind===slot;}
+function isAccessoryItem(type){return Object.hasOwn(ACCESSORY_DEFINITIONS,type);}
+function accessorySlotFor(type){return isAccessoryItem(type)?ACCESSORY_DEFINITIONS[type].slot:null;}
+function accessorySlotAccepts(type,slot){const kind=accessorySlotFor(type);return !!kind&&!!ACCESSORY_SLOT_DEFINITIONS[slot]?.accepts.includes(kind);}
 function accessoryBonus(stat){return ACCESSORY_SLOT_NAMES.reduce((total,slot)=>total+(ACCESSORY_DEFINITIONS[equippedAccessories[slot]]?.bonuses?.[stat]||0),0);}
 function playerMaxHealth(){return Math.min(110,maxHealth+accessoryBonus('maxHealth'));}
 function manaRechargeInterval(){return MANA_RECHARGE_SECONDS*(1-Math.min(.5,accessoryBonus('manaRecharge')));}
 function equipAccessory(type,targetSlot=null,persist=true){const slot=targetSlot||(accessorySlotFor(type)==='ring'?(equippedAccessories.ring1?equippedAccessories.ring2?'ring1':'ring2':'ring1'):accessorySlotFor(type));if(!slot||!accessorySlotAccepts(type,slot)||(gameMode!=='creative'&&(inventory[type]||0)<1))return false;const previous=equippedAccessories[slot];if(previous===type)return true;if(previous&&gameMode!=='creative'&&(inventory[previous]||0)>=MAX_INVENTORY_ITEM_COUNT){notify('Sem espaço no inventário para guardar o acessório substituído.');return false;}if(previous&&gameMode!=='creative')acquireInventoryItem(previous,1);if(gameMode!=='creative')consumeInventoryItem(type,1);equippedAccessories[slot]=type;health=Math.min(health,playerMaxHealth());renderAccessorySlots();updateSurvivalHud();updateInventoryHud();updateSpecializationHud();if(persist)saveWorldNow();return true;}
 function removeAccessory(slot){const type=equippedAccessories[slot];if(!ACCESSORY_SLOT_NAMES.includes(slot)||!type)return false;if(gameMode!=='creative'&&(inventory[type]||0)>=MAX_INVENTORY_ITEM_COUNT){notify('Sem espaço no inventário para remover este acessório.');return false;}if(gameMode!=='creative')acquireInventoryItem(type,1);equippedAccessories[slot]=null;health=Math.min(health,playerMaxHealth());renderAccessorySlots();updateSurvivalHud();updateInventoryHud();updateSpecializationHud();saveWorldNow();return true;}
-function renderAccessorySlots(){const root=$('accessoryEquipment');if(!root)return;root.innerHTML='';const labels={amulet:'AMULETO',ring1:'ANEL 1',ring2:'ANEL 2',charm:'TALISMÃ',emblem:'INSÍGNIA',relic:'RELÍQUIA'},symbols={amulet:'◇',ring1:'○',ring2:'○',charm:'✧',emblem:'✥',relic:'✦'};for(const slotName of ACCESSORY_SLOT_NAMES){const type=equippedAccessories[slotName],cell=document.createElement('div'),button=document.createElement('button');cell.className='armor-equipment-cell';button.type='button';button.className='inventory-slot accessory-slot'+(type?'':' empty');button.dataset.accessorySlot=slotName;button.dataset.dropTarget='true';button.setAttribute('aria-label',labels[slotName]+(type?' equipado: '+BLOCK_LABELS[type]:' vazio'));button.title=type?(ACCESSORY_DEFINITIONS[type].label+' · '+ACCESSORY_DEFINITIONS[type].description+' · botão direito para remover'):'Espaço para '+labels[slotName].toLowerCase();if(type){const swatch=document.createElement('span');swatch.className='swatch '+type;button.append(swatch);button.addEventListener('contextmenu',event=>{event.preventDefault();removeAccessory(slotName);});}else{const placeholder=document.createElement('span');placeholder.className='accessory-placeholder';placeholder.setAttribute('aria-hidden','true');placeholder.textContent=symbols[slotName];button.append(placeholder);}button.addEventListener('dragover',event=>{event.preventDefault();event.dataTransfer.dropEffect='copy';button.classList.add('drag-target');});button.addEventListener('dragleave',()=>button.classList.remove('drag-target'));button.addEventListener('drop',event=>{event.preventDefault();button.classList.remove('drag-target');const draggedType=event.dataTransfer.getData('text/plain');if(!accessorySlotAccepts(draggedType,slotName)){notify('Este acessório não pertence a este espaço.');return;}equipAccessory(draggedType,slotName);});cell.append(button);const label=document.createElement('span');label.textContent=labels[slotName];cell.append(label);root.append(cell);}}
+function renderAccessorySlots(){
+ const root=$('accessoryEquipment');if(!root)return;root.innerHTML='';
+ for(const slotName of ACCESSORY_SLOT_NAMES){
+  const {label,symbol}=ACCESSORY_SLOT_DEFINITIONS[slotName],type=equippedAccessories[slotName],cell=document.createElement('div'),button=document.createElement('button');
+  cell.className='armor-equipment-cell';button.type='button';button.className='inventory-slot accessory-slot'+(type?'':' empty');button.dataset.accessorySlot=slotName;button.dataset.dropTarget='true';
+  button.setAttribute('aria-label',label+(type?' equipado: '+BLOCK_LABELS[type]:' vazio'));
+  button.title=type?(ACCESSORY_DEFINITIONS[type].label+' · '+ACCESSORY_DEFINITIONS[type].description+' · botão direito para remover'):'Espaço para '+label.toLowerCase();
+  if(type){const swatch=document.createElement('span');swatch.className='swatch '+type;button.append(swatch);button.addEventListener('contextmenu',event=>{event.preventDefault();removeAccessory(slotName);});}
+  else{const placeholder=document.createElement('span');placeholder.className='accessory-placeholder';placeholder.setAttribute('aria-hidden','true');placeholder.textContent=symbol;button.append(placeholder);}
+  button.addEventListener('dragover',event=>{event.preventDefault();event.dataTransfer.dropEffect='copy';button.classList.add('drag-target');});
+  button.addEventListener('dragleave',()=>button.classList.remove('drag-target'));
+  button.addEventListener('drop',event=>{event.preventDefault();button.classList.remove('drag-target');const draggedType=event.dataTransfer.getData('text/plain');if(!accessorySlotAccepts(draggedType,slotName)){notify('Este acessório não pertence a este espaço.');return;}equipAccessory(draggedType,slotName);});
+  cell.append(button);const slotLabel=document.createElement('span');slotLabel.textContent=label;cell.append(slotLabel);root.append(cell);
+ }
+}
 
 function armorMaxDurability(type){const material=type?.split('_')[0];return ARMOR_MAX_DURABILITY[material]||0;}
 function armorDefensePoints(type){return type==='glowstone_quiver'?0:type?.startsWith('glowstone_')?4:type?.startsWith('witch_')?3:type?.startsWith('netherite_')?5:type?.startsWith('ice_')?4:type?.startsWith('diamond_')?3:type?.startsWith('iron_')?2:type?.startsWith('gold_')?1:0;}
@@ -3758,7 +3782,7 @@ const CREATIVE_CATEGORIES={
  combat:{label:"Armas e combate",items:ITEM_TYPES.filter(type=>type.endsWith("_sword")||type.endsWith("_bow")||["bow","arrow","magic_arrow","crystal_arrow","cactus_arrow","shield","snowball","sepulcher_sword","sepulcher_longbow","rift_repeater"].includes(type))},
  sepulcher:{label:"Ruínas do Sepulcro",items:ITEM_TYPES.filter(type=>["sepulcher_key","sepulcher_core","rune_fragment"].includes(type))},
  rift:{label:"Ruptura e Hardmode",items:ITEM_TYPES.filter(type=>["rift_convergence","rift_essence","rift_shard"].includes(type))},
- accessories:{label:"Acessórios",items:Object.keys(ACCESSORY_DEFINITIONS)},
+ accessories:{label:"Acessórios",items:ACCESSORY_TYPES},
  magic:{label:"Magia",items:ITEM_TYPES.filter(type=>["mana_crystal","magic_wand","diamond_magic_wand","ice_spellbook","dune_focus","infernal_focus","sepulcher_focus","rift_focus","void_focus","arcane_staff","archmage_scepter","vitality_potion","arcane_bomb"].includes(type))},
  armor:{label:"Armaduras",items:ITEM_TYPES.filter(type=>/(helmet|chestplate|leggings|boots)$/.test(type)||type==="glowstone_quiver")},
  food:{label:"Alimentos",items:ITEM_TYPES.filter(type=>["apple","bread","raw_mutton","raw_porkchop","raw_beef","raw_chicken","rotten_flesh","raw_fish"].includes(type))},
@@ -5611,6 +5635,7 @@ const inventoryModelPreview=createSkinPreview(document.getElementById('inventory
 // Modelo corporal em jogo: reutiliza a geometria UV da skin do editor para manter
 // o mesmo visual e aplica equipamentos como malhas independentes sobre o corpo.
 let thirdPersonView=false,playerVisualSignature='';
+const playerEquipmentOwnedMaterials=new Set();
 const playerVisual=new THREE.Group();
 const playerBody=inventoryModelPreview?.model.clone(true)||new THREE.Group();
 playerBody.scale.setScalar(.75);
@@ -5626,15 +5651,18 @@ function refreshPlayerEquipmentVisuals(){
  playerVisualSignature=signature;
  for(const child of [...playerEquipmentVisual.children]){
   playerEquipmentVisual.remove(child);
-  child.traverse(node=>{if(node.geometry)node.geometry.dispose();if(node.material&&!Array.isArray(node.material))node.material.dispose();else if(Array.isArray(node.material))node.material.forEach(material=>material.dispose());});
+  child.traverse(node=>{if(node.geometry)node.geometry.dispose();});
  }
+ for(const material of playerEquipmentOwnedMaterials)material.dispose();
+ playerEquipmentOwnedMaterials.clear();
+ // Os modelos de itens reutilizam materiais em cache; eles não pertencem a este grupo.
  const armorPalette={leather:0x9b6842,iron:0xb8c4cc,gold:0xe8c34b,diamond:0x58d6d0,ice:0x86dff5,glowstone:0xf5c65b,witch:0x7950a8,netherite:0x55505f};
  const addArmorPart=(type,size,position)=>{
   if(!type)return;
-  const material=new THREE.MeshLambertMaterial({color:armorPalette[type.split('_')[0]]||0x9ca3ad,emissive:armorPalette[type.split('_')[0]]||0x9ca3ad,emissiveIntensity:.08});
+  const material=new THREE.MeshLambertMaterial({color:armorPalette[type.split('_')[0]]||0x9ca3ad,emissive:armorPalette[type.split('_')[0]]||0x9ca3ad,emissiveIntensity:.08});playerEquipmentOwnedMaterials.add(material);
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),material);
   mesh.position.set(...position);mesh.castShadow=true;mesh.receiveShadow=true;playerEquipmentVisual.add(mesh);
-  const trim=new THREE.Mesh(new THREE.BoxGeometry(size[0]*.78,.035,size[2]*1.04),new THREE.MeshLambertMaterial({color:0x252b35}));
+  const trimMaterial=new THREE.MeshLambertMaterial({color:0x252b35});playerEquipmentOwnedMaterials.add(trimMaterial);const trim=new THREE.Mesh(new THREE.BoxGeometry(size[0]*.78,.035,size[2]*1.04),trimMaterial);
   trim.position.set(position[0],position[1]+size[1]*.22,position[2]);playerEquipmentVisual.add(trim);
  };
  const helmet=equippedArmor.helmet,chest=equippedArmor.chestplate,legs=equippedArmor.leggings,boots=equippedArmor.boots;
@@ -5642,14 +5670,14 @@ function refreshPlayerEquipmentVisuals(){
  if(chest&&chest!=='glowstone_quiver')addArmorPart(chest,[.57,.73,.34],[0,.96,0]);
  if(chest==='glowstone_quiver'){
   addArmorPart(chest,[.18,.55,.22],[.31,.98,-.04]);
-  const quiver=new THREE.Mesh(new THREE.BoxGeometry(.13,.44,.13),new THREE.MeshLambertMaterial({color:0xf3c96a}));
+  const quiverMaterial=new THREE.MeshLambertMaterial({color:0xf3c96a});playerEquipmentOwnedMaterials.add(quiverMaterial);const quiver=new THREE.Mesh(new THREE.BoxGeometry(.13,.44,.13),quiverMaterial);
   quiver.position.set(.31,1.05,.02);playerEquipmentVisual.add(quiver);
  }
  if(legs)addArmorPart(legs,[.57,.48,.34],[0,.38,0]);
  if(boots){addArmorPart(boots,[.29,.22,.38],[-.16,.1,0]);addArmorPart(boots,[.29,.22,.38],[.16,.1,0]);}
  const accessoryPositions={heart_pendant:[0,1.12,.205],ember_ring:[-.31,.83,.02],eagle_ring:[.31,.83,.02],aether_charm:[0,1.02,.22],miner_emblem:[0,1.35,.19],wind_relic:[0,1.12,-.2]};
  for(const slot of ACCESSORY_SLOT_NAMES){
-  const type=equippedAccessories[slot];if(!type)continue;
+  const type=equippedAccessories[slot];if(!isAccessoryItem(type))continue;
   const model=createItemModel(type),position=accessoryPositions[type]||[0,1,.2];
   model.position.set(...position);model.scale.setScalar(type.includes('ring')?.28:.42);
   model.rotation.y=slot==='relic'?Math.PI:0;
@@ -6221,9 +6249,9 @@ if(new URLSearchParams(location.search).has('test')){
     gameMode='creative';for(const slot of ACCESSORY_SLOT_NAMES)equippedAccessories[slot]=null;renderAccessorySlots();
     const root=$('accessoryEquipment'),cells=[...root.querySelectorAll('.armor-equipment-cell')],expected=ACCESSORY_SLOT_NAMES;
     const slots=cells.length===6&&cells.every((cell,index)=>cell.querySelector('button')?.dataset.accessorySlot===expected[index]&&cell.querySelector('button')?.dataset.dropTarget==='true');
-    const definitions=Object.keys(ACCESSORY_DEFINITIONS),registered=definitions.every(type=>ITEM_TYPES.includes(type)&&BLOCK_TYPES.includes(type)&&!!BLOCK_LABELS[type]);
+    const definitions=ACCESSORY_TYPES,registered=definitions.every(type=>ITEM_TYPES.includes(type)&&BLOCK_TYPES.includes(type)&&!!BLOCK_LABELS[type]&&isAccessoryItem(type)&&!!accessorySlotFor(type));
     const recipes=definitions.every(type=>CRAFTING_RECIPES.some(recipe=>recipe.output===type));
-    const creative=CREATIVE_CATEGORIES.accessories?.items.length===6&&definitions.every(type=>CREATIVE_CATEGORIES.accessories.items.includes(type));
+    const creative=CREATIVE_CATEGORIES.accessories?.items.length===definitions.length&&definitions.every(type=>CREATIVE_CATEGORIES.accessories.items.includes(type));
     const models=definitions.every(type=>{const model=createItemModel(type);let valid=false;model.traverse(node=>{if(node.isMesh)valid=true;node.geometry?.dispose();});return valid;});
     const icons=definitions.every(type=>renderItemIcon(type).startsWith('url(data:image/png'));
     const equipChecks=definitions.every(type=>equipAccessory(type,ACCESSORY_DEFINITIONS[type].slot==='ring'?'ring1':ACCESSORY_DEFINITIONS[type].slot,false));
