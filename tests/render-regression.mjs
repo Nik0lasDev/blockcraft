@@ -182,6 +182,10 @@ try {
   if (!armorSlotsAudit.fourSlots || !armorSlotsAudit.correctOrder || !armorSlotsAudit.dragDropTargets || !armorSlotsAudit.equippedArmorVisible || !armorSlotsAudit.accessibleNames) failures.push('Os espaços de armadura não estão completos, ordenados, acessíveis ou equipáveis por arraste.');
   console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
 
+  const accessoryAudit = await page.evaluate(() => window.__blockcraftTest.auditAccessorySystem());
+  if (!accessoryAudit.complete) failures.push('O sistema de acessórios está sem slots, itens, receitas, modelos, ícones ou efeitos funcionais.');
+  console.log('Accessory system regression:', JSON.stringify(accessoryAudit));
+
   const magicAudit = await page.evaluate(() => window.__blockcraftTest.auditMagicExpansion());
   if (!magicAudit.mageWeaponsRegistered || !magicAudit.mageRecipes || !magicAudit.mageStats || !magicAudit.mageConsumption || !magicAudit.mageCreative || !magicAudit.mageModels || !magicAudit.mageIcons) failures.push('As armas de mago não possuem registro, receitas, dano, consumo de minério, modelos ou ícones corretos.');
   if (!magicAudit.registered || !magicAudit.recipes || !magicAudit.balancedRecipes || !magicAudit.creativeCategory || !magicAudit.swordDamage || !magicAudit.swordDurability || !magicAudit.potionHealing || !magicAudit.bombDamage || !magicAudit.bombGravity || !magicAudit.bombModelDistinct || !magicAudit.models || !magicAudit.icons) failures.push('Os novos itens mágicos não possuem registro, receitas equilibradas, modelos, ícones ou efeitos corretos.');
