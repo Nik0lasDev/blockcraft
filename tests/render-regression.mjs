@@ -183,7 +183,7 @@ try {
   console.log('Armor equipment slots regression:', JSON.stringify(armorSlotsAudit));
 
   const accessoryAudit = await page.evaluate(() => window.__blockcraftTest.auditAccessorySystem());
-  if (!accessoryAudit.complete) failures.push('O sistema de acessórios está sem slots, itens, receitas, modelos, ícones ou efeitos funcionais.');
+  if (!accessoryAudit.complete || !accessoryAudit.ringStacking || !accessoryAudit.invalidSlotRejected) failures.push('O sistema de acessórios está sem slots, itens, receitas, modelos, ícones, efeitos ou validação correta dos espaços.');
   console.log('Accessory system regression:', JSON.stringify(accessoryAudit));
 
   const magicAudit = await page.evaluate(() => window.__blockcraftTest.auditMagicExpansion());
