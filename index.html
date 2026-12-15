@@ -589,7 +589,7 @@ firstPersonItem.scale.setScalar(.78);
 camera.add(firstPersonItem);
 const firstPersonOffhandArm=new THREE.Group();const offhandArmMesh=new THREE.Mesh(createFirstPersonArmGeometry([[32,52,4,12],[40,52,4,12],[36,48,4,4],[40,48,4,4],[36,52,4,12],[44,52,4,12]]),firstPersonOffhandArmMaterial);offhandArmMesh.position.set(0,-.18,0);offhandArmMesh.frustumCulled=false;offhandArmMesh.renderOrder=998;firstPersonOffhandArm.add(offhandArmMesh);firstPersonOffhandArm.position.set(-.39,-.48,-.78);firstPersonOffhandArm.rotation.set(-.08,.12,.32);camera.add(firstPersonOffhandArm);
 const firstPersonOffhand=new THREE.Group();firstPersonOffhand.position.set(-.42,-.46,-.78);firstPersonOffhand.scale.setScalar(.54);camera.add(firstPersonOffhand);let firstPersonOffhandType=null;
-function updateOffhandModel(){const type=BLOCK_TYPES.includes(offhandItem)?offhandItem:null;firstPersonOffhand.visible=started&&!dead&&!!type;firstPersonOffhandArm.visible=started&&!dead&&!!type;if(type===firstPersonOffhandType)return;for(const child of [...firstPersonOffhand.children]){firstPersonOffhand.remove(child);child.traverse(node=>{if(node.geometry)node.geometry.dispose();});}firstPersonOffhandType=type;if(!type)return;const model=createItemModel(type);model.traverse(node=>{if(!node.isMesh)return;const cv=m=>new THREE.MeshBasicMaterial({map:m.map||null,color:m.color||0xffffff,transparent:!!m.transparent,opacity:m.opacity??1,depthWrite:false,side:THREE.DoubleSide});node.material=Array.isArray(node.material)?node.material.map(cv):cv(node.material);node.frustumCulled=false;node.renderOrder=1001;});model.scale.setScalar(type==='shield'?.66:.46);model.position.set(0,-.045,0);firstPersonOffhand.add(model);}
+function updateOffhandModel(){const type=BLOCK_TYPES.includes(offhandItem)?offhandItem:null;firstPersonOffhand.visible=started&&!dead&&!thirdPersonView&&!!type;firstPersonOffhandArm.visible=started&&!dead&&!thirdPersonView&&!!type;if(type===firstPersonOffhandType)return;for(const child of [...firstPersonOffhand.children]){firstPersonOffhand.remove(child);child.traverse(node=>{if(node.geometry)node.geometry.dispose();});}firstPersonOffhandType=type;if(!type)return;const model=createItemModel(type);model.traverse(node=>{if(!node.isMesh)return;const cv=m=>new THREE.MeshBasicMaterial({map:m.map||null,color:m.color||0xffffff,transparent:!!m.transparent,opacity:m.opacity??1,depthWrite:false,side:THREE.DoubleSide});node.material=Array.isArray(node.material)?node.material.map(cv):cv(node.material);node.frustumCulled=false;node.renderOrder=1001;});model.scale.setScalar(type==='shield'?.66:.46);model.position.set(0,-.045,0);firstPersonOffhand.add(model);}
 
 let firstPersonItemType=null;
 let firstPersonSwing=0;
@@ -597,8 +597,8 @@ let firstPersonAction={type:null,elapsed:1,duration:.24};
 function triggerFirstPersonAction(type,duration=.24){firstPersonAction={type,elapsed:0,duration};firstPersonSwing=1;}
 function updateFirstPersonHeldItem(){
  const type=BLOCK_TYPES.includes(selected)?selected:null;
- firstPersonArm.visible=started&&!dead;
- firstPersonItem.visible=started&&!dead&&!!type;
+ firstPersonArm.visible=started&&!dead&&!thirdPersonView;
+ firstPersonItem.visible=started&&!dead&&!thirdPersonView&&!!type;
  if(type===firstPersonItemType)return;
  for(const child of [...firstPersonItem.children]){
   firstPersonItem.remove(child);
@@ -4525,6 +4525,7 @@ document.addEventListener('keydown',e=>{
  if(tradingOpen){if(k==='escape'||k==='v'){e.preventDefault();e.stopPropagation();closeVillagerTrade();}return;}
  if(chatOpen)return;
  if(k==='e'&&locked&&started){e.preventDefault();openInventory();return;}
+  if(k==='c'&&locked&&started){e.preventDefault();togglePlayerCamera();return;}
  if(k==='v'&&locked&&started){e.preventDefault();openNearbyVillagerTrade();return;}
  if(locked&&started&&hasGlowstoneQuiver()&&(k==='arrowup'||k==='arrowdown')&&!e.repeat){e.preventDefault();cycleArrowAmmo(k==='arrowup'?-1:1);return;}
  if(k==='r'&&locked&&started&&(selected==='bow'||BOW_STATS[selected])&&!hasGlowstoneQuiver()&&!e.repeat){e.preventDefault();cycleArrowAmmo();return;}
@@ -5605,7 +5606,71 @@ function createSkinPreview(canvas){
  skinPreviewInstances.push(instance);return instance;
 }
 const skinModelPreview=createSkinPreview(document.getElementById('skinModelPreview'));
+
 const inventoryModelPreview=createSkinPreview(document.getElementById('inventoryPlayer3D'));
+// Modelo corporal em jogo: reutiliza a geometria UV da skin do editor para manter
+// o mesmo visual e aplica equipamentos como malhas independentes sobre o corpo.
+let thirdPersonView=false,playerVisualSignature='';
+const playerVisual=new THREE.Group();
+const playerBody=inventoryModelPreview?.model.clone(true)||new THREE.Group();
+playerBody.scale.setScalar(.75);
+playerVisual.add(playerBody);
+const playerEquipmentVisual=new THREE.Group();
+playerVisual.add(playerEquipmentVisual);
+playerVisual.visible=false;
+scene.add(playerVisual);
+function refreshPlayerEquipmentVisuals(){
+ const signature=[...Object.entries(equippedArmor),...ACCESSORY_SLOT_NAMES.map(slot=>[slot,equippedAccessories[slot]])].map(entry=>entry.join(':')).join('|');
+ if(signature===playerVisualSignature)return;
+ playerVisualSignature=signature;
+ for(const child of [...playerEquipmentVisual.children]){
+  playerEquipmentVisual.remove(child);
+  child.traverse(node=>{if(node.geometry)node.geometry.dispose();if(node.material&&!Array.isArray(node.material))node.material.dispose();else if(Array.isArray(node.material))node.material.forEach(material=>material.dispose());});
+ }
+ const armorPalette={leather:0x9b6842,iron:0xb8c4cc,gold:0xe8c34b,diamond:0x58d6d0,ice:0x86dff5,glowstone:0xf5c65b,witch:0x7950a8,netherite:0x55505f};
+ const addArmorPart=(type,size,position)=>{
+  if(!type)return;
+  const material=new THREE.MeshLambertMaterial({color:armorPalette[type.split('_')[0]]||0x9ca3ad,emissive:armorPalette[type.split('_')[0]]||0x9ca3ad,emissiveIntensity:.08});
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),material);
+  mesh.position.set(...position);mesh.castShadow=true;mesh.receiveShadow=true;playerEquipmentVisual.add(mesh);
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(size[0]*.78,.035,size[2]*1.04),new THREE.MeshLambertMaterial({color:0x252b35}));
+  trim.position.set(position[0],position[1]+size[1]*.22,position[2]);playerEquipmentVisual.add(trim);
+ };
+ const helmet=equippedArmor.helmet,chest=equippedArmor.chestplate,legs=equippedArmor.leggings,boots=equippedArmor.boots;
+ if(helmet)addArmorPart(helmet,[.55,.55,.55],[0,1.56,0]);
+ if(chest&&chest!=='glowstone_quiver')addArmorPart(chest,[.57,.73,.34],[0,.96,0]);
+ if(chest==='glowstone_quiver'){
+  addArmorPart(chest,[.18,.55,.22],[.31,.98,-.04]);
+  const quiver=new THREE.Mesh(new THREE.BoxGeometry(.13,.44,.13),new THREE.MeshLambertMaterial({color:0xf3c96a}));
+  quiver.position.set(.31,1.05,.02);playerEquipmentVisual.add(quiver);
+ }
+ if(legs)addArmorPart(legs,[.57,.48,.34],[0,.38,0]);
+ if(boots){addArmorPart(boots,[.29,.22,.38],[-.16,.1,0]);addArmorPart(boots,[.29,.22,.38],[.16,.1,0]);}
+ const accessoryPositions={heart_pendant:[0,1.12,.205],ember_ring:[-.31,.83,.02],eagle_ring:[.31,.83,.02],aether_charm:[0,1.02,.22],miner_emblem:[0,1.35,.19],wind_relic:[0,1.12,-.2]};
+ for(const slot of ACCESSORY_SLOT_NAMES){
+  const type=equippedAccessories[slot];if(!type)continue;
+  const model=createItemModel(type),position=accessoryPositions[type]||[0,1,.2];
+  model.position.set(...position);model.scale.setScalar(type.includes('ring')?.28:.42);
+  model.rotation.y=slot==='relic'?Math.PI:0;
+  model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+  playerEquipmentVisual.add(model);
+ }
+}
+function updatePlayerVisual(){
+ refreshPlayerEquipmentVisuals();
+ playerVisual.visible=started&&!dead&&thirdPersonView;
+ playerVisual.position.set(player.x,player.y,player.z);
+ playerVisual.rotation.y=player.yaw;
+}
+function togglePlayerCamera(){
+ thirdPersonView=!thirdPersonView;
+ firstPersonArm.visible=!thirdPersonView&&started&&!dead;
+ firstPersonItem.visible=!thirdPersonView&&started&&!dead&&!!selected;
+ firstPersonOffhandArm.visible=!thirdPersonView&&started&&!dead&&!!offhandItem;
+ firstPersonOffhand.visible=!thirdPersonView&&started&&!dead&&!!offhandItem;
+ notify(thirdPersonView?'Câmera em terceira pessoa':'Câmera em primeira pessoa');
+}
+
 const inventoryZoomIn=document.getElementById('inventoryZoomIn'),inventoryZoomOut=document.getElementById('inventoryZoomOut'),inventoryZoomReset=document.getElementById('inventoryZoomReset');
 const updateInventoryZoomLabel=()=>{if(inventoryZoomReset&&inventoryModelPreview)inventoryZoomReset.textContent=Math.round(inventoryModelPreview.getZoom()*100)+'%';};
 inventoryZoomIn?.addEventListener('click',()=>{inventoryModelPreview?.setZoom((inventoryModelPreview?.getZoom()||1)*1.2);updateInventoryZoomLabel();});
@@ -5660,7 +5725,7 @@ function animate(now){
  }
  const coords=$("coords");
  if(coords){coords.classList.toggle('hidden',!gameSettings.coordinates);coords.textContent=`XYZ: ${player.x.toFixed(1)} / ${player.y.toFixed(1)} / ${player.z.toFixed(1)}`;}
- updateFirstPersonArm();updateOffhandModel();
+ updateFirstPersonArm();updateOffhandModel();updatePlayerVisual();
  const wandCharging=locked&&magicCharging&&(selected==='magic_wand'||selected==='diamond_magic_wand');
  const swingTarget=locked&&miningPointerHeld&&!wandCharging?1:0;
  firstPersonSwing+=(swingTarget-firstPersonSwing)*Math.min(1,dt*14);
