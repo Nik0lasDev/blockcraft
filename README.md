@@ -48,11 +48,27 @@ As imagens desta apresentação são artes conceituais que representam a direç�
 - **Mundos e sementes:** crie e selecione mundos usando identificadores (*seeds*).
 - **Sobrevivência:** acompanhe indicadores de vida e fome durante a partida.
 - **Inventário e barra rápida:** organize materiais e selecione itens para usar.
+- **Equipamento e acessórios:** quatro peças de armadura e seis espaços de acessórios com bônus próprios.
 - **Criação de itens:** utilize a interface de receitas e bancada de criação.
 - **Personalização:** edite a aparência do personagem com o editor de skin.
 - **Interface de jogo:** menus, configurações, inventário, chat e indicadores de posição.
 
 Os recursos e o equilíbrio das mecânicas podem mudar conforme o desenvolvimento avança.
+
+## Sistema de acessórios
+
+O inventário possui seis espaços independentes: amuleto, dois anéis, talismã, insígnia e relíquia. Clique em um acessório no inventário para equipá-lo; arraste-o até o espaço correspondente ou use o botão direito no espaço equipado para removê-lo.
+
+| Acessório | Efeito |
+|---|---|
+| Pingente Vital | +10 de vida máxima e +1 de defesa |
+| Anel da Brasa | +12% de dano corpo a corpo |
+| Anel do Olhar | +12% de dano com arcos e +5% de chance crítica |
+| Talismã de Éter | +15% de dano mágico e recarga de mana 20% mais rápida |
+| Insígnia do Escavador | Mineração 25% mais rápida |
+| Relíquia dos Ventos | +12% de velocidade e +10% de impulso no salto |
+
+Os dois espaços de anel aceitam qualquer anel, inclusive duas unidades do mesmo tipo. Os bônus são somados. Os acessórios permanecem equipados ao salvar e carregar o mundo.
 
 ## Como jogar
 
