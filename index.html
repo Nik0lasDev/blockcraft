@@ -6727,8 +6727,21 @@ if(new URLSearchParams(location.search).has('test')){
   },
   
   auditNonBlockItemModels(){
-   const items=ITEM_TYPES.map(type=>{const model=createItemModel(type);let meshes=0;model.traverse(node=>{if(node.isMesh){meshes++;node.geometry?.dispose();}});return {type,meshes,genericFallback:!!model.userData.genericFallback};});
-   return {total:items.length,missing:items.filter(item=>!item.meshes).map(item=>item.type),genericFallbacks:items.filter(item=>item.genericFallback).map(item=>item.type),complete:items.every(item=>item.meshes>0&&!item.genericFallback)};
+   const items=ITEM_TYPES.map(type=>{
+    const model=createItemModel(type);let meshes=0,hasTexture=false;
+    model.traverse(node=>{
+     if(!node.isMesh)return;
+     meshes++;
+     for(const material of Array.isArray(node.material)?node.material:[node.material]){
+      const map=material?.map,image=map?.image;
+      if(map?.isTexture&&image&&(image.width||image.videoWidth||0)>0)hasTexture=true;
+     }
+     node.geometry?.dispose();
+    });
+    return {type,meshes,hasTexture,genericFallback:!!model.userData.genericFallback};
+   });
+   const missingTextures=items.filter(item=>!item.hasTexture).map(item=>item.type);
+   return {total:items.length,missing:items.filter(item=>!item.meshes).map(item=>item.type),genericFallbacks:items.filter(item=>item.genericFallback).map(item=>item.type),missingTextures,texturedModels:items.length-missingTextures.length,complete:items.every(item=>item.meshes>0&&item.hasTexture&&!item.genericFallback)};
   },
   auditBossEntranceAnimations(){
    const created=[],entryKinds=[];
