@@ -3538,18 +3538,18 @@ function generateBiomeStructures(chunk){
    chest(2,surface+8,2);chest(5,surface+8,5);
    for(const [dx,dz] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.pillar(x+dx,surface+1,z+dz,8,stone);put(dx,surface+9,dz,"glowstone");}
    for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)+Math.abs(dz)<=4)put(dx,surface+10,dz,"glass");
+   b.commit();
+   // Reforça a escada após a geração do terreno natural, ainda dentro do plano atual.
+   if(kind==="dungeon"){
+    for(let step=0;step<4;step++){
+     const stairX=x+5-step,stairY=surface-1-step,owner=chunks.get(chunkKey(chunkCoord(stairX),chunkCoord(z)));
+     if(owner!==chunk)continue;
+     for(const clearY of [stairY+1,stairY+2]){const id=key(stairX,clearY,z),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}}
+     addLoadedBlock(chunk,stairX,stairY,z,stone);
+    }
+    for(const clearY of [surface,surface+1]){const id=key(x+5,clearY,z),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}}
+   }
   }
- }
- b.commit();
- // Reforça a escada após a geração do terreno natural para impedir que a entrada fique coberta.
- if(kind==="dungeon"){
-  for(let step=0;step<4;step++){
-   const stairX=x+5-step,stairY=surface-1-step,owner=chunks.get(chunkKey(chunkCoord(stairX),chunkCoord(z)));
-   if(owner!==chunk)continue;
-   for(const clearY of [stairY+1,stairY+2]){const id=key(stairX,clearY,z),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}}
-   addLoadedBlock(chunk,stairX,stairY,z,stone);
-  }
-  for(const clearY of [surface,surface+1]){const id=key(x+5,clearY,z),existing=blocks.get(id);if(existing?.chunkKey===chunk.key){blocks.delete(id);chunk.blockKeys.delete(id);}}
  }
 }
 function generateStructureBlocks(chunk){
