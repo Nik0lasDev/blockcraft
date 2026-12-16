@@ -3151,7 +3151,7 @@ function structurePlanForCell(cellX,cellZ){
  const z=cellZ*112+18+Math.floor((hash2(cellX-811,cellZ+419)+1)*38);
  if(Math.hypot(x,z)<34)return null;
  const biome=biomeAt(x,z),surface=terrainHeight(x,z);
- if(villagePlanAt(x,z)||riverProfileAt(x,z)||isNearRiverWater(x,z,8))return null;
+ if(villagePlanAt(x,z)||riverProfileAt(x,z)||isNearRiverWater(x,z,8)||caveEntranceDistance(x,z)<=18)return null;
  let low=Infinity,high=-Infinity;
  for(const [dx,dz] of [[-7,-7],[-7,7],[7,-7],[7,7],[0,0]]){const h=terrainHeight(x+dx,z+dz);low=Math.min(low,h);high=Math.max(high,h);}
  if(high-low>3)return null;
@@ -3214,7 +3214,7 @@ function generateBiomeStructures(chunk){
    }
    // Escadarias são escavadas depois de todos os pisos para que o nível seguinte não as bloqueie.
    for(let level=0;level<4;level++){const y=surface+1+level*4;for(let step=0;step<4;step++){const stairX=-3+step,stairY=y+1+step;clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);clear(stairX,stairY+3,0);put(stairX,stairY,0,"wood");}}
-   for(let h=0;h<4;h++)put(0,surface+18+h,0,h===3?"glowstone":"wood");
+   for(let h=0;h<4;h++)put(2,surface+18+h,0,h===3?"glowstone":"wood");
    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.max(Math.abs(dx),Math.abs(dz))===5&&(dx+dz)%2===0)put(dx,surface+18,dz,stone);
    chest(2,surface+18,2);
   }else{
@@ -3375,7 +3375,7 @@ function generateChunk(cx,cz){
     const isEntranceChamber=entranceDistance<=6&&entranceDepth>18&&entranceDepth<=27;
     if(isEntranceOpening||isEntranceChamber)type=null;
     else if(y===0)type="bedrock";
-    else if(y===height)type=riverSurface!==null||riverProfile?.bank?"gravel":["desert","badlands","salt"].includes(biome)?"sand":biome==="snowy"?"snow":["swamp","fungal"].includes(biome)?"coarse_dirt":biome==="cinder"?"gravel":biome==="mountains"?(height>=(WORLD_PRESETS[worldPreset]||WORLD_PRESETS.classic).base+18?"snow":height>=(WORLD_PRESETS[worldPreset]||WORLD_PRESETS.classic).base+9?"stone":"grass"):"grass";
+    else if(y===height)type=biome==="fungal"?"coarse_dirt":riverSurface!==null||riverProfile?.bank?"gravel":["desert","badlands","salt"].includes(biome)?"sand":biome==="snowy"?"snow":biome==="swamp"?"coarse_dirt":biome==="cinder"?"gravel":biome==="mountains"?(height>=(WORLD_PRESETS[worldPreset]||WORLD_PRESETS.classic).base+18?"snow":height>=(WORLD_PRESETS[worldPreset]||WORLD_PRESETS.classic).base+9?"stone":"grass"):"grass";
     else if(y>=height-3)type=["desert","badlands","salt"].includes(biome)?(y>=height-2?"sand":"sandstone"):biome==="cinder"?(y>=height-2?"gravel":"stone"):["fungal","swamp"].includes(biome)?"coarse_dirt":"dirt";
     else type=generatedUndergroundBlock(x,y,z,height,biome,entranceDistance);
     if(y>=2&&y<=5&&hash2(x+811,z-199)>.997)type='lava';
