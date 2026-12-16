@@ -4299,8 +4299,19 @@ function craftCurrentRecipe(){
 function openInventory(fromCraftingTable=false){
  if(!started||inventoryOpen||chatOpen||!locked)return;
  craftingGridSize=fromCraftingTable?3:2;craftingItems.fill(null);craftingSlotCounts.fill(0);craftingCursor=null;
- inventoryOpen=true;$("hotbar").classList.add("inventory-open");keys.clear();resetMining();setInventoryTab("inventory");
+ inventoryOpen=true;$("hotbar").classList.add("inventory-open");keys.clear();resetMining();
+ // Exibe a interface antes de renderizar: uma falha de conteúdo nunca pode
+ // deixar o jogador sem controle e com o inventário invisível.
  $("inventoryScreen").classList.remove("hidden");document.exitPointerLock?.();
+ try{
+  setInventoryTab("inventory");
+ }catch(error){
+  console.error("Falha ao renderizar inventário:",error);
+  const hint=$("inventoryFooterHint");
+  if(hint)hint.textContent="Falha ao carregar os itens. Feche e tente novamente.";
+  const grid=$("inventoryGrid");
+  if(grid)grid.replaceChildren();
+ }
 }
 function closeInventory(){
  if(!inventoryOpen)return;
@@ -5914,6 +5925,15 @@ if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
   pauseAnimation:true,
   auditInventoryStacking(){const stacks=inventoryStackCounts(130);return {stacks,split:stacks.length===3&&stacks[0]===64&&stacks[1]===64&&stacks[2]===2,totalPreserved:stacks.reduce((sum,count)=>sum+count,0)===130,empty:inventoryStackCounts(0).length===0,stackLimit:INVENTORY_STACK_LIMIT};},
+  auditInventoryOpen(){
+   const screen=$('inventoryScreen'),grid=$('inventoryGrid'),previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,search:$('creativeSearch').value,hidden:screen.classList.contains('hidden')};
+   try{
+    gameMode='survival';inventoryOpen=true;creativeCategory='all';$('creativeSearch').value='';screen.classList.remove('hidden');setInventoryTab('inventory');
+    const bounds=screen.getBoundingClientRect();
+    return {visible:!screen.classList.contains('hidden')&&bounds.width>0&&bounds.height>0,gridRendered:grid.children.length>=27,gridSlots:grid.children.length,armorRoot:!!$('armorEquipment'),accessoryRoot:!!$('accessoryEquipment')};
+   }catch(error){return {visible:!screen.classList.contains('hidden'),gridRendered:false,error:error?.stack||String(error)};}
+   finally{gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;$('creativeSearch').value=previous.search;setInventoryTab(previous.inventoryTab);if(previous.hidden)screen.classList.add('hidden');else screen.classList.remove('hidden');}
+  },
   auditHitboxes(){
    const box={minX:-.3,minY:0,minZ:-.3,maxX:.3,maxY:1.8,maxZ:.3},start=new THREE.Vector3(-2,.9,0),end=new THREE.Vector3(2,.9,0),outsideStart=new THREE.Vector3(-2,2.2,0),outsideEnd=new THREE.Vector3(2,2.2,0);
    const zombie={type:'zombie',baby:false,mesh:{position:new THREE.Vector3(0,0,0),scale:new THREE.Vector3(1,1,1)}},mobBox=getMobHitbox(zombie);
