@@ -4128,7 +4128,8 @@ function renderInventoryGrid(){
  if(creativeSearch){creativeSearch.hidden=inventoryTab!=="inventory";creativeSearch.placeholder=creativeMode?"Buscar entre todos os itens...":"Buscar no inventário...";}
  const sourceItems=creativeMode?(creativeCategory==="all"?[...PLACEABLE_BLOCK_TYPES,...ITEM_TYPES]:(CREATIVE_CATEGORIES[creativeCategory]?.items||CREATIVE_CATEGORIES.blocks.items)):allItems;
  const items=query?sourceItems.filter(type=>(BLOCK_LABELS[type]||type).toLocaleLowerCase("pt-BR").includes(query)||type.toLocaleLowerCase("pt-BR").includes(query)):sourceItems;
- const summary=$("inventorySummary");
+ const summary=$("inventorySummary"),sortButton=$("sortInventoryButton");
+ if(sortButton)sortButton.hidden=creativeMode;
  if(summary){const stacks=items.reduce((total,type)=>total+(creativeMode?1:inventoryStackCounts(inventory[type]).length),0);summary.textContent=creativeMode?items.length+" itens":items.length+" tipos · "+stacks+" pilhas";}
  const displayItems=inventoryTab==="inventory"&&gameMode==="survival"
   ?[...items.flatMap(type=>inventoryStackCounts(inventory[type]).map(count=>({type,count}))),...Array(Math.max(0,27-items.reduce((total,type)=>total+inventoryStackCounts(inventory[type]).length,0))).fill(null)]
