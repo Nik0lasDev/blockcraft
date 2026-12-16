@@ -3379,10 +3379,9 @@ function generateNetherTerrain(chunk){
     const obsidianLayer=depth===1&&(hash2(x+701,z-1901)>.965);
     addLoadedBlock(chunk,x,y,z,oreLayer?'netherite_ore':obsidianLayer?'obsidian':'netherrack');
    }
-  }else{
-   // Bacias de lava interrompem o piso e criam abismos atravessáveis.
-   addLoadedBlock(chunk,x,NETHER_LAVA_LEVEL,z,'lava');
   }
+  // Mar de lava contínuo sob todas as ilhas; a superfície fixa não entra na simulação de fluidos.
+  addLoadedBlock(chunk,x,NETHER_LAVA_LEVEL,z,'lava');
   // Pilares naturais ligam teto e chão em pontos espaçados, criando marcos verticais.
   if(hasFloor&&!spawnIsland&&netherPillarAt(x,z)){
    for(let y=NETHER_CEILING_TOP-3;y>floorY;y--)addLoadedBlock(chunk,x,y,z,'netherrack');
