@@ -3120,6 +3120,7 @@ function generateBiomeStructures(chunk){
   const chest=(dx,y,dz)=>{const wx=x+dx,wz=z+dz,wy=y;put(dx,y,dz,"wood_crate");structureLootChestIds.add(key(wx,wy,wz));if(kind==="sepulcher"&&dx===-4&&dz===4)sepulcherKeyChestIds.add(key(wx,wy,wz));};
   const stone=plan.biome==="desert"||plan.biome==="badlands"?"sandstone":plan.biome==="snowy"?"ice":"stone_bricks";
   if(kind==="sepulcher"){
+   // Câmara de progressão do Vigia preservada para manter chave, altar e chefe compatíveis.
    const floorY=surface-14;if(floorY<2)continue;
    floor(floorY,8,stone);floor(floorY+8,8,stone);
    for(let dx=-7;dx<=7;dx++)for(let dz=-7;dz<=7;dz++)for(let h=1;h<=7;h++)clear(dx,floorY+h,dz);
@@ -3130,67 +3131,54 @@ function generateBiomeStructures(chunk){
    for(let step=0;step<12;step++){const stairX=7-step,stairY=surface-1-step;clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);put(stairX,stairY,stone);}
    for(let dx=-2;dx<=2;dx++){put(dx,floorY+1,-8,stone);put(dx,floorY+1,8,stone);}
   }else if(kind==="dungeon"){
-   // Three underground chambers; the untouched surface layer is the roof of level one.
+   // Arquivo Enterrado: três galerias, nichos de consulta e passagens verticais.
    for(let level=0;level<3;level++){
-    const y=surface-4-level*4,r=6-level;
-    floor(y,r,stone);
+    const y=surface-4-level*4,r=6-level;floor(y,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
     wall(y+1,r,stone);wall(y+2,r,stone);wall(y+3,r,stone);
-    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)if((dx+dz+level)%7===0)put(dx,y+1,dz,"glowstone");
-    if(level>0)for(let step=0;step<4;step++){
-     const stairX=-r+2+step;
-     clear(stairX,y+4,-r+1);
-     put(stairX,y+1+step,-r+1,"cobblestone");
+    for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++){
+     if((Math.abs(dx)===r-1||Math.abs(dz)===r-1)&&((dx+dz+level)%3===0))put(dx,y+1,dz,"mossy_cobblestone");
+     if((dx*dx+dz*dz)%17===0)put(dx,y+3,dz,"glowstone");
     }
-    if(level===0){
-     // A narrow descending stair cuts through the natural surface roof.
-     for(let step=0;step<4;step++){
-      const stairX=5-step,stairY=surface-1-step;
-      clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);
-      put(stairX,stairY,0,stone);
-     }
-    }
+    for(const side of [-1,1]){const shelfX=side*(r-1);for(let dz=-2;dz<=2;dz++)put(shelfX,y+1,dz,"lectern");put(side*(r-2),y+1,0,"wood_crate");}
+    if(level>0)for(let step=0;step<4;step++){const stairX=-r+2+step;clear(stairX,y+4,-r+1);put(stairX,y+1+step,-r+1,"cobblestone");}
+    if(level===0)for(let step=0;step<4;step++){const stairX=5-step,stairY=surface-1-step;clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);put(stairX,stairY,stone);}
     if(level<2){chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);}else chest(0,y+1,0);
    }
+   for(const [dx,dz] of [[-5,-5],[5,-5],[-5,5],[5,5]])b.pillar(x+dx,surface-15,z+dz,3,stone);
   }else if(kind==="tower"){
-   floor(surface+1,5,stone);
+   // Observatório dos Ventos: mirantes elevados, janelas panorâmicas e núcleo de observação.
+   floor(surface+1,6,stone);
    for(let level=0;level<4;level++){
-    const y=surface+1+level*4,r=5-level*.45;
-    for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)for(let h=1;h<=3;h++)clear(dx,y+h,dz);
-    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)for(let h=1;h<=3;h++)put(dx,y+h,dz,stone);
-    if(level===0){clear(0,y+1,5);clear(0,y+2,5);put(0,surface+1,6,"cobblestone");}
-    // Narrow glass windows make each tower floor readable from the outside.
-    for(const [wx,wz] of [[-5,0],[5,0],[0,-5],[-2,5],[2,5]]){
-     clear(wx,y+2,wz);put(wx,y+2,wz,"glass");
+    const y=surface+1+level*4;
+    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)for(let h=1;h<=3;h++)if(Math.abs(dx)<=4&&Math.abs(dz)<=4)clear(dx,y+h,dz);
+    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.abs(dx)===5||Math.abs(dz)===5)for(let h=1;h<=3;h++){
+     const window=((Math.abs(dx)===5&&dz%2===0)||(Math.abs(dz)===5&&dx%2===0))&&h===2;put(dx,y+h,dz,window?"glass":stone);
     }
+    if(level===0){clear(0,y+1,5);clear(0,y+2,5);put(0,surface+1,6,"cobblestone");}
     floor(y+4,5,stone);clear(0,y+4,0);
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
     for(let step=0;step<4;step++){const stairX=-3+step;clear(stairX,y+4,0);put(stairX,y+1+step,0,"wood");}
+    for(const [dx,dz] of [[-4,-4],[4,-4],[-4,4],[4,4]])put(dx,y+2,dz,"glowstone");
     if(level===1||level===2)chest(level===1?-3:3,y+1,level===1?2:-2);
    }
+   for(let h=0;h<4;h++)put(0,surface+18+h,0,h===3?"glowstone":"wood");
+   for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.max(Math.abs(dx),Math.abs(dz))===5&&(dx+dz)%2===0)put(dx,surface+18,dz,stone);
    chest(2,surface+18,2);
-   for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if((Math.abs(dx)===5||Math.abs(dz)===5)&&(dx+dz)%2===0)put(dx,surface+18,dz,stone);
   }else{
+   // Santuário Prismático: pátios em terraços, colunatas transparentes e foco central.
    for(let room=0;room<3;room++){
-    const y=surface+1+room*3,r=7-room;
-    floor(y,r,stone);
+    const y=surface+1+room*3,r=7-room;floor(y,r,stone);
     for(let dx=-r+1;dx<r;dx++)for(let dz=-r+1;dz<r;dz++)for(let h=1;h<=2;h++)clear(dx,y+h,dz);
     wall(y+1,r,stone);wall(y+2,r,stone);
     if(room===0){clear(0,y+1,r);clear(0,y+2,r);put(0,surface+1,r+1,"cobblestone");}
-    put(0,y+2,0,"glowstone");
-    if(room<2)chest(room===0?-5:5,y+1,room===0?4:-4);
+    for(const [dx,dz] of [[-r+1,-r+1],[r-1,-r+1],[-r+1,r-1],[r-1,r-1]]){put(dx,y+1,dz,"glass");put(dx,y+2,dz,"glass");}
+    put(0,y+2,0,"glowstone");if(room<2)chest(room===0?-5:5,y+1,room===0?4:-4);
    }
-   // Three-step staircases pass through openings in the next floor.
-   for(let room=0;room<2;room++){
-    const y=surface+1+room*3;
-    for(let step=0;step<3;step++){
-     const stairX=-2+step;
-     clear(stairX,y+3,0);
-     put(stairX,y+1+step,0,stone);
-    }
-   }
+   for(let room=0;room<2;room++){const y=surface+1+room*3;for(let step=0;step<3;step++){const stairX=-2+step;clear(stairX,y+3,0);put(stairX,y+1+step,0,stone);}}
    chest(2,surface+8,2);chest(5,surface+8,5);
-   for(const [dx,dz] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.pillar(x+dx,surface+1,z+dz,8,stone);put(dx, surface+9,dz,"glowstone");}
+   for(const [dx,dz] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.pillar(x+dx,surface+1,z+dz,8,stone);put(dx,surface+9,dz,"glowstone");}
+   for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)+Math.abs(dz)<=4)put(dx,surface+10,dz,"glass");
   }
  }
  b.commit();
@@ -4399,7 +4387,7 @@ function commandHelp(){
  addChatLine('JOGADOR: /gamemode survival|creative · /tp x y z · /spawn · /speed valor · /jump valor · /heal');
  addChatLine('ITENS: /give <item> [quantidade] · /summon <criatura> [x y z] · /kill [tipo|@e]');
  addChatLine('MUNDO: /seed · /world info|seed <texto>|preset <tipo> · /time set day|night|noon|midnight');
- addChatLine('EXPLORAÇÃO: /locate <dungeon|torre|templo|sepulcro> [nearest] · /find <estrutura> — encontra a mais próxima.');
+ addChatLine('EXPLORAÇÃO: /locate <arquivo|observatorio|santuario|sepulcro> [nearest] · /find <estrutura> — encontra a mais próxima.');
  addChatLine('BLOCOS: /setblock x y z <bloco> · /fill x1 y1 z1 x2 y2 z2 <bloco> (máximo 512 blocos)');
  addChatLine('JOGADOR: /player spawn|tp x y z|speed valor|jump valor · /w = /world · /p = /player');
  addChatLine('Utilize IDs em inglês, como diamond, stone, zombie, iron_golem e wooden_pickaxe.');
@@ -4414,7 +4402,7 @@ function runCommand(raw){
  const presetNames=Object.keys(WORLD_PRESETS);
  if(root==='help'||root==='?'){commandHelp();return;}
  if(root==='locate'||root==='find'||root==='localizar'){
-  const aliases={dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',torre:'tower',tower:'tower',towers:'tower',templo:'temple',temples:'temple',sepulcro:'sepulcher',sepulcher:'sepulcher',camara:'sepulcher',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
+  const aliases={arquivo:'dungeon',archive:'dungeon',dungeon:'dungeon',dungeons:'dungeon',masmorra:'dungeon',masmorras:'dungeon',observatorio:'tower',observatory:'tower',torre:'tower',tower:'tower',santuario:'temple',sanctuary:'temple',templo:'temple',temples:'temple',sepulcro:'sepulcher',sepulcher:'sepulcher',camara:'sepulcher',estrutura:'all',estruturas:'all',structure:'all',structures:'all'};
   const normalizedArgs=args.map(v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
   const requested=normalizedArgs.find(v=>!['nearest','near','closest','proxima','proximo','mais','menos','ou','perto','prox','+','-'].includes(v));
   const target=aliases[requested];
