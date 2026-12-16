@@ -3383,7 +3383,7 @@ function generateChunk(cx,cz){
    if(riverSurface!==null){for(let waterY=height+1;waterY<=riverSurface;waterY++)if(!blocks.has(key(x,waterY,z)))addLoadedBlock(chunk,x,waterY,z,'water');}
    if(biome==="snowy"&&height>0&&riverSurface===null&&!blocks.has(key(x,height+1,z))&&hash2(x+71,z-93)>.25){const layers=Math.max(1,Math.min(5,1+Math.floor((hash2(x-317,z+191)+1)*2.5)));addLoadedBlock(chunk,x,height+1,z,"snow_layer_"+layers);}
    if(biome==="salt"&&!isNearRiverWater(x,z,1)&&hash2(x-517,z+211)>.994)addLoadedBlock(chunk,x,height+1,z,"clay");
-    if(biome==="cinder"&&hash2(x+1701,z-1207)>.997)addLoadedBlock(chunk,x,height+1,z,"mossy_cobblestone");
+    if(biome==="cinder"&&hash2(x+1701,z-1207)>.997){addLoadedBlock(chunk,x,height+1,z,"obsidian");if(hash2(x-901,z+211)>.45)addLoadedBlock(chunk,x,height+2,z,"obsidian");}
     if(biome==="desert"&&!isNearRiverWater(x,z,1)&&hash2(x-517,z+211)>.985){
     for(let h=1;h<=2+(Math.abs(Math.floor(hash2(x,z)*1000))%2);h++)addLoadedBlock(chunk,x,height+h,z,"cactus");
    }
@@ -3410,6 +3410,7 @@ function generateChunk(cx,cz){
    }
    const crown=ground+trunkHeight;
    if(dx===0&&dz===0)addLoadedBlock(chunk,x,crown+1,z,'leaves');
+    if(dx===0&&dz===0&&biome==="fungal"&&hash2(baseX+1301,baseZ-907)>.42)addLoadedBlock(chunk,x,crown+1,z,"glowstone");
    for(const layer of [-1,0,1]){
     const radius=layer===1?1:2;
     if(spread>radius|| (dx===0&&dz===0))continue;
