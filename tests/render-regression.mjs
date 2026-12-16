@@ -29,8 +29,13 @@ try {
   if (!inventoryStacksAudit.split || !inventoryStacksAudit.totalPreserved || !inventoryStacksAudit.empty || inventoryStacksAudit.stackLimit !== 64) failures.push('O inventário não divide corretamente quantidades em pilhas de até 64: ' + JSON.stringify(inventoryStacksAudit));
   console.log('Inventory stacking regression:', JSON.stringify(inventoryStacksAudit));
   const inventoryOpenAudit = await page.evaluate(() => window.__blockcraftTest.auditInventoryOpen());
-  if (!inventoryOpenAudit.keyTriggered || !inventoryOpenAudit.inventoryOpen || !inventoryOpenAudit.visible || !inventoryOpenAudit.gridRendered || !inventoryOpenAudit.armorRoot || !inventoryOpenAudit.accessoryRoot) failures.push('A interface do inventário não abre ou não renderiza todos os painéis: ' + JSON.stringify(inventoryOpenAudit));
+  if (!inventoryOpenAudit.complete) failures.push('O ciclo de abrir, renderizar, navegar e fechar o inventário falhou em sobrevivência ou criativo: ' + JSON.stringify(inventoryOpenAudit));
   console.log('Inventory open/render regression:', JSON.stringify(inventoryOpenAudit));
+  await page.setViewportSize({ width: 390, height: 844 });
+  const inventoryMobileAudit = await page.evaluate(() => window.__blockcraftTest.auditInventoryOpen());
+  if (!inventoryMobileAudit.complete) failures.push('O inventário não funciona integralmente no layout móvel: ' + JSON.stringify(inventoryMobileAudit));
+  console.log('Inventory mobile regression:', JSON.stringify(inventoryMobileAudit));
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   const hitboxAudit = await page.evaluate(() => window.__blockcraftTest.auditHitboxes());
   for (const key of ['playerHeightMatchesMovement', 'playerProjectileSweep', 'mobBoxValid', 'mobProjectileSweep', 'sweepRejectsMiss', 'allMobDimensionsValid']) {
