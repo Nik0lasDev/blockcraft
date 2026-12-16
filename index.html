@@ -5930,9 +5930,8 @@ if(new URLSearchParams(location.search).has('test')){
    this.pointerLockTestState={started,locked,chatOpen,inventoryOpen,gameMode,hidden:$('inventoryScreen').classList.contains('hidden'),startHidden:$('startScreen').classList.contains('hidden'),pauseHidden:$('pauseScreen').classList.contains('hidden'),hudHidden:$('hud').classList.contains('hidden'),crosshairHidden:$('crosshair').classList.contains('hidden'),bodyGameActive:document.body.classList.contains('game-active')};
    started=true;dead=false;chatOpen=false;inventoryOpen=false;gameMode='survival';
    $('inventoryScreen').classList.add('hidden');$('startScreen').classList.add('hidden');$('pauseScreen').classList.add('hidden');$('hud').classList.remove('hidden');$('crosshair').classList.remove('hidden');document.body.classList.add('game-active');
-   const trigger=document.createElement('button');trigger.id='inventoryPointerLockTestStart';trigger.type='button';trigger.textContent='INICIAR TESTE DE MOUSE';trigger.style.cssText='position:fixed;top:12px;left:12px;z-index:20000;padding:12px;background:#fff;color:#111;font: bold 14px Arial';
-   trigger.addEventListener('click',()=>{const result=renderer.domElement.requestPointerLock();if(result?.catch)result.catch(error=>console.warn('Teste de Pointer Lock:',error));});
-   document.body.append(trigger);
+   this.pointerLockTestClickHandler=()=>{const result=renderer.domElement.requestPointerLock();if(result?.catch)result.catch(error=>console.warn('Teste de Pointer Lock:',error));};
+   renderer.domElement.addEventListener('click',this.pointerLockTestClickHandler,{once:true});
    return {ready:true};
   },
   inventoryPointerLockState(){
@@ -5940,7 +5939,7 @@ if(new URLSearchParams(location.search).has('test')){
    return {started,locked,inventoryOpen,pointerLocked:document.pointerLockElement===renderer.domElement,visible:!screen.classList.contains('hidden')&&bounds.width>0&&bounds.height>0,notOccluded:screen.contains(center),pauseHidden:$('pauseScreen').classList.contains('hidden'),hudVisible:!$('hud').classList.contains('hidden'),crosshairHidden:$('crosshair').classList.contains('hidden'),gridSlots:$('inventoryGrid').children.length};
   },
   cleanupInventoryPointerLockTest(){
-   document.exitPointerLock?.();$('inventoryPointerLockTestStart')?.remove();
+   document.exitPointerLock?.();if(this.pointerLockTestClickHandler)renderer.domElement.removeEventListener('click',this.pointerLockTestClickHandler);this.pointerLockTestClickHandler=null;
    const previous=this.pointerLockTestState;if(!previous)return {restored:false};
    started=previous.started;chatOpen=previous.chatOpen;inventoryOpen=previous.inventoryOpen;gameMode=previous.gameMode;locked=previous.locked;
    $('inventoryScreen').classList.toggle('hidden',previous.hidden);$('startScreen').classList.toggle('hidden',previous.startHidden);$('pauseScreen').classList.toggle('hidden',previous.pauseHidden);$('hud').classList.toggle('hidden',previous.hudHidden);$('crosshair').classList.toggle('hidden',previous.crosshairHidden);document.body.classList.toggle('game-active',previous.bodyGameActive);
