@@ -2914,7 +2914,7 @@ function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
  if(!result.hasTable||!result.hasLight||!hasDoor)return result;
  return {...result,valid:true,reason:null};
 }
-\n
+
 const housingValidationCache=new Map(),bedPositions=new Set();
 function refreshNearbyHousing(x,y,z){
  const nearby=[...bedPositions].map(id=>blocks.get(id)).filter(block=>block&&Math.abs(block.x-x)<=11&&Math.abs(block.y-y)<=9&&Math.abs(block.z-z)<=11);
