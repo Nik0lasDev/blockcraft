@@ -996,7 +996,7 @@ const cobblestoneTexture=makeBlockTexture('#777b7d',['#5c6062','#969a9b','#686d7
 const bedrockTexture=makeBlockTexture('#353535',['#171717','#555555','#242424','#686868'],70);
 const createOreTexture=(color,variant=0)=>makeBlockTexture('#686f73',['#50585c','#879196','#737d81','#9da5a6'],22,ctx=>{
  const clusters=[[[2,3],[4,2],[5,4],[3,6]],[[9,2],[11,3],[13,5],[10,6]],[[5,10],[7,9],[9,11],[7,13]],[[12,10],[14,9],[14,12]]];
- const chosen=clusters.filter((_,index)=>(index+variant)%2===0||index===variant%clusters.length);
+ const chosen=clusters.map((cluster,index)=>cluster.map(([x,y])=>[((x+variant*3)%14)+1,((y+variant*5)%14)+1])).filter((_,index)=>(index+variant)%3!==1);
  for(let c=0;c<chosen.length;c++){
   const cluster=chosen[c],shade=variant%3===0?'#252b30':'#30383d';
   ctx.fillStyle=shade;for(const [x,y] of cluster)ctx.fillRect(x,y,3,3);
@@ -1499,6 +1499,7 @@ fireCtx.fillStyle=fireGradient;
 fireCtx.beginPath();fireCtx.moveTo(3,31);fireCtx.lineTo(5,19);fireCtx.lineTo(9,23);fireCtx.lineTo(12,8);fireCtx.lineTo(16,17);fireCtx.lineTo(20,3);fireCtx.lineTo(23,19);fireCtx.lineTo(27,12);fireCtx.lineTo(29,31);fireCtx.closePath();fireCtx.fill();
 fireCtx.globalCompositeOperation='screen';
 fireCtx.fillStyle='rgba(255,238,100,.9)';fireCtx.beginPath();fireCtx.moveTo(10,31);fireCtx.lineTo(13,20);fireCtx.lineTo(16,24);fireCtx.lineTo(19,12);fireCtx.lineTo(23,31);fireCtx.closePath();fireCtx.fill();
+finishGameTexture(fireCanvas,1200);
 const fireTexture=new THREE.CanvasTexture(fireCanvas);fireTexture.magFilter=THREE.NearestFilter;fireTexture.minFilter=THREE.NearestFilter;fireTexture.colorSpace=THREE.SRGBColorSpace;
 const fireFlameGeometry=new THREE.PlaneGeometry(.86,1.12);
 const fireVisualMaterial=new THREE.ShaderMaterial({
