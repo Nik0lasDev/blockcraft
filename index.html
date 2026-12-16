@@ -1946,11 +1946,11 @@ function spawnUnlockedResidents(){
  const homeById=new Map(homes.map(home=>[home.id,home]));
  const assignHome=mob=>{
   let home=mob.homeBedId&&homeById.get(mob.homeBedId);
-  if(home&&occupied.has(home.id))home=null;
-  if(!home)home=homes.find(candidate=>!occupied.has(candidate.id));
+  if(home&&occupied.has(home.roomId))home=null;
+  if(!home)home=homes.find(candidate=>!occupied.has(candidate.roomId));
   if(!home){mob.homeBedId=null;return false;}
   const changed=mob.homeBedId!==home.id;
-  occupied.add(home.id);mob.homeBedId=home.id;mob.homeX=home.bed.x+.5;mob.homeZ=home.bed.z+.5;mob.workX=mob.homeX;mob.workZ=mob.homeZ;mob.villageCenterX=mob.homeX;mob.villageCenterZ=mob.homeZ;mob.villageGatherX=mob.homeX;mob.villageGatherZ=mob.homeZ;
+  occupied.add(home.roomId);mob.homeBedId=home.id;mob.homeX=home.bed.x+.5;mob.homeZ=home.bed.z+.5;mob.workX=mob.homeX;mob.workZ=mob.homeZ;mob.villageCenterX=mob.homeX;mob.villageCenterZ=mob.homeZ;mob.villageGatherX=mob.homeX;mob.villageGatherZ=mob.homeZ;
   if(changed){const ground=surfaceY(mob.homeX,mob.homeZ);if(ground!==null)mob.mesh.position.set(mob.homeX,ground,mob.homeZ);}
   return true;
  };
@@ -1958,7 +1958,7 @@ function spawnUnlockedResidents(){
  let spawned=0;
  for(const role of RESIDENT_ROLES){
   if(!residentProgress[role]||active.some(mob=>mob.residentRole===role))continue;
-  const home=homes.find(candidate=>!occupied.has(candidate.id));if(!home)continue;
+  const home=homes.find(candidate=>!occupied.has(candidate.roomId));if(!home)continue;
   const x=home.bed.x+.5,z=home.bed.z+.5,y=surfaceY(x,z);if(y===null)continue;
   const mob=createMob('villager',x,y,z,RESIDENT_PROFESSIONS[role]);
   mob.residentRole=role;mob.villageId='player-homes';mob.villageNpcId='resident:'+role;mob.homeBedId=home.id;mob.homeX=x;mob.homeZ=z;mob.workX=x;mob.workZ=z;mob.villageCenterX=x;mob.villageCenterZ=z;mob.villageGatherX=x;mob.villageGatherZ=z;mob.tradeStock=Array(6).fill(0);
@@ -2908,7 +2908,8 @@ function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
  const list=[...cells.values()],xs=list.map(c=>c.x),ys=list.map(c=>c.y),zs=list.map(c=>c.z);
  const width=Math.max(...xs)-Math.min(...xs)+1,depth=Math.max(...zs)-Math.min(...zs)+1,height=Math.max(...ys)-Math.min(...ys)+1,volume=list.length;
  const hasFurniture=type=>list.some(c=>blockMap.get(key(c.x,c.y,c.z))?.type===type);
- const result={valid:false,reason:'requirements',volume,width,depth,height,hasBed:true,hasTable:hasFurniture('crafting_table'),hasLight:hasFurniture('glowstone'),hasDoor};
+ const roomId=[Math.min(...xs),Math.min(...ys),Math.min(...zs),Math.max(...xs),Math.max(...ys),Math.max(...zs)].join(':');
+ const result={valid:false,reason:'requirements',roomId,volume,width,depth,height,hasBed:true,hasTable:hasFurniture('crafting_table'),hasLight:hasFurniture('glowstone'),hasDoor};
  if(volume<30||volume>180||width<5||depth<5||height<4)return {...result,reason:'dimensions'};
  if(!result.hasTable||!result.hasLight||!hasDoor)return result;
  return {...result,valid:true,reason:null};
@@ -2931,8 +2932,8 @@ function refreshNearbyHousing(x,y,z){
  return nearby.length;
 }
 function findValidBedHomes(){
- const homes=[];
- for(const id of bedPositions){const bed=blocks.get(id);if(bed?.type==='bed'){const status=validateBedHousing(bed);if(status.valid)homes.push({id,bed,status});}}
+ const homes=[],rooms=new Set();
+ for(const id of bedPositions){const bed=blocks.get(id);if(bed?.type==='bed'){const status=validateBedHousing(bed);if(status.valid&&!rooms.has(status.roomId)){rooms.add(status.roomId);homes.push({id,bed,status,roomId:status.roomId});}}}
  return homes;
 }
 
