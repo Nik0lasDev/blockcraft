@@ -272,6 +272,10 @@ try {
   if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900' || bossHealthAudit.netherValue !== '1300 / 2600') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
   console.log('Boss health HUD regression:', JSON.stringify(bossHealthAudit));
 
+  const newBiomeBossAudit = await page.evaluate(() => window.__blockcraftTest.auditNewBiomesAndBosses());
+  if (!newBiomeBossAudit.complete) failures.push('Os novos biomas, chefes opcionais, recompensas de classe, receitas ou itens criativos estão incompletos.');
+  console.log('New biomes and guardians regression:', JSON.stringify(newBiomeBossAudit));
+
   const bossVisualAudit = await page.evaluate(() => window.__blockcraftTest.auditBossVisuals());
   if (!bossVisualAudit.complete || !bossVisualAudit.bosses.some(boss => boss.type === 'nether_forge' && boss.decorations?.kind === 'nether_forge')) failures.push('Os modelos visuais dos cinco chefes estão sem detalhes essenciais.');
   console.log('Boss visual regression:', JSON.stringify(bossVisualAudit));
@@ -336,7 +340,7 @@ try {
     audits.push({ area: 'village-' + (i + 1), village: { x: village.x, z: village.z, biome: village.biome }, ...audit });
   }
 
-  for (const [biome, radius] of [['desert', 1], ['snowy', 1]]) {
+  for (const [biome, radius] of [['desert', 1], ['snowy', 1], ['fungal', 1], ['salt', 1], ['cinder', 1]]) {
     const location = await page.evaluate(b => window.__blockcraftTest.findBiome(b, 1024, 32), biome);
     if (!location) throw new Error('Não foi possível localizar uma região do bioma ' + biome + ' para auditoria.');
     const audit = await page.evaluate(({ x, z, radius }) => window.__blockcraftTest.loadAndAudit(x, z, radius), { ...location, radius });
@@ -366,6 +370,10 @@ try {
   if (!(desertAudit?.totals.sand > 0)) failures.push('A região de deserto não apresentou areia renderizável.');
   if (!(snowyAudit?.totals.snow > 0)) failures.push('A região nevada não apresentou blocos de neve renderizáveis.');
   if (!(snowyAudit?.totals.snow_layer_1 > 0 && snowyAudit?.totals.snow_layer_5 > 0)) failures.push('As camadas de neve não foram completamente verificadas.');
+  const fungalAudit=audits.find(a=>a.area==='fungal'),saltAudit=audits.find(a=>a.area==='salt'),cinderAudit=audits.find(a=>a.area==='cinder');
+  if (!(fungalAudit?.totals.coarse_dirt>0)) failures.push('A Floresta de Esporos não apresentou terreno característico renderizável.');
+  if (!(saltAudit?.totals.sand>0)) failures.push('As Planícies Salinas não apresentaram terreno arenoso renderizável.');
+  if (!(cinderAudit?.totals.gravel>0)) failures.push('Os Campos de Cinza não apresentaram terreno de cascalho renderizável.');
   if (!(riverAreaAudit?.totals.water > 0)) failures.push('A região de rio não apresentou água renderizável.');
   if (!audits.some(a => (a.totals.water || 0) > 0)) failures.push('Nenhum bloco de água foi auditado.');
   if (!audits.some(a => (a.totals.gravel || 0) > 0)) failures.push('Nenhum bloco de cascalho foi auditado.');
