@@ -6115,6 +6115,20 @@ requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
 
+
+  auditResidentSystem(){
+   const oldMode=gameMode,oldProgress=residentProgress,oldCounts=minedOreCounts;
+   gameMode='survival';residentProgress=Object.fromEntries(RESIDENT_ROLES.map(role=>[role,false]));minedOreCounts=Object.create(null);
+   recordOreMined('iron_ore');recordOreMined('iron_ore');
+   const lockedBeforeThree=!residentProgress.blacksmith;
+   recordOreMined('iron_ore');
+   const unlockedAtThree=residentProgress.blacksmith;
+   const smithOffers=getResidentTradeOffers({residentRole:'blacksmith',profession:'armorer'});
+   const merchantOffers=getResidentTradeOffers({residentRole:'merchant',profession:'farmer'});
+   const allRoles=RESIDENT_ROLES.length===6&&RESIDENT_ROLES.every(role=>!!RESIDENT_LABELS[role]&&!!RESIDENT_PROFESSIONS[role]);
+   residentProgress=oldProgress;minedOreCounts=oldCounts;gameMode=oldMode;
+   return {allRoles,coinRegistered:ITEM_TYPES.includes('coin')&&BLOCK_LABELS.coin==='Moeda',lockedBeforeThree,unlockedAtThree,smithOnlyMinedOre:smithOffers.length===1&&smithOffers[0].reward==='iron_ore',merchantUsesCoins:merchantOffers.some(offer=>offer.reward==='coin')&&merchantOffers.some(offer=>offer.cost==='coin'),complete:allRoles&&ITEM_TYPES.includes('coin')&&lockedBeforeThree&&unlockedAtThree&&smithOffers.length===1&&merchantOffers.some(offer=>offer.reward==='coin')&&merchantOffers.some(offer=>offer.cost==='coin')};
+  },
   auditHousingValidation(){
    const map=new Map(),doors=new Map(),put=(x,y,z,type)=>map.set(key(x,y,z),{x,y,z,type});
    for(let x=0;x<7;x++)for(let z=0;z<7;z++){put(x,0,z,'stone');put(x,5,z,'stone');}
