@@ -24,7 +24,7 @@ try {
 
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   try {
-    await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
+    await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 20000 });
   } catch (error) {
     let documentState = null;
     try { documentState = await page.evaluate(() => ({ title: document.title, readyState: document.readyState, bodyText: document.body?.innerText?.slice(0, 1200) || '', scripts: [...document.scripts].map(script => ({ src: script.src, length: script.textContent.length })) })); } catch {}
