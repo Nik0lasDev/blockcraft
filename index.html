@@ -2887,7 +2887,28 @@ function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
  if(!result.hasTable||!result.hasLight||!hasDoor)return result;
  return {...result,valid:true,reason:null};
 }
-\nfunction rebuildChunk(chunk){
+\n
+const housingValidationCache=new Map();
+function refreshNearbyHousing(x,y,z){
+ const nearby=[...blocks.values()].filter(block=>block.type==='bed'&&Math.abs(block.x-x)<=11&&Math.abs(block.y-y)<=9&&Math.abs(block.z-z)<=11);
+ for(const bed of nearby){
+  const id=key(bed.x,bed.y,bed.z),valid=validateBedHousing(bed).valid,previous=housingValidationCache.get(id);
+  if(previous!==valid){housingValidationCache.set(id,valid);if(valid)notify('Moradia reconhecida: cama, estrutura e itens essenciais encontrados.');else if(previous===true)notify('Moradia deixou de ser válida: verifique a cama, o fechamento e os itens internos.');}
+ }
+ for(const [id,wasValid] of housingValidationCache){
+  const [bx,by,bz]=id.split(',').map(Number);
+  if(Math.abs(bx-x)>11||Math.abs(by-y)>9||Math.abs(bz-z)>11||blocks.get(id)?.type==='bed')continue;
+  housingValidationCache.delete(id);if(wasValid)notify('Moradia perdeu a cama e deixou de ser válida.');
+ }
+ return nearby.length;
+}
+function findValidBedHomes(){
+ const homes=[];
+ for(const bed of blocks.values())if(bed.type==='bed'){const status=validateBedHousing(bed);if(status.valid)homes.push({id:key(bed.x,bed.y,bed.z),bed,status});}
+ return homes;
+}
+
+function rebuildChunk(chunk){
  if(!chunk||chunks.get(chunk.key)!==chunk)return false;
  const sourceRevision=chunk.revision||0,originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
  const root=new THREE.Group();root.name='chunk:'+chunk.key;root.position.set(originX,0,originZ);root.visible=true;root.frustumCulled=false;root.layers.set(0);root.userData={chunkKey:chunk.key,revision:sourceRevision};
@@ -3518,6 +3539,7 @@ function putBlock(x,y,z,type,save=true){
  if(!chunk)chunk=generateChunk(cx,cz);
  addLoadedBlock(chunk,x,y,z,type);
  rebuildChunk(chunk);
+ if(started)refreshNearbyHousing(x,y,z);
 }
 function isCropHydrated(x,y,z){
  for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(dx*dx+dz*dz<=16&&blocks.get(key(x+dx,y,z+dz))?.type==='water')return true;
@@ -3555,7 +3577,7 @@ function removeBlock(x,y,z,save=true){
   const bottomY=existing.type==='door_top'?y-1:y,baseId=key(x,bottomY,z),topId=key(x,bottomY+1,z),owner=getChunk(cx,cz);
   doorStates.delete(baseId);
   for(const partId of [baseId,topId]){if(!blocks.has(partId))continue;if(save)blockOverrides.set(partId,null);blocks.delete(partId);owner?.blockKeys.delete(partId);}
-  markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);return;
+  markNeighborChunksForRebuild(x,z,owner?.key||null);if(owner)rebuildChunk(owner);if(started)refreshNearbyHousing(x,y,z);return;
  }
  notifyAdjacentObservers(x,y,z);
  cropGrowth.delete(id);
@@ -3568,6 +3590,7 @@ function removeBlock(x,y,z,save=true){
  chunk.blockKeys.delete(id);
  markNeighborChunksForRebuild(x,z,chunk.key);
   rebuildChunk(chunk);
+ if(started)refreshNearbyHousing(x,y,z);
 }
 // A posição inicial será calculada pela geração do mundo após os chunks serem carregados.
 
