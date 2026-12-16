@@ -2558,10 +2558,10 @@ function renderQuiverInventory(){const root=$('quiverInventory');if(!root)return
 function applySpecialArrowEffect(target,arrow){
  if(!target||target.dead)return;
  const effect=ARROW_EFFECTS[arrow.arrowType];
- if(effect==='explosion'){const magicMultiplier=arrow.arrowType==='magic_arrow'?armorMagicDamageMultiplier():1;damageMob(target,10*magicMultiplier*arrow.damageMultiplier*(arrow.critical?2:1),false);const center=target.mesh.position;for(const mob of mobs){if(mob!==target&&!mob.dead&&mob.dimension===target.dimension&&mob.mesh.position.distanceTo(center)<=3.2)damageMob(mob,8*magicMultiplier*arrow.damageMultiplier,false);}}
- else if(effect==='freeze'){damageMob(target,12*arrow.damageMultiplier*(arrow.critical?2:1),false);target.arrowFrozenTimer=Math.max(target.arrowFrozenTimer||0,2.8);}
- else if(effect==='poison'){damageMob(target,6*arrow.damageMultiplier*(arrow.critical?2:1),false);target.arrowPoisonTimer=Math.max(target.arrowPoisonTimer||0,5);target.arrowPoisonClock=0;}
- else damageMob(target,arrow.damage,false);
+ if(effect==='explosion'){const magicMultiplier=arrow.arrowType==='magic_arrow'?armorMagicDamageMultiplier():1;damageMob(target,10*magicMultiplier*arrow.damageMultiplier*(arrow.critical?2:1),false,{type:'player'});const center=target.mesh.position;for(const mob of mobs){if(mob!==target&&!mob.dead&&mob.dimension===target.dimension&&mob.mesh.position.distanceTo(center)<=3.2)damageMob(mob,8*magicMultiplier*arrow.damageMultiplier,false,{type:'player'});}}
+ else if(effect==='freeze'){damageMob(target,12*arrow.damageMultiplier*(arrow.critical?2:1),false,{type:'player'});target.arrowFrozenTimer=Math.max(target.arrowFrozenTimer||0,2.8);}
+ else if(effect==='poison'){damageMob(target,6*arrow.damageMultiplier*(arrow.critical?2:1),false,{type:'player'});target.arrowPoisonTimer=Math.max(target.arrowPoisonTimer||0,5);target.arrowPoisonClock=0;}
+ else damageMob(target,arrow.damage,false,{type:'player'});
 }
 function removeArrowProjectile(index){const arrow=arrowProjectiles[index];scene.remove(arrow.mesh);arrow.mesh.traverse(child=>{child.geometry?.dispose();if(child.material)child.material.dispose();});arrowProjectiles.splice(index,1);}
 function updateArrowProjectiles(dt){
@@ -5189,7 +5189,7 @@ function updateMagicProjectiles(dt){
    if(mob.dead)continue;
    const target=mob.mesh.position.clone().add(new THREE.Vector3(0,1,0));
    if(projectileHitsMob(p,p,mob,.62+blastRadius)){
-    damageMob(mob,projectile.damage,false);hitMob=true;
+    damageMob(mob,projectile.damage,false,{type:'player'});hitMob=true;
    }
   }
   if(hitMob){
@@ -5377,7 +5377,7 @@ function upgradeManaCapacity(){if(maxMana>=MAX_MANA_LIMIT)return false;maxMana=M
 function applyManaCrystal(){if(!manaUnlocked){notify('Desbloqueie o sistema de mana com um Fragmento da Forja primeiro.');return false;}if(maxMana>=MAX_MANA_LIMIT){notify('Sua capacidade de mana já atingiu o limite de '+MAX_MANA_LIMIT+'.');return false;}if(gameMode!=='creative'&&(inventory.mana_crystal||0)<1){notify('Você precisa de um Cristal de Expansão de Mana.');return false;}if(gameMode!=='creative')consumeInventoryItem('mana_crystal',1);if(!upgradeManaCapacity())return false;updateSurvivalHud();updateInventoryHud();saveWorldNow();notify('Capacidade de mana aumentada: '+maxMana+' / '+MAX_MANA_LIMIT+'.');return true;}
 function consumeMagicEnergy(cost){if(gameMode==='creative')return {ok:true,source:'creative'};if(manaUnlocked){if(mana<cost)return {ok:false,source:'mana'};mana-=cost;updateSurvivalHud();return {ok:true,source:'mana'};}if((inventory.magic_ore||0)<cost)return {ok:false,source:'ore'};consumeInventoryItem('magic_ore',cost);return {ok:true,source:'ore'};}
 function consumeMageWeaponOre(type){const weapon=MAGE_WEAPON_STATS[type];if(!weapon)return false;return consumeMagicEnergy(weapon.oreCost).ok;}
-function useMageWeapon(mob){const weapon=MAGE_WEAPON_STATS[selected];if(!weapon||!mob||mob.dead)return false;const specialization=getActiveSpecialization();if(specialization==='white'){const now=performance.now();if(now-whiteMagicLastCastAt<180)return true;whiteMagicLastCastAt=now;}const energy=consumeMagicEnergy(weapon.oreCost);if(!energy.ok){notify(energy.source==='mana'?'Mana insuficiente: aguarde a recarga.':'Você precisa de '+weapon.oreCost+' minério(s) de magia para atacar com '+BLOCK_LABELS[selected]+'.');return true;}triggerFirstPersonAction('attack',specialization==='white'?.2:.32);damageMob(mob,weapon.damage*armorMagicDamageMultiplier()*specializationDamageMultiplier(specialization));if(specialization==='white'){whiteMagicBuffUntil=Date.now()+8000;health=Math.min(playerMaxHealth(),health+2);updateSurvivalHud();notify('MAGIA BRANCA · golpe rápido, +2 de vida e proteção por 8 segundos.');}else notify(BLOCK_LABELS[selected]+' · '+weapon.damage+' de dano · '+(energy.source==='mana'?weapon.oreCost+' mana consumida':energy.source==='ore'?weapon.oreCost+' minério(s) consumido(s)':'sem custo'));updateInventoryHud();saveWorldNow();return true;}
+function useMageWeapon(mob){const weapon=MAGE_WEAPON_STATS[selected];if(!weapon||!mob||mob.dead)return false;const specialization=getActiveSpecialization();if(specialization==='white'){const now=performance.now();if(now-whiteMagicLastCastAt<180)return true;whiteMagicLastCastAt=now;}const energy=consumeMagicEnergy(weapon.oreCost);if(!energy.ok){notify(energy.source==='mana'?'Mana insuficiente: aguarde a recarga.':'Você precisa de '+weapon.oreCost+' minério(s) de magia para atacar com '+BLOCK_LABELS[selected]+'.');return true;}triggerFirstPersonAction('attack',specialization==='white'?.2:.32);damageMob(mob,weapon.damage*armorMagicDamageMultiplier()*specializationDamageMultiplier(specialization),true,{type:'player'});if(specialization==='white'){whiteMagicBuffUntil=Date.now()+8000;health=Math.min(playerMaxHealth(),health+2);updateSurvivalHud();notify('MAGIA BRANCA · golpe rápido, +2 de vida e proteção por 8 segundos.');}else notify(BLOCK_LABELS[selected]+' · '+weapon.damage+' de dano · '+(energy.source==='mana'?weapon.oreCost+' mana consumida':energy.source==='ore'?weapon.oreCost+' minério(s) consumido(s)':'sem custo'));updateInventoryHud();saveWorldNow();return true;}
 function interact(e){
  if(!locked)return;
  if(e.button===0&&FIREARM_STATS[selected]){shootFirearm();e.preventDefault();return;}
