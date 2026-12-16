@@ -6527,9 +6527,10 @@ if(new URLSearchParams(location.search).has('test')){
     const creative=CREATIVE_CATEGORIES.accessories?.items.length===definitions.length&&definitions.every(type=>CREATIVE_CATEGORIES.accessories.items.includes(type));
     const models=definitions.every(type=>{const model=createItemModel(type);let valid=false;model.traverse(node=>{if(node.isMesh)valid=true;node.geometry?.dispose();});return valid;});
     const icons=definitions.every(type=>renderItemIcon(type).startsWith('url(data:image/png'));
-    const equipChecks=definitions.every((type,index)=>equipAccessory(type,ACCESSORY_SLOT_NAMES[index],false));
+    const equipChecks=definitions.every((type,index)=>equipAccessory(type,ACCESSORY_SLOT_NAMES[index%ACCESSORY_SLOT_NAMES.length],false));
     const ringStacking=equipAccessory('ember_ring','ring1',false)&&equipAccessory('eagle_ring','ring2',false)&&Math.abs(accessoryBonus('meleeDamage')-.12)<1e-8&&Math.abs(accessoryBonus('rangedDamage')-.12)<1e-8;
-    refreshPlayerEquipmentVisuals();const visuals=playerEquipmentVisual.children.filter(child=>child.userData.accessory===true).length===definitions.length;
+    refreshPlayerEquipmentVisuals();const visuals=playerEquipmentVisual.children.filter(child=>child.userData.accessory===true).length===ACCESSORY_SLOT_NAMES.length;
+    for(const slot of ACCESSORY_SLOT_NAMES)equippedAccessories[slot]=null;for(const [slot,type] of Object.entries({amulet:'heart_pendant',ring1:'ember_ring',ring2:'eagle_ring',charm:'aether_charm',emblem:'miner_emblem',relic:'wind_relic'}))equipAccessory(type,slot,false);
     const effects={health:playerMaxHealth()===Math.min(110,maxHealth+10),defense:accessoryBonus('defense')===1,melee:accessoryBonus('meleeDamage')===.12,ranged:accessoryBonus('rangedDamage')===.12,magic:accessoryBonus('magicDamage')===.15,mining:accessoryBonus('miningSpeed')===.25,movement:accessoryBonus('moveSpeed')===.12,jump:accessoryBonus('jump')===.1,mana:manaRechargeInterval()<MANA_RECHARGE_SECONDS};
     const invalidSlotRejected=!equipAccessory('wind_relic','invalid_slot',false),allSlotsUniversal=definitions.every(type=>ACCESSORY_SLOT_NAMES.every(slot=>accessorySlotAccepts(type,slot)));
     gameMode='survival';inventory.ember_ring=MAX_INVENTORY_ITEM_COUNT;inventory.eagle_ring=1;equippedAccessories.ring1='ember_ring';
