@@ -2855,7 +2855,39 @@ function createBedModel(block,originX=0,originZ=0){
  group.userData.blockList=[block];return group;
 }
 
-function rebuildChunk(chunk){
+
+const HOUSING_FURNITURE_TYPES=new Set(['bed','crafting_table','glowstone']);
+function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
+ if(!bed||bed.type!=='bed'||!Number.isInteger(bed.x)||!Number.isInteger(bed.y)||!Number.isInteger(bed.z)||blockMap.get(key(bed.x,bed.y,bed.z))?.type!=='bed')return {valid:false,reason:'bed-required'};
+ const passableFurniture=HOUSING_FURNITURE_TYPES,fluidTypes=new Set(['water','lava']);
+ const cells=new Map(),queue=[],seen=new Set();let hasDoor=false,invalidFluid=false;
+ const isOpenDoor=block=>{if(block?.type!=='door_bottom'&&block?.type!=='door_top')return false;const baseY=block.type==='door_top'?block.y-1:block.y;return !!doorMap.get(key(block.x,baseY,block.z))?.open;};
+ const isPassable=(x,y,z)=>{const block=blockMap.get(key(x,y,z));if(!block)return true;if(fluidTypes.has(block.type)){invalidFluid=true;return false;}return passableFurniture.has(block.type)||isOpenDoor(block);};
+ const directions=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ for(const [dx,dy,dz] of directions){const x=bed.x+dx,y=bed.y+dy,z=bed.z+dz;if(isPassable(x,y,z)){const id=key(x,y,z);if(!seen.has(id)){seen.add(id);queue.push({x,y,z});}}}
+ if(!queue.length)return {valid:false,reason:'no-interior'};
+ for(let cursor=0;cursor<queue.length;cursor++){
+  const {x,y,z}=queue[cursor];
+  if(Math.abs(x-bed.x)>10||Math.abs(y-bed.y)>8||Math.abs(z-bed.z)>10||queue.length>180)return {valid:false,reason:'open-or-oversized'};
+  cells.set(key(x,y,z),{x,y,z});
+  for(const [dx,dy,dz] of directions){
+   const nx=x+dx,ny=y+dy,nz=z+dz,id=key(nx,ny,nz),block=blockMap.get(id);
+   if(block?.type==='door_bottom'||block?.type==='door_top'){if(!isOpenDoor(block))hasDoor=true;else if(!seen.has(id)){seen.add(id);queue.push({x:nx,y:ny,z:nz});}continue;}
+   if(!block){if(!seen.has(id)){seen.add(id);queue.push({x:nx,y:ny,z:nz});}continue;}
+   if(fluidTypes.has(block.type)){invalidFluid=true;continue;}
+   if(passableFurniture.has(block.type)&&!seen.has(id)){seen.add(id);queue.push({x:nx,y:ny,z:nz});}
+  }
+ }
+ if(invalidFluid)return {valid:false,reason:'fluid-inside'};
+ const list=[...cells.values()],xs=list.map(c=>c.x),ys=list.map(c=>c.y),zs=list.map(c=>c.z);
+ const width=Math.max(...xs)-Math.min(...xs)+1,depth=Math.max(...zs)-Math.min(...zs)+1,height=Math.max(...ys)-Math.min(...ys)+1,volume=list.length;
+ const hasFurniture=type=>list.some(c=>blockMap.get(key(c.x,c.y,c.z))?.type===type);
+ const result={valid:false,reason:'requirements',volume,width,depth,height,hasBed:true,hasTable:hasFurniture('crafting_table'),hasLight:hasFurniture('glowstone'),hasDoor};
+ if(volume<30||volume>180||width<5||depth<5||height<4)return {...result,reason:'dimensions'};
+ if(!result.hasTable||!result.hasLight||!hasDoor)return result;
+ return {...result,valid:true,reason:null};
+}
+\nfunction rebuildChunk(chunk){
  if(!chunk||chunks.get(chunk.key)!==chunk)return false;
  const sourceRevision=chunk.revision||0,originX=chunk.cx*CHUNK_SIZE,originZ=chunk.cz*CHUNK_SIZE;
  const root=new THREE.Group();root.name='chunk:'+chunk.key;root.position.set(originX,0,originZ);root.visible=true;root.frustumCulled=false;root.layers.set(0);root.userData={chunkKey:chunk.key,revision:sourceRevision};
@@ -6003,6 +6035,17 @@ camera.position.set(player.x,player.y+eyeHeight,player.z);
 requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('test')){
  window.__blockcraftTest={
+
+  auditHousingValidation(){
+   const map=new Map(),doors=new Map(),put=(x,y,z,type)=>map.set(key(x,y,z),{x,y,z,type});
+   for(let x=0;x<7;x++)for(let z=0;z<7;z++){put(x,0,z,'stone');put(x,5,z,'stone');}
+   for(let x=0;x<7;x++)for(let y=1;y<5;y++){put(x,y,0,'stone');put(x,y,6,'stone');}
+   for(let z=1;z<6;z++)for(let y=1;y<5;y++){put(0,y,z,'stone');put(6,y,z,'stone');}
+   put(3,1,3,'bed');put(2,1,2,'crafting_table');put(4,1,4,'glowstone');put(3,1,0,'door_bottom');put(3,2,0,'door_top');doors.set(key(3,1,0),{open:false});
+   const valid=validateBedHousing(map.get(key(3,1,3)),map,doors);
+   map.delete(key(3,1,3));const missingBed=validateBedHousing({x:3,y:1,z:3,type:'bed'},map,doors);
+   return {valid:valid.valid,volume:valid.volume,hasBed:valid.hasBed,missingBedRejected:missingBed.reason==='bed-required',door:valid.hasDoor,table:valid.hasTable,light:valid.hasLight};
+  },
   auditBedSystem(){
    const model=createBedModel({x:0,y:0,z:0}),meshCount=model.children.filter(child=>child.isMesh).length;
    model.traverse(child=>{if(child.geometry)child.geometry.dispose();});
