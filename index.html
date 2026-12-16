@@ -2635,11 +2635,11 @@ function noise2(x,z,scale){
  return THREE.MathUtils.lerp(a,b,tz);
 }
 function biomeAt(x,z){
- const temperature=noise2(x+913,z-427,190),humidity=noise2(x-317,z+821,145),region=noise2(x+2801,z-1609,310);
+ const temperature=noise2(x+913,z-427,190),humidity=noise2(x-317,z+821,145);
  if(temperature<-.58)return "snowy";
- if(temperature>-.35&&temperature<.43&&humidity>.38&&region>-.18)return "fungal";
- if(temperature>.2&&humidity>-.34&&humidity<.08&&region<.22)return "salt";
- if(temperature>-.12&&humidity<-.43&&region>-.28)return "cinder";
+ if(temperature>-.35&&temperature<.43&&humidity>.38&&noise2(x+2801,z-1609,310)>-.18)return "fungal";
+ if(temperature>.2&&humidity>-.34&&humidity<.08&&noise2(x+2801,z-1609,310)<.22)return "salt";
+ if(temperature>-.12&&humidity<-.43&&noise2(x+2801,z-1609,310)>-.28)return "cinder";
  if(temperature>.48&&humidity<-.12)return "desert";
  return "plains";
 }
