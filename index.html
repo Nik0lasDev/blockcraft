@@ -462,7 +462,8 @@ const magicProjectiles=[];
 const mobs=[]; // Entidades do mundo inicializadas junto aos demais estados globais.
 const structureLootChestIds=new Set(),openedStructureChests=new Set(),sepulcherKeyChestIds=new Set();
 let iceBoss=null,iceBossSpawned=false,iceBossDefeated=false,iceBossPosition=null,iceCrystalsAwakened=false;
-let desertBoss=null,desertBossDefeated=false,desertBossPosition=null;\nlet mireBoss=null,mireBossDefeated=false,mireBossPosition=null,amberBoss=null,amberBossDefeated=false,amberBossPosition=null,cinderBoss=null,cinderBossDefeated=false,cinderBossPosition=null;
+let desertBoss=null,desertBossDefeated=false,desertBossPosition=null;
+let mireBoss=null,mireBossDefeated=false,mireBossPosition=null,amberBoss=null,amberBossDefeated=false,amberBossPosition=null,cinderBoss=null,cinderBossDefeated=false,cinderBossPosition=null;
 let netherBoss=null,netherBossDefeated=false,netherBossPosition=null;
 let sepulcherBoss=null,sepulcherBossDefeated=false,sepulcherBossPosition=null;
 let riftBoss=null,riftBossDefeated=false,riftBossPosition=null,hardmodeUnlocked=false;
@@ -3708,7 +3709,9 @@ async function generateWorldForCreation(seed,preset,onProgress=()=>{}){
 }
 
 const eyeHeight=1.62, radius=.29,PLAYER_COLLISION_HEIGHT=1.72,PLAYER_COLLISION_FOOT=.05;
-const MOB_HITBOXES={\n mire_matriarch:[2.6,2.4,3.4],amber_sentinel:[2.5,2.5,4.1],cinder_behemoth:[3.1,2.8,4.4],\n ice_titan:[2.4,1.7,4.2],sand_colossus:[2.8,2.2,4.5],nether_forge:[2.8,2.8,4.3],sepulcher_warden:[2.8,2.4,5.4],rift_matrix:[4.4,4,5.8],rift_stalker:[2,1.2,1.5],prism_wisp:[2.2,2.2,1.9],void_howler:[1.8,1.2,3.5],ashling:[.68,.62,1.55],dune_scarab:[1.15,.95,.85],frost_crawler:[1.05,.95,1.25],
+const MOB_HITBOXES={
+ mire_matriarch:[2.6,2.4,3.4],amber_sentinel:[2.5,2.5,4.1],cinder_behemoth:[3.1,2.8,4.4],
+ ice_titan:[2.4,1.7,4.2],sand_colossus:[2.8,2.2,4.5],nether_forge:[2.8,2.8,4.3],sepulcher_warden:[2.8,2.4,5.4],rift_matrix:[4.4,4,5.8],rift_stalker:[2,1.2,1.5],prism_wisp:[2.2,2.2,1.9],void_howler:[1.8,1.2,3.5],ashling:[.68,.62,1.55],dune_scarab:[1.15,.95,.85],frost_crawler:[1.05,.95,1.25],
  iron_golem:[1.25,1.05,2.7],villager:[.62,.62,1.8],zombie:[.7,.7,1.8],skeleton:[.62,.62,1.8],creeper:[.85,.85,1.7],
  spider:[1.35,1.1,.85],cave_spider:[.85,.75,.65],enderman:[.65,.65,2.9],slime:[.9,.9,.9],magma_cube:[1,1,1],
  witch:[.72,.72,1.8],blaze:[.9,.9,1.8],ghast:[3.2,3.2,3.2],phantom:[2.8,.85,1.1],silverfish:[.55,.55,.45],gloom:[1.2,1.2,2],
@@ -3919,7 +3922,8 @@ const CREATIVE_CATEGORIES={
  spawnEggs:{label:"Ovos de criação",items:ITEM_TYPES.filter(type=>type.endsWith("_spawn_egg"))},
  desert:{label:"Deserto e chefe",items:ITEM_TYPES.filter(type=>["desert_totem","hard_sandstone_powder"].includes(type))},
  nether:{label:"Nether e chefe",items:ITEM_TYPES.filter(type=>["infernal_core","infernal_fragment"].includes(type))},
- biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"].includes(type))},\n biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"].includes(type))},\n other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>type==="ice_crystal")}
+ biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"].includes(type))},
+ biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"].includes(type))},\n other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>type==="ice_crystal")}
 };
 let craftingGridSize=2;
 const craftingItems=Array(9).fill(null);
@@ -3933,7 +3937,10 @@ const CRAFTING_RECIPES=[
  {size:3,pattern:['eZe','MGM','...'],output:'miner_emblem',count:1,label:'1 Insígnia do Escavador'},
  {size:3,pattern:['tEt','.v.','...'],output:'wind_relic',count:1,label:'1 Relíquia dos Ventos'},
  {size:3,pattern:['ZJZ','sIs','sI.'],output:'rift_repeater',count:1,label:'1 Repetidor de Fenda'},
- {size:3,pattern:['DD.','gJg','...'],output:'mire_totem',count:1,label:'1 Totem de Esporos'},\n {size:3,pattern:['M1M','1v1','M1M'],output:'amber_lens',count:1,label:'1 Lente de Âmbar'},\n {size:3,pattern:['gOg','OYO','gOg'],output:'cinder_idol',count:1,label:'1 Ídolo das Cinzas'},\n {size:3,pattern:['HRH','RUR','HRH'],output:'desert_totem',count:1,label:'1 Ídolo das Dunas'},
+ {size:3,pattern:['DD.','gJg','...'],output:'mire_totem',count:1,label:'1 Totem de Esporos'},
+ {size:3,pattern:['M1M','1v1','M1M'],output:'amber_lens',count:1,label:'1 Lente de Âmbar'},
+ {size:3,pattern:['gOg','OYO','gOg'],output:'cinder_idol',count:1,label:'1 Ídolo das Cinzas'},
+ {size:3,pattern:['HRH','RUR','HRH'],output:'desert_totem',count:1,label:'1 Ídolo das Dunas'},
   {size:3,pattern:['ZOZ','gYg','ZOZ'],output:'infernal_core',count:1,label:'1 Núcleo da Forja Abissal'},
  {size:3,pattern:['AAA','.T.','.T.'],output:'ice_pickaxe',count:1,label:'1 picareta de gelo'},
  {size:3,pattern:['AA.','AT.','.T.'],output:'ice_axe',count:1,label:'1 machado de gelo'},
