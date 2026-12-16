@@ -41,7 +41,7 @@ try {
   if (!pointerLockPrep.ready) failures.push('Não foi possível preparar o teste real de Pointer Lock: ' + JSON.stringify(pointerLockPrep));
   else {
     await page.click('body > canvas');
-    await page.waitForFunction(() => window.__blockcraftTest.inventoryPointerLockState().pointerLocked, null, { timeout: 15000 });
+    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.pointerLocked&&state.locked; }, null, { timeout: 15000 });
     await page.keyboard.press('e');
     await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.inventoryOpen&&!state.pointerLocked&&state.visible; }, null, { timeout: 10000 });
     const pointerLockOpen = await page.evaluate(() => window.__blockcraftTest.inventoryPointerLockState());
