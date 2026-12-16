@@ -43,21 +43,21 @@ try {
     await page.click('body > canvas');
     await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.pointerLocked&&state.locked; }, null, { timeout: 15000 });
     await page.keyboard.press('e');
-    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.inventoryOpen&&!state.pointerLocked&&state.visible; }, null, { timeout: 10000 });
+    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.inventoryOpen&&!state.pointerLocked&&!state.locked&&state.visible; }, null, { timeout: 10000 });
     const pointerLockOpen = await page.evaluate(() => window.__blockcraftTest.inventoryPointerLockState());
     if (!pointerLockOpen.notOccluded || !pointerLockOpen.pauseHidden || !pointerLockOpen.hudVisible || !pointerLockOpen.crosshairHidden || pointerLockOpen.gridSlots < 27) failures.push('A abertura real com Pointer Lock não exibiu o inventário corretamente: ' + JSON.stringify(pointerLockOpen));
     console.log('Inventory real pointer-lock open regression:', JSON.stringify(pointerLockOpen));
 
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return !state.inventoryOpen&&state.pointerLocked&&!state.visible; }, null, { timeout: 10000 });
+    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return !state.inventoryOpen&&state.pointerLocked&&state.locked&&!state.visible; }, null, { timeout: 10000 });
     const pointerLockEscapeClose = await page.evaluate(() => window.__blockcraftTest.inventoryPointerLockState());
     if (!pointerLockEscapeClose.pauseHidden || !pointerLockEscapeClose.hudVisible) failures.push('Fechar o inventário com ESC não devolveu o controle ao jogo: ' + JSON.stringify(pointerLockEscapeClose));
     console.log('Inventory real pointer-lock ESC close regression:', JSON.stringify(pointerLockEscapeClose));
 
     await page.keyboard.press('e');
-    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.inventoryOpen&&!state.pointerLocked&&state.visible; }, null, { timeout: 10000 });
+    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return state.inventoryOpen&&!state.pointerLocked&&!state.locked&&state.visible; }, null, { timeout: 10000 });
     await page.keyboard.press('e');
-    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return !state.inventoryOpen&&state.pointerLocked&&!state.visible; }, null, { timeout: 10000 });
+    await page.waitForFunction(() => { const state=window.__blockcraftTest.inventoryPointerLockState(); return !state.inventoryOpen&&state.pointerLocked&&state.locked&&!state.visible; }, null, { timeout: 10000 });
     const pointerLockKeyClose = await page.evaluate(() => window.__blockcraftTest.inventoryPointerLockState());
     if (!pointerLockKeyClose.pointerLocked || pointerLockKeyClose.inventoryOpen) failures.push('Fechar o inventário com E não restaurou o Pointer Lock: ' + JSON.stringify(pointerLockKeyClose));
     console.log('Inventory real pointer-lock E close regression:', JSON.stringify(pointerLockKeyClose));
