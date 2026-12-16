@@ -1713,8 +1713,8 @@ const TEXTURE_OVERHAUL_REPORT=(()=>{
    if(!material){missing.push(type+':material');return;}
    if(!material.map&&material.color)applyMaterialTexture(material,type,true,true);
    if(!material.map?.isTexture){if(!['water','lava','fire'].includes(type))missing.push(type+':map');return;}
-   if(material.map.userData?.blockcraftOverhauled){processed++;return;}
-   const replacement=rebuildMaterialTexture(material.map,type,index);if(!replacement){missing.push(type+':image');return;}material.map=replacement;material.needsUpdate=true;processed++;
+   if(material.map.userData?.blockcraftOverhauled){processed++;if(ITEM_TYPES.includes(type))itemTextures[type]=material.map;return;}
+   const replacement=rebuildMaterialTexture(material.map,type,index);if(!replacement){missing.push(type+':image');return;}material.map=replacement;material.needsUpdate=true;if(ITEM_TYPES.includes(type))itemTextures[type]=replacement;processed++;
   });
  }
  return {processed,missing};
@@ -1723,7 +1723,7 @@ function auditTextureCoverage(){
  const excluded=new Set(['water','lava','fire']),required=[...PLACEABLE_BLOCK_TYPES.filter(type=>!excluded.has(type)),...ITEM_TYPES],missing=[],invalid=[],textures=new Set();
  for(const type of required){
   const entry=materials[type],list=Array.isArray(entry)?entry:[entry];if(!entry){missing.push(type);continue;}
-  for(let index=0;index<list.length;index++){const material=list[index],map=material?.map,image=map?.image;if(!map?.isTexture||!image||(image.width||image.videoWidth||0)<1)invalid.push({type,index,hasMaterial:!!material,hasMap:!!map,isTexture:!!map?.isTexture,imageWidth:image?.width||0});else textures.add(map.uuid);}
+  for(let index=0;index<list.length;index++){const material=list[index],map=material?.map,image=map?.image;if(!map?.isTexture||!image||(image.width||image.videoWidth||0)<1)invalid.push({type,index,hasMaterial:!!material,hasMap:!!map,isTexture:!!map?.isTexture,imageWidth:image?.width||0});else{textures.add(map.uuid);if(ITEM_TYPES.includes(type)&&itemTextures[type]!==map)invalid.push({type,index,kind:'item-icon-not-using-overhauled-texture'});}}
  }
  return {required:required.length,covered:required.length-missing.length,textureMaps:textures.size,processed:TEXTURE_OVERHAUL_REPORT.processed,missing,invalid,complete:missing.length===0&&invalid.length===0&&TEXTURE_OVERHAUL_REPORT.missing.length===0,overhaulMissing:TEXTURE_OVERHAUL_REPORT.missing};
 }
