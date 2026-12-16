@@ -23,7 +23,7 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
+  try { await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 30000 }); } catch (error) { console.error('Bootstrap errors:', pageErrors); throw error; }
 
   const inventoryStacksAudit = await page.evaluate(() => window.__blockcraftTest.auditInventoryStacking());
   if (!inventoryStacksAudit.split || !inventoryStacksAudit.totalPreserved || !inventoryStacksAudit.empty || inventoryStacksAudit.stackLimit !== 64) failures.push('O inventário não divide corretamente quantidades em pilhas de até 64: ' + JSON.stringify(inventoryStacksAudit));
