@@ -1,6 +1,13 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
+const source = fs.readFileSync('index.html', 'utf8');
+const moduleMatch = source.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+if (!moduleMatch) throw new Error('Script principal do jogo não encontrado.');
+const moduleSource = moduleMatch[1].replace(/^import \\* as THREE from ['"]three['"];?\\s*/, '');
+try { new (Object.getPrototypeOf(async function () {}).constructor)(moduleSource); }
+catch (error) { console.error('JavaScript syntax check:', error.stack || error); throw error; }
+
 const failures = [];
 const pageErrors = [];
 fs.mkdirSync('test-results', { recursive: true });
