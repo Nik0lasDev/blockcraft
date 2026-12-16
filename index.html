@@ -921,101 +921,184 @@ function speckle(ctx,colors,count){
  }
 }
 const grassTop=pixelTexture(ctx=>{
- // Base em vários tons para evitar uma superfície verde chapada.
- ctx.fillStyle='#659f35';ctx.fillRect(0,0,16,16);
- const patches=[
-  {x:1,y:1,w:5,h:4,c:'#78b944'},
-  {x:8,y:0,w:5,h:3,c:'#70ad3d'},
-  {x:10,y:6,w:5,h:5,c:'#57932f'},
-  {x:2,y:9,w:5,h:5,c:'#72ae3b'},
-  {x:6,y:5,w:3,h:4,c:'#83c34a'}
- ];
- for(const p of patches){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.w,p.h);}
- speckle(ctx,['#4f862c','#5b9632','#8bc94d','#9bd35a','#6eaa39'],34);
- // Pequenos tufos e folhas em pixels claros.
- for(const [x,y] of [[2,5],[6,2],[12,3],[4,12],[9,13],[14,9],[7,8]]){
-  ctx.fillStyle='#a0d65b';ctx.fillRect(x,y,1,2);
-  ctx.fillStyle='#477f29';ctx.fillRect(x+1,y+1,1,1);
- }
+ ctx.fillStyle='#477c35';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[0,0,6,5,'#5e9840'],[7,1,5,4,'#6aa347'],[2,7,6,5,'#568e38'],[10,8,5,6,'#3e7131'],[6,5,4,4,'#79ad4b']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ for(const [x,y] of [[1,3],[4,1],[9,3],[13,2],[3,10],[8,8],[12,12],[6,14],[14,7]]){ctx.fillStyle='#a7cb63';ctx.fillRect(x,y,1,2);ctx.fillStyle='#315f2b';ctx.fillRect(x+1,y+1,1,1);}
+ speckle(ctx,['#315f2b','#4c8535','#76a94a','#8dbb54'],18);
 });
 const grassSide=pixelTexture(ctx=>{
- // Terra em camadas, com variação de cor e pequenas pedras/raízes.
- ctx.fillStyle='#80502d';ctx.fillRect(0,0,16,16);
- ctx.fillStyle='#96613a';ctx.fillRect(0,5,16,11);
- ctx.fillStyle='#704526';ctx.fillRect(0,12,16,4);
- speckle(ctx,['#704526','#a16b3d','#89552e','#b17a45','#684124'],38);
- // Borda superior irregular de grama, em vez de uma faixa perfeitamente reta.
- ctx.fillStyle='#5b9632';ctx.fillRect(0,0,16,2);
- ctx.fillStyle='#70ad3d';ctx.fillRect(0,1,16,2);
- for(const [x,w,h] of [[0,3,4],[4,2,3],[7,3,5],[12,2,3],[15,1,4]]){
-  ctx.fillStyle='#70ad3d';ctx.fillRect(x,0,w,h);
- }
- speckle(ctx,['#4f862c','#83c34a','#91cb50'],10);
- // Fios de grama descendo sobre a terra.
- ctx.fillStyle='#5b9632';
- for(const [x,y,h] of [[2,3,2],[6,2,3],[10,3,2],[14,2,3]])ctx.fillRect(x,y,1,h);
+ ctx.fillStyle='#765033';ctx.fillRect(0,0,16,16);
+ ctx.fillStyle='#8b5b37';ctx.fillRect(0,5,16,11);
+ ctx.fillStyle='#5f402b';ctx.fillRect(0,12,16,4);
+ speckle(ctx,['#5c3b27','#a06b40','#7c4c30','#b07b4b'],24);
+ ctx.fillStyle='#3d7130';ctx.fillRect(0,0,16,2);
+ for(const [x,w,h] of [[0,2,4],[3,3,3],[7,2,5],[10,3,3],[14,2,4]]){ctx.fillStyle='#5e9840';ctx.fillRect(x,0,w,h);}
+ ctx.fillStyle='#8dbb54';ctx.fillRect(2,1,2,1);ctx.fillRect(8,1,2,1);ctx.fillRect(13,1,1,1);
+ ctx.fillStyle='#477c35';for(const [x,y,h] of [[1,3,2],[5,2,2],[9,3,2],[14,2,2]])ctx.fillRect(x,y,1,h);
 });
 const dirtBottom=pixelTexture(ctx=>{
- ctx.fillStyle='#8a5a32';ctx.fillRect(0,0,16,16);
- speckle(ctx,['#744727','#99683b','#a77743','#684329'],52);
+ ctx.fillStyle='#69452e';ctx.fillRect(0,0,16,16);
+ for(let y=2;y<16;y+=5){ctx.fillStyle='#805537';ctx.fillRect(0,y,16,2);ctx.fillStyle='#573b29';ctx.fillRect(0,y+2,16,1);}
+ speckle(ctx,['#4e3627','#956440','#a9784a','#70482e'],25);
+ ctx.fillStyle='#b18450';ctx.fillRect(3,3,2,1);ctx.fillRect(11,9,3,1);
 });
 const stoneTexture=pixelTexture(ctx=>{
- ctx.fillStyle='#858585';ctx.fillRect(0,0,16,16);
- speckle(ctx,['#707070','#999999','#626262','#a3a3a3','#7b7b7b'],58);
+ ctx.fillStyle='#727d80';ctx.fillRect(0,0,16,16);
+ ctx.fillStyle='#879195';ctx.fillRect(1,1,6,4);ctx.fillRect(9,2,5,3);ctx.fillRect(4,8,7,5);ctx.fillRect(12,10,3,4);
+ ctx.fillStyle='#566166';ctx.fillRect(0,5,5,2);ctx.fillRect(8,5,6,1);ctx.fillRect(2,13,5,2);ctx.fillRect(11,14,5,1);
+ ctx.strokeStyle='#4d585d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(7,1);ctx.lineTo(6,4);ctx.lineTo(8,6);ctx.lineTo(6,9);ctx.moveTo(12,6);ctx.lineTo(10,8);ctx.lineTo(12,10);ctx.stroke();
+ speckle(ctx,['#a1aaad','#626e72','#7c888c'],12);
 });
 const dirtTexture=pixelTexture(ctx=>{
- ctx.fillStyle='#8a5a32';ctx.fillRect(0,0,16,16);
- speckle(ctx,['#744727','#99683b','#a77743','#684329','#b17a45'],58);
+ ctx.fillStyle='#805333';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[1,2,5,3,'#95643c'],[8,1,6,4,'#70472d'],[3,8,7,4,'#98683e'],[11,10,4,4,'#68442d']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ speckle(ctx,['#583b28','#b07a49','#70472d','#a16c3e'],22);
+ ctx.fillStyle='#c18a52';ctx.fillRect(2,6,2,1);ctx.fillRect(10,7,3,1);
 });
 const woodSide=pixelTexture(ctx=>{
- ctx.fillStyle='#95602f';ctx.fillRect(0,0,16,16);
- for(let x=1;x<16;x+=4){ctx.fillStyle=x%2?'#704522':'#b17a42';ctx.fillRect(x,0,1,16);}
- speckle(ctx,['#744727','#a8753e','#c08a4b'],24);
+ ctx.fillStyle='#80502e';ctx.fillRect(0,0,16,16);
+ for(const [x,c,w] of [[1,'#a16a3b',2],[4,'#613d26',1],[6,'#bd8750',2],[9,'#704326',1],[11,'#a66f3e',2],[14,'#5d3b26',1]]){ctx.fillStyle=c;ctx.fillRect(x,0,w,16);}
+ ctx.strokeStyle='#d2a06a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,1);ctx.lineTo(2,14);ctx.moveTo(7,0);ctx.lineTo(7,15);ctx.moveTo(12,2);ctx.lineTo(12,14);ctx.stroke();
+ ctx.fillStyle='#5a3823';ctx.fillRect(5,5,2,4);ctx.fillRect(10,10,2,3);
 });
 const woodEnd=pixelTexture(ctx=>{
- ctx.fillStyle='#c08a4b';ctx.fillRect(0,0,16,16);
- ctx.strokeStyle='#80502d';ctx.lineWidth=1;
- ctx.strokeRect(2.5,2.5,11,11);ctx.strokeRect(5.5,5.5,5,5);
- speckle(ctx,['#d5a263','#95602f'],12);
+ ctx.fillStyle='#b17a45';ctx.fillRect(0,0,16,16);
+ ctx.strokeStyle='#704326';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(8,8,7,6,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(8,8,4,3,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle='#d7a56a';ctx.beginPath();ctx.ellipse(8,8,5.5,4.5,0,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle='#75472a';ctx.fillRect(7,7,2,2);ctx.fillStyle='#d7a56a';ctx.fillRect(3,3,2,1);ctx.fillRect(11,12,2,1);
 });
 const leavesTexture=pixelTexture(ctx=>{
- ctx.fillStyle='#477f32';ctx.fillRect(0,0,16,16);
- speckle(ctx,['#356b2b','#57963a','#70ad43','#82bd4c','#2f6128'],72);
+ ctx.fillStyle='#356b35';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[1,1,5,4,'#4e8b3e'],[7,0,5,5,'#5c9944'],[10,6,5,5,'#407c38'],[2,9,5,5,'#609d46'],[6,5,4,4,'#78ad4d']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ speckle(ctx,['#285c30','#47823a','#72a94a','#8bbb58'],22);
+ ctx.fillStyle='#1f552b';for(const [x,y] of [[3,5],[8,3],[12,11],[5,13],[14,4]])ctx.fillRect(x,y,1,1);
 });
-const planksTexture=pixelTexture(ctx=>{ctx.fillStyle='#bd8a50';ctx.fillRect(0,0,16,16);for(let y=1;y<16;y+=5){ctx.fillStyle='#8d5d32';ctx.fillRect(0,y,16,1);ctx.fillStyle='#d8aa6c';ctx.fillRect(0,y+1,16,1);}speckle(ctx,['#a87540','#d4a264','#8a592f'],18);});
-const craftingTableTexture=pixelTexture(ctx=>{ctx.fillStyle='#9b6738';ctx.fillRect(0,0,16,16);ctx.fillStyle='#d5a35c';ctx.fillRect(1,1,14,4);ctx.fillStyle='#684426';ctx.fillRect(1,6,14,2);ctx.fillStyle='#b57a3e';ctx.fillRect(2,9,5,6);ctx.fillRect(9,9,5,6);ctx.fillStyle='#e0b16d';ctx.fillRect(3,10,3,3);ctx.fillRect(10,10,3,3);});
-const stoneBricksTexture=pixelTexture(ctx=>{ctx.fillStyle='#777b7d';ctx.fillRect(0,0,16,16);for(const [x,y,w,h] of [[0,0,7,4],[8,0,8,4],[3,5,9,4],[0,10,5,5],[6,10,10,5]]){ctx.fillStyle=['#929799','#686d70','#858a8c','#73787b'][Math.floor((x+y)/3)%4];ctx.fillRect(x,y,w,h);}ctx.fillStyle='#555b5e';ctx.fillRect(0,4,16,1);ctx.fillRect(0,9,16,1);speckle(ctx,['#a3a7a8','#5f6568'],15);});
-const polishedStoneTexture=pixelTexture(ctx=>{ctx.fillStyle='#9a9d9e';ctx.fillRect(0,0,16,16);for(let y=0;y<16;y+=4){ctx.fillStyle='#858a8c';ctx.fillRect(0,y,16,1);ctx.fillStyle='#b0b3b4';ctx.fillRect(0,y+1,16,1);}speckle(ctx,['#777d80','#c0c3c4'],16);});
-const coarseDirtTexture=pixelTexture(ctx=>{ctx.fillStyle='#71502f';ctx.fillRect(0,0,16,16);speckle(ctx,['#543b25','#8b6338','#9a7040','#63472c','#b08048'],70);});
-const crateTexture=pixelTexture(ctx=>{ctx.fillStyle='#a8733e';ctx.fillRect(0,0,16,16);ctx.strokeStyle='#654326';ctx.lineWidth=2;ctx.strokeRect(1,1,14,14);ctx.beginPath();ctx.moveTo(2,2);ctx.lineTo(14,14);ctx.moveTo(14,2);ctx.lineTo(2,14);ctx.stroke();ctx.fillStyle='#d5a267';ctx.fillRect(6,6,4,4);});
+const planksTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#a87543';ctx.fillRect(0,0,16,16);
+ for(const y of [0,5,10,15]){ctx.fillStyle='#5d3c28';ctx.fillRect(0,y,16,1);ctx.fillStyle='#d19a5d';ctx.fillRect(0,y+1,16,1);}
+ for(const [x,y] of [[3,2],[11,7],[6,12]]){ctx.strokeStyle='#80502d';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,1.5,1,0,0,Math.PI*2);ctx.stroke();}
+ speckle(ctx,['#8d5a34','#c18a50','#d9a96c'],10);
+});
+const craftingTableTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#80502d';ctx.fillRect(0,0,16,16);
+ ctx.fillStyle='#c18a4b';ctx.fillRect(1,1,14,5);ctx.fillStyle='#5b3822';ctx.fillRect(1,6,14,1);
+ ctx.fillStyle='#a36b39';ctx.fillRect(2,8,5,7);ctx.fillRect(9,8,5,7);
+ ctx.fillStyle='#e1b66f';ctx.fillRect(3,9,3,4);ctx.fillRect(10,9,3,4);
+ ctx.fillStyle='#55351f';ctx.fillRect(7,8,2,7);ctx.fillRect(1,14,14,1);
+});
+const stoneBricksTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#586267';ctx.fillRect(0,0,16,16);
+ const rows=[[[0,0,7,4], [8,0,8,4]],[[3,5,9,4]],[[0,10,5,5],[6,10,10,5]]];
+ const colors=['#879196','#707b80','#929b9e','#657176'];
+ rows.forEach((row,r)=>row.forEach(([x,y,w,h],i)=>{ctx.fillStyle=colors[(r+i)%colors.length];ctx.fillRect(x,y,w,h);}));
+ ctx.fillStyle='#414c51';ctx.fillRect(0,4,16,1);ctx.fillRect(0,9,16,1);ctx.fillRect(7,0,1,4);ctx.fillRect(2,10,1,6);
+ speckle(ctx,['#aab2b4','#4b565b'],8);
+});
+const polishedStoneTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#929b9e';ctx.fillRect(0,0,16,16);
+ for(let y=0;y<16;y+=4){ctx.fillStyle='#727e83';ctx.fillRect(0,y,16,1);ctx.fillStyle='#b7c0c2';ctx.fillRect(0,y+1,16,1);}
+ ctx.strokeStyle='#d0d7d8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,3);ctx.lineTo(5,1);ctx.moveTo(10,11);ctx.lineTo(14,9);ctx.stroke();
+ speckle(ctx,['#6c777c','#c4ccce'],8);
+});
+const coarseDirtTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#65472f';ctx.fillRect(0,0,16,16);
+ speckle(ctx,['#483322','#8c603a','#a47649','#573b28'],28);
+ for(const [x,y] of [[2,3],[8,2],[12,6],[4,11],[10,13]]){ctx.fillStyle='#b58a59';ctx.fillRect(x,y,2,1);ctx.fillStyle='#382b22';ctx.fillRect(x,y+1,2,1);}
+});
+const crateTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#98643a';ctx.fillRect(0,0,16,16);
+ ctx.fillStyle='#593a25';ctx.fillRect(1,1,14,14);ctx.fillStyle='#b47b45';ctx.fillRect(2,2,12,12);
+ ctx.strokeStyle='#704526';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(2,2);ctx.lineTo(14,14);ctx.moveTo(14,2);ctx.lineTo(2,14);ctx.stroke();
+ ctx.fillStyle='#d5a267';ctx.fillRect(6,6,4,4);ctx.fillStyle='#4a4e50';for(const [x,y] of [[1,1],[13,1],[1,13],[13,13]])ctx.fillRect(x,y,2,2);
+});
 const makeBlockTexture=(base,colors,count=44,detail=null)=>pixelTexture(ctx=>{ctx.fillStyle=base;ctx.fillRect(0,0,16,16);speckle(ctx,colors,count);if(detail)detail(ctx);});
-const sandTexture=makeBlockTexture('#d8c27a',['#c6ae65','#ead99a','#bba45f','#e3d08a'],55);
-const sandstoneTexture=makeBlockTexture('#c7b47b',['#b6a36e','#d9c68a','#a99460'],18,ctx=>{ctx.fillStyle='#a18e5d';ctx.fillRect(0,5,16,1);ctx.fillRect(0,11,16,1);});
-const gravelTexture=makeBlockTexture('#85827c',['#686761','#aaa69d','#77756f','#b5b1a8'],58);
-const cobblestoneTexture=makeBlockTexture('#777b7d',['#5c6062','#969a9b','#686d70','#a4a7a7'],38,ctx=>{ctx.strokeStyle='#55595b';ctx.lineWidth=1;ctx.strokeRect(1,1,6,5);ctx.strokeRect(8,2,6,5);ctx.strokeRect(3,8,7,6);ctx.strokeRect(11,9,4,5);});
-const bedrockTexture=makeBlockTexture('#353535',['#171717','#555555','#242424','#686868'],70);
-const createOreTexture=(color,variant=0)=>makeBlockTexture('#686f73',['#50585c','#879196','#737d81','#9da5a6'],22,ctx=>{
+const sandTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#cdb879';ctx.fillRect(0,0,16,16);
+ for(const y of [2,7,12]){ctx.fillStyle='#b69e63';ctx.fillRect(0,y,16,1);ctx.fillStyle='#ead79a';ctx.fillRect(1,y+1,13,1);}
+ speckle(ctx,['#a99058','#e5d49b','#d7c48a','#bca66d'],14);
+});
+const sandstoneTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#bda873';ctx.fillRect(0,0,16,16);
+ for(const [y,c] of [[2,'#e0cb91'],[5,'#9d895c'],[8,'#d5c18b'],[12,'#8e7b53']]){ctx.fillStyle=c;ctx.fillRect(0,y,16,1);}
+ ctx.fillStyle='#d7c28b';ctx.fillRect(2,3,5,1);ctx.fillRect(9,9,6,1);ctx.fillStyle='#85734e';ctx.fillRect(4,13,3,1);
+});
+const gravelTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#777875';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[1,1,3,2,'#b0aca0'],[6,2,4,3,'#555b5b'],[11,1,4,2,'#9b9b91'],[3,6,4,3,'#a29f94'],[9,7,5,3,'#5d6261'],[1,12,5,3,'#8f9089'],[8,12,3,3,'#b8b2a4'],[12,12,3,2,'#696e6d']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ ctx.fillStyle='#d0cabb';ctx.fillRect(2,1,1,1);ctx.fillRect(10,7,2,1);ctx.fillRect(8,13,1,1);
+});
+const cobblestoneTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#454f54';ctx.fillRect(0,0,16,16);
+ const stones=[[1,1,6,4,'#7b8589'],[8,1,7,4,'#69757a'],[3,6,6,4,'#8b9497'],[10,6,5,4,'#626e73'],[0,11,5,4,'#707b80'],[6,11,6,4,'#8b9497'],[13,11,3,4,'#657176']];
+ for(const [x,y,w,h,c] of stones){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+1,y+1,Math.max(1,w-2),1);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(x,y+h-1,w,1);}
+});
+const bedrockTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#24292c';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[0,1,7,4,'#444b4f'],[8,0,6,5,'#343b3f'],[3,7,8,4,'#555d61'],[11,8,5,6,'#30373a'],[0,13,6,3,'#3b4246']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ ctx.strokeStyle='#171c1f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(8,4);ctx.lineTo(6,7);ctx.lineTo(9,10);ctx.lineTo(7,15);ctx.moveTo(13,2);ctx.lineTo(11,5);ctx.lineTo(14,7);ctx.stroke();
+ speckle(ctx,['#626a6e','#171b1e'],12);
+});
+const createOreTexture=(color,variant=0)=>pixelTexture(ctx=>{
+ ctx.fillStyle='#586267';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[0,1,5,4,'#707b80'],[7,0,6,4,'#69757a'],[2,7,7,5,'#7e898d'],[10,8,6,6,'#667277']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
  const clusters=[[[2,3],[4,2],[5,4],[3,6]],[[9,2],[11,3],[13,5],[10,6]],[[5,10],[7,9],[9,11],[7,13]],[[12,10],[14,9],[14,12]]];
  const chosen=clusters.map((cluster,index)=>cluster.map(([x,y])=>[((x+variant*3)%14)+1,((y+variant*5)%14)+1])).filter((_,index)=>(index+variant)%3!==1);
- for(let c=0;c<chosen.length;c++){
-  const cluster=chosen[c],shade=variant%3===0?'#252b30':'#30383d';
-  ctx.fillStyle=shade;for(const [x,y] of cluster)ctx.fillRect(x,y,3,3);
-  ctx.fillStyle=color;for(const [x,y] of cluster){ctx.fillRect(x+1,y,2,2);ctx.fillRect(x,y+1,2,1);}
-  ctx.fillStyle='#ffffff';ctx.globalAlpha=.48;const [hx,hy]=cluster[0];ctx.fillRect(hx+1,hy,1,1);ctx.globalAlpha=1;
- }
+ for(const cluster of chosen){for(const [x,y] of cluster){ctx.fillStyle='#222a2e';ctx.fillRect(x,y,3,3);ctx.fillStyle=color;ctx.fillRect(x+1,y,2,2);ctx.fillRect(x,y+1,2,1);ctx.fillStyle='#f5f4e8';ctx.globalAlpha=.55;ctx.fillRect(x+1,y,1,1);ctx.globalAlpha=1;}}
 });
 const coalOreTexture=createOreTexture('#252525',0),ironOreTexture=createOreTexture('#d0a078',1),magicOreTexture=createOreTexture('#a34de0',2),goldOreTexture=createOreTexture('#f2cf45',3),redstoneOreTexture=createOreTexture('#bd2929',4),lapisOreTexture=createOreTexture('#315ac0',5),diamondOreTexture=createOreTexture('#54d9d0',6),emeraldOreTexture=createOreTexture('#36c76b',7),netheriteOreTexture=createOreTexture('#c47b55',8),resonanceOreTexture=createOreTexture('#e58b59',9),prismOreTexture=createOreTexture('#58cbd2',10),voidOreTexture=createOreTexture('#a16bce',11);
-const obsidianTexture=makeBlockTexture('#21172f',['#100d1c','#44304f','#30223f','#5b4567'],42);
-const clayTexture=makeBlockTexture('#9a9a9a',['#858b91','#b1b3ae','#777f86'],38);
-const snowTexture=makeBlockTexture('#e8f2f5',['#d2e2e9','#ffffff','#bcd2dc'],24);
-const iceTexture=makeBlockTexture('#b9dce8',['#d9f2f7','#91c6dc','#eafaff'],18);
-const netherrackTexture=makeBlockTexture('#713b3b',['#8e4944','#552d34','#a15a50','#623238'],58);
-const glowstoneTexture=makeBlockTexture('#b99a52',['#e4c66e','#f4df91','#92743d','#d8b75d'],54);
-const mossyCobbleTexture=makeBlockTexture('#6f7770',['#536d4b','#8a9185','#53605a','#a0a18c'],42);
-const brickTexture=makeBlockTexture('#925b4b',['#754538','#b1765d','#824d42'],25);
-const cactusTexture=makeBlockTexture('#397b35',['#285f2c','#5a9b42','#78b94f','#2f6c30'],38,ctx=>{ctx.fillStyle='#b4d66b';ctx.fillRect(3,0,1,16);ctx.fillRect(11,0,1,16);ctx.fillStyle='#24552a';ctx.fillRect(7,0,1,16);});
-// Reutiliza as mesmas texturas do mundo nos ícones da hotbar.
-// Ícones 3D reais: os modelos são renderizados uma vez para uma textura reutilizável.
+const obsidianTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#1a1728';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[1,1,6,5,'#302842'],[8,0,7,6,'#242137'],[3,7,8,7,'#3b304e'],[12,9,3,5,'#29233d']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ ctx.strokeStyle='#655274';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,2);ctx.lineTo(5,5);ctx.lineTo(3,8);ctx.moveTo(10,1);ctx.lineTo(8,5);ctx.lineTo(12,8);ctx.lineTo(10,13);ctx.stroke();
+});
+const clayTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#8e9290';ctx.fillRect(0,0,16,16);
+ for(let y=2;y<16;y+=5){ctx.fillStyle='#a7aaa5';ctx.fillRect(0,y,16,2);ctx.fillStyle='#777f81';ctx.fillRect(0,y+2,16,1);}
+ speckle(ctx,['#b6b8b0','#737d80','#969a96'],12);
+});
+const snowTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#d9e7e9';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h] of [[1,1,6,3],[9,2,5,4],[3,8,5,4],[10,10,5,4]]){ctx.fillStyle='#f6fbf8';ctx.fillRect(x,y,w,h);}
+ speckle(ctx,['#b9d1d8','#ffffff','#c9dce0'],12);
+ ctx.fillStyle='#9fc1cb';ctx.fillRect(0,15,16,1);
+});
+const iceTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#8fc4d5';ctx.fillRect(0,0,16,16);
+ ctx.fillStyle='#c9edf0';ctx.fillRect(1,1,5,14);ctx.fillRect(9,0,3,12);
+ ctx.fillStyle='#6ea8bf';ctx.fillRect(6,3,2,12);ctx.fillRect(13,5,2,10);
+ ctx.fillStyle='#f1ffff';ctx.fillRect(2,2,2,7);ctx.fillRect(10,1,1,5);ctx.fillRect(13,7,1,4);
+ ctx.strokeStyle='#d9f7f7';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(5,14);ctx.lineTo(8,10);ctx.lineTo(7,6);ctx.stroke();
+});
+const netherrackTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#542b31';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[1,1,6,4,'#783c3c'],[8,2,6,5,'#633238'],[3,8,7,6,'#85453e'],[11,10,4,4,'#6e3436']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ ctx.strokeStyle='#c04d37';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,2);ctx.lineTo(5,5);ctx.lineTo(4,8);ctx.moveTo(12,1);ctx.lineTo(10,5);ctx.lineTo(13,8);ctx.lineTo(11,13);ctx.stroke();
+ ctx.fillStyle='#f08045';ctx.fillRect(4,8,1,2);ctx.fillRect(12,9,1,2);
+});
+const glowstoneTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#a77d3d';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[1,1,5,5,'#e1b85a'],[8,1,6,4,'#f1d47b'],[3,8,6,6,'#d5a64a'],[10,8,5,6,'#eac768']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ ctx.fillStyle='#fff0a3';ctx.fillRect(2,2,2,2);ctx.fillRect(10,2,2,2);ctx.fillRect(5,10,2,2);ctx.fillRect(12,10,2,2);
+ ctx.fillStyle='#79562f';ctx.fillRect(7,0,1,16);ctx.fillRect(0,7,16,1);
+});
+const mossyCobbleTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#4b5751';ctx.fillRect(0,0,16,16);
+ const stones=[[1,1,6,4],[8,1,7,4],[3,6,6,4],[10,6,5,4],[0,11,5,4],[6,11,6,4]];
+ for(let i=0;i<stones.length;i++){const [x,y,w,h]=stones[i];ctx.fillStyle=['#7d8980','#65766a','#8a9282'][i%3];ctx.fillRect(x,y,w,h);}
+ for(const [x,y] of [[1,1],[5,5],[9,2],[12,7],[3,10],[8,12],[13,14]]){ctx.fillStyle='#527c43';ctx.fillRect(x,y,3,2);ctx.fillStyle='#9bb66b';ctx.fillRect(x,y,1,1);}
+ ctx.fillStyle='#36463b';ctx.fillRect(0,5,16,1);ctx.fillRect(0,10,16,1);
+});
+const brickTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#75463d';ctx.fillRect(0,0,16,16);
+ for(const [x,y,w,h,c] of [[0,1,7,4,'#a96651'],[8,1,8,4,'#8f5547'],[3,6,9,4,'#b5745c'],[0,11,5,4,'#8f5145'],[6,11,10,4,'#a76450']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ ctx.fillStyle='#493b35';ctx.fillRect(0,5,16,1);ctx.fillRect(0,10,16,1);ctx.fillRect(7,0,1,5);ctx.fillRect(2,11,1,5);
+ ctx.fillStyle='#d18a68';ctx.fillRect(1,2,3,1);ctx.fillRect(10,7,3,1);
+});
+const cactusTexture=pixelTexture(ctx=>{
+ ctx.fillStyle='#285d35';ctx.fillRect(0,0,16,16);
+ for(const x of [2,6,10,14]){ctx.fillStyle='#4c9147';ctx.fillRect(x,0,2,16);ctx.fillStyle='#8ab95a';ctx.fillRect(x,1,1,14);ctx.fillStyle='#1d482d';ctx.fillRect(x+2,0,1,16);}
+ ctx.fillStyle='#d1d98a';for(const [x,y] of [[1,3],[5,7],[9,2],[13,11],[3,13],[11,6]]){ctx.fillRect(x,y,1,2);ctx.fillRect(x-1,y+1,1,1);}
+});
 const inventoryTextureUrls={};
 const itemIconTarget=new THREE.WebGLRenderTarget(72,72,{format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false});
 const itemIconScene=new THREE.Scene();
