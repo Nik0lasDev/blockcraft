@@ -6658,7 +6658,7 @@ if(new URLSearchParams(location.search).has('test')){
     let entrance=true;
     if(kind==="dungeon"){
      for(let step=0;step<4;step++)if(blocks.get(key(plan.x+5-step,plan.surface-1-step,plan.z))?.type!==expectedStone)entrance=false;
-     if(!blocks.has(key(plan.x+1,plan.surface,plan.z+1))||blocks.has(key(plan.x+1,plan.surface-1,plan.z+1)))entrance=false;
+     if(blocks.has(key(plan.x+5,plan.surface,plan.z))||blocks.has(key(plan.x+5,plan.surface+1,plan.z)))entrance=false;
     }
     const previousCameraPosition=camera.position.clone(),previousCameraQuaternion=camera.quaternion.clone();
     let screenshot=null;
