@@ -2887,8 +2887,7 @@ function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
  if(!bed||bed.type!=='bed'||!Number.isInteger(bed.x)||!Number.isInteger(bed.y)||!Number.isInteger(bed.z)||blockMap.get(key(bed.x,bed.y,bed.z))?.type!=='bed')return {valid:false,reason:'bed-required'};
  const passableFurniture=HOUSING_FURNITURE_TYPES,fluidTypes=new Set(['water','lava']);
  const cells=new Map(),queue=[],seen=new Set();let hasDoor=false,invalidFluid=false;
- const isOpenDoor=block=>{if(block?.type!=='door_bottom'&&block?.type!=='door_top')return false;const baseY=block.type==='door_top'?block.y-1:block.y;return !!doorMap.get(key(block.x,baseY,block.z))?.open;};
- const isPassable=(x,y,z)=>{const block=blockMap.get(key(x,y,z));if(!block)return true;if(fluidTypes.has(block.type)){invalidFluid=true;return false;}return passableFurniture.has(block.type)||isOpenDoor(block);};
+ const isPassable=(x,y,z)=>{const block=blockMap.get(key(x,y,z));if(!block)return true;if(fluidTypes.has(block.type)){invalidFluid=true;return false;}return passableFurniture.has(block.type);};
  const directions=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
  for(const [dx,dy,dz] of directions){const x=bed.x+dx,y=bed.y+dy,z=bed.z+dz;if(isPassable(x,y,z)){const id=key(x,y,z);if(!seen.has(id)){seen.add(id);queue.push({x,y,z});}}}
  if(!queue.length)return {valid:false,reason:'no-interior'};
@@ -2898,7 +2897,7 @@ function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
   cells.set(key(x,y,z),{x,y,z});
   for(const [dx,dy,dz] of directions){
    const nx=x+dx,ny=y+dy,nz=z+dz,id=key(nx,ny,nz),block=blockMap.get(id);
-   if(block?.type==='door_bottom'||block?.type==='door_top'){if(!isOpenDoor(block))hasDoor=true;else if(!seen.has(id)){seen.add(id);queue.push({x:nx,y:ny,z:nz});}continue;}
+   if(block?.type==='door_bottom'||block?.type==='door_top'){hasDoor=true;continue;}
    if(!block){if(!seen.has(id)){seen.add(id);queue.push({x:nx,y:ny,z:nz});}continue;}
    if(fluidTypes.has(block.type)){invalidFluid=true;continue;}
    if(passableFurniture.has(block.type)&&!seen.has(id)){seen.add(id);queue.push({x:nx,y:ny,z:nz});}
