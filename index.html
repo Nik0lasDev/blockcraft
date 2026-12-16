@@ -6400,7 +6400,7 @@ if(new URLSearchParams(location.search).has('test')){
   auditBossEntranceAnimations(){
    const created=[],entryKinds=[];
    try{
-    for(const type of ['ice_titan','sand_colossus','nether_forge','sepulcher_warden','rift_matrix']){
+    for(const type of ['mire_matriarch','amber_sentinel','cinder_behemoth','ice_titan','sand_colossus','nether_forge','sepulcher_warden','rift_matrix']){
      const mob=createMob(type,player.x+34+created.length*8,type==='nether_forge'?-16:player.y,player.z+34,null,true);
      created.push(mob);startBossEntrance(mob);
      const entry=mob.bossEntrance,baseY=entry?.baseY,startY=entry?.startY;
@@ -6412,7 +6412,7 @@ if(new URLSearchParams(location.search).has('test')){
      const completed=!mob.bossEntrance&&Math.abs(mob.mesh.position.y-baseY)<.001&&Math.abs(mob.mesh.scale.x-1)<.001;
      if(!animated||!completed)return {valid:false,type,animated,completed};
     }
-    return {valid:true,bosses:created.map(mob=>mob.type),distinctEffects:entryKinds.length===5&&new Set(entryKinds).size===5&&created.every(mob=>!mob.bossEntrance)};
+    return {valid:true,bosses:created.map(mob=>mob.type),distinctEffects:entryKinds.length===8&&new Set(entryKinds).size===8&&created.every(mob=>!mob.bossEntrance)};
    }finally{
     for(const mob of created){mob.dead=true;clearBossEntrance(mob);scene.remove(mob.mesh);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);disposeMobMesh(mob.mesh);}
    }
@@ -6432,13 +6432,13 @@ if(new URLSearchParams(location.search).has('test')){
    const created=[];
    const makeBoss=(type,x,health)=>({type,dead:false,health,dimension:mobSpawnDimensionAt(player.y),overheatTimer:0,mesh:{position:{x,y:player.y,z:player.z}}});
    try{
-    created.push(makeBoss('ice_titan',player.x+4,800),makeBoss('sand_colossus',player.x+6,950),makeBoss('nether_forge',player.x+8,1300));
+    created.push(makeBoss('ice_titan',player.x+4,800),makeBoss('sand_colossus',player.x+6,950),makeBoss('nether_forge',player.x+8,1300),makeBoss('mire_matriarch',player.x+10,1050));
     mobs.push(...created);
     updateBossHealthHud();
     const iceVisible=!$('iceBossHealthPanel').classList.contains('hidden'),desertVisible=!$('desertBossHealthPanel').classList.contains('hidden'),netherVisible=!$('netherBossHealthPanel').classList.contains('hidden');
     const iceWidth=$('iceBossHealthFill').style.width,desertWidth=$('desertBossHealthFill').style.width,netherWidth=$('netherBossHealthFill').style.width;
-    const iceValue=$('iceBossHealthValue').textContent,desertValue=$('desertBossHealthValue').textContent,netherValue=$('netherBossHealthValue').textContent;
-    return {iceVisible,desertVisible,netherVisible,iceWidth,desertWidth,netherWidth,iceValue,desertValue,netherValue,bothVisible:iceVisible&&desertVisible,allVisible:iceVisible&&desertVisible&&netherVisible,correctRatios:iceWidth==='50%'&&desertWidth==='50%'&&netherWidth==='50%'};
+    const iceValue=$('iceBossHealthValue').textContent,desertValue=$('desertBossHealthValue').textContent,netherValue=$('netherBossHealthValue').textContent,optionalVisible=!$('optionalBossHealthPanel').classList.contains('hidden'),optionalValue=$('optionalBossHealthValue').textContent;
+    return {iceVisible,desertVisible,netherVisible,iceWidth,desertWidth,netherWidth,iceValue,desertValue,netherValue,bothVisible:iceVisible&&desertVisible,allVisible:iceVisible&&desertVisible&&netherVisible,correctRatios:iceWidth==='50%'&&desertWidth==='50%'&&netherWidth==='50%',optionalVisible,optionalValue,optionalCorrect:optionalVisible&&optionalValue==='1050 / 2100'};
    }finally{
     for(const mob of created){const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);}
     updateBossHealthHud();
