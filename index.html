@@ -1702,6 +1702,7 @@ function rebuildMaterialTexture(source,type,variant=0){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,64,64);drawMaterialFinish(ctx,type,variant);
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=source.colorSpace||THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.anisotropy=1;texture.flipY=source.flipY;texture.wrapS=source.wrapS;texture.wrapT=source.wrapT;texture.offset.copy(source.offset);texture.repeat.copy(source.repeat);texture.center.copy(source.center);texture.rotation=source.rotation;texture.needsUpdate=true;return texture;
 }
+for(const type of PLACEABLE_BLOCK_TYPES)if(type.startsWith('rail_')&&!materials[type])materials[type]=new THREE.MeshLambertMaterial({color:0x777b7d});
 const TEXTURE_OVERHAUL_REPORT=(()=>{
  let processed=0;const missing=[];
  for(const [type,entry] of Object.entries(materials)){
