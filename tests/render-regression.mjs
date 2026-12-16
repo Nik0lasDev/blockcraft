@@ -73,7 +73,7 @@ try {
   const bedAudit = await page.evaluate(() => window.__blockcraftTest.auditBedSystem());
   if (!bedAudit.registered || !bedAudit.labeled || !bedAudit.creative || !bedAudit.recipe || !bedAudit.collision || !bedAudit.renderedAsModel) failures.push('A cama não está completa no catálogo, fabricação, colisão ou modelo 3D: ' + JSON.stringify(bedAudit));
   console.log('Bed system regression:', JSON.stringify(bedAudit));
-  const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
+  const housingAudit = await page.evaluate(() => window.__blockcraftTest.auditHousingValidation());\n  if (!housingAudit.valid || !housingAudit.missingBedRejected || !housingAudit.door || !housingAudit.table || !housingAudit.light) failures.push('Validação de moradia falhou: ' + JSON.stringify(housingAudit));\n  console.log('Housing validation regression:', JSON.stringify(housingAudit));\n  const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
   const sepulcherAudit = await page.evaluate(() => window.__blockcraftTest.auditSepulcherProgression());
   const riftAudit = await page.evaluate(() => window.__blockcraftTest.auditRiftMatrixProgression());
   const hardmodeAudit = await page.evaluate(() => window.__blockcraftTest.auditHardmodeContent());
