@@ -6987,7 +6987,8 @@ if(new URLSearchParams(location.search).has('test')){
      camera.updateMatrixWorld(true);
      renderer.render(scene,camera);screenshot=renderer.domElement.toDataURL("image/png");
     }finally{camera.position.copy(previousCameraPosition);camera.quaternion.copy(previousCameraQuaternion);camera.updateMatrixWorld(true);}
-    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,walkable,collisionSamples,entrance,screenshot};
+    const entranceSteps=kind==="dungeon"?Array.from({length:4},(_,step)=>{const block=blocks.get(key(plan.x+5-step,plan.surface-1-step,plan.z));return {step,type:block?.type||null,expected:expectedStone};}):[];
+    results[kind]={found:true,chestCount:chestIds.length,allChestsAreBlocks:chestIds.every(id=>blocks.get(id)?.type==="wood_crate"),multipleLootLevels:distinctChestYs.size>=2,floorChecks,openShaft,stairAccess,walkable,collisionSamples,entrance,entranceSteps,screenshot};
    }
    const encounters={},previousPlayer={x:player.x,y:player.y,z:player.z},previousEncounterIds=[...spawnedStructureEncounterIds],originalMobs=[...mobs];
    for(const kind of Object.keys(plans)){
@@ -7230,7 +7231,7 @@ if(new URLSearchParams(location.search).has('test')){
    });
    const invalidTransforms=[];
    scene.traverse(object=>{if((object.isMesh||object.isLine||object.isPoints||object.isSprite)&&(!object.normalMatrix||!object.modelViewMatrix))invalidTransforms.push({name:object.name,type:object.type,uuid:object.uuid,isInstancedMesh:!!object.isInstancedMesh,normalMatrix:!!object.normalMatrix,modelViewMatrix:!!object.modelViewMatrix});});
-   const watched=new Set(['water','sand','gravel','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
+   const watched=new Set(['water','sand','gravel','coarse_dirt','snow','snow_layer_1','snow_layer_2','snow_layer_3','snow_layer_4','snow_layer_5']);
    const totals={},issues=[],chunkReports=[];
    for(let dx=-chunkRadius;dx<=chunkRadius;dx++)for(let dz=-chunkRadius;dz<=chunkRadius;dz++){
     const chunk=chunks.get(chunkKey(cx+dx,cz+dz));if(!chunk)continue;
