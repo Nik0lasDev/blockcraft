@@ -5926,19 +5926,39 @@ if(new URLSearchParams(location.search).has('test')){
   pauseAnimation:true,
   auditInventoryStacking(){const stacks=inventoryStackCounts(130);return {stacks,split:stacks.length===3&&stacks[0]===64&&stacks[1]===64&&stacks[2]===2,totalPreserved:stacks.reduce((sum,count)=>sum+count,0)===130,empty:inventoryStackCounts(0).length===0,stackLimit:INVENTORY_STACK_LIMIT};},
   auditInventoryOpen(){
-   const screen=$('inventoryScreen'),grid=$('inventoryGrid'),previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,started,locked,chatOpen,search:$('creativeSearch').value,hidden:screen.classList.contains('hidden')};
-   try{
-    gameMode='survival';started=true;locked=true;chatOpen=false;inventoryOpen=false;creativeCategory='all';$('creativeSearch').value='';screen.classList.add('hidden');
-    // Percorre o mesmo evento de teclado E usado durante a partida, em vez
-    // de forçar inventoryOpen e chamar a renderização diretamente.
+   const screen=$('inventoryScreen'),panel=screen.querySelector('.inventory-panel'),grid=$('inventoryGrid'),startScreen=$('startScreen'),pauseScreen=$('pauseScreen'),hud=$('hud'),crosshair=$('crosshair'),hotbar=$('hotbar');
+   const previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,started,locked,chatOpen,search:$('creativeSearch').value,hidden:screen.classList.contains('hidden'),startHidden:startScreen.classList.contains('hidden'),pauseHidden:pauseScreen.classList.contains('hidden'),hudHidden:hud.classList.contains('hidden'),crosshairHidden:crosshair.classList.contains('hidden'),bodyGameActive:document.body.classList.contains('game-active'),hotbarInventoryOpen:hotbar.classList.contains('inventory-open')};
+   const originalRequestPointerLock=renderer.domElement.requestPointerLock;
+   const run=(mode)=>{
+    gameMode=mode;started=true;locked=true;chatOpen=false;inventoryOpen=false;inventoryTab='inventory';creativeCategory='all';$('creativeSearch').value='';
+    screen.classList.add('hidden');startScreen.classList.add('hidden');pauseScreen.classList.add('hidden');hud.classList.remove('hidden');crosshair.classList.remove('hidden');document.body.classList.add('game-active');
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}));
-    const bounds=screen.getBoundingClientRect(),keyTriggered=inventoryOpen;
-    return {keyTriggered,inventoryOpen,visible:!screen.classList.contains('hidden')&&bounds.width>0&&bounds.height>0,gridRendered:grid.children.length>=27,gridSlots:grid.children.length,armorRoot:!!$('armorEquipment'),accessoryRoot:!!$('accessoryEquipment')};
-   }catch(error){return {keyTriggered:inventoryOpen,inventoryOpen,visible:!screen.classList.contains('hidden'),gridRendered:false,error:error?.stack||String(error)};}
+    const keyTriggered=inventoryOpen;
+    // Reproduz a transição assíncrona que ocorre quando o navegador libera o mouse.
+    document.dispatchEvent(new Event('pointerlockchange'));
+    const bounds=screen.getBoundingClientRect(),panelBounds=panel.getBoundingClientRect(),center=document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2);
+    const open={keyTriggered,inventoryOpen,visible:!screen.classList.contains('hidden')&&bounds.width>0&&bounds.height>0&&panelBounds.width>0&&panelBounds.height>0,notOccluded:screen.contains(center),pointerReleased:!locked,pauseHidden:pauseScreen.classList.contains('hidden'),hudVisible:!hud.classList.contains('hidden'),crosshairHidden:crosshair.classList.contains('hidden'),gridRendered:mode==='creative'?grid.children.length>0:grid.children.length>=27,gridSlots:grid.children.length,armorRoot:!!$('armorEquipment'),accessoryRoot:!!$('accessoryEquipment')};
+    setInventoryTab('crafting');const craftingTabWorks=!$('craftingView').hidden&&$('craftingGrid').children.length===(craftingGridSize===2?4:9);
+    setInventoryTab('recipes');const recipeTabWorks=!$('recipeBookView').hidden;
+    setInventoryTab('inventory');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}));
+    const closedByKey=!inventoryOpen&&screen.classList.contains('hidden');
+    document.dispatchEvent(new Event('pointerlockchange'));
+    return {...open,craftingTabWorks,recipeTabWorks,closedByKey,pauseRestored:!pauseScreen.classList.contains('hidden')};
+   };
+   try{
+    // O fechamento chama lock(); substituímos apenas o pedido de captura durante
+    // a auditoria para testar a transição sem depender de permissão do navegador.
+    renderer.domElement.requestPointerLock=()=>{};
+    const survival=run('survival');
+    const creative=run('creative');
+    return {survival,creative,complete:[survival,creative].every(result=>result.keyTriggered&&result.inventoryOpen&&result.visible&&result.notOccluded&&result.pointerReleased&&result.pauseHidden&&result.hudVisible&&result.crosshairHidden&&result.gridRendered&&result.armorRoot&&result.accessoryRoot&&result.craftingTabWorks&&result.recipeTabWorks&&result.closedByKey&&result.pauseRestored)};
+   }catch(error){return {complete:false,error:error?.stack||String(error)};}
    finally{
-    inventoryOpen=false;gameMode=previous.gameMode;started=previous.started;locked=previous.locked;chatOpen=previous.chatOpen;creativeCategory=previous.creativeCategory;$('creativeSearch').value=previous.search;
+    renderer.domElement.requestPointerLock=originalRequestPointerLock;
+    gameMode=previous.gameMode;started=previous.started;locked=previous.locked;chatOpen=previous.chatOpen;creativeCategory=previous.creativeCategory;$('creativeSearch').value=previous.search;
     setInventoryTab(previous.inventoryTab);inventoryOpen=previous.inventoryOpen;
-    if(previous.hidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
+    screen.classList.toggle('hidden',previous.hidden);startScreen.classList.toggle('hidden',previous.startHidden);pauseScreen.classList.toggle('hidden',previous.pauseHidden);hud.classList.toggle('hidden',previous.hudHidden);crosshair.classList.toggle('hidden',previous.crosshairHidden);document.body.classList.toggle('game-active',previous.bodyGameActive);hotbar.classList.toggle('inventory-open',previous.hotbarInventoryOpen);
    }
   },
   auditHitboxes(){
