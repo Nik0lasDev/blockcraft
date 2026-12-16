@@ -81,7 +81,10 @@ try {
   if (!bedAudit.registered || !bedAudit.labeled || !bedAudit.creative || !bedAudit.recipe || !bedAudit.collision || !bedAudit.renderedAsModel) failures.push('A cama não está completa no catálogo, fabricação, colisão ou modelo 3D: ' + JSON.stringify(bedAudit));
   console.log('Bed system regression:', JSON.stringify(bedAudit));
   const housingAudit = await page.evaluate(() => window.__blockcraftTest.auditHousingValidation());
-  if (!housingAudit.valid || !housingAudit.missingBedRejected || !housingAudit.door || !housingAudit.table || !housingAudit.light) failures.push('Validação de moradia falhou: ' + JSON.stringify(housingAudit));
+  if (!housingAudit.valid || !housingAudit.missingBedRejected || !housingAudit.door || !housingAudit.table || !housingAudit.chair || !housingAudit.light) failures.push('Validação de moradia falhou: ' + JSON.stringify(housingAudit));
+  const chairAudit = await page.evaluate(() => window.__blockcraftTest.auditChairSystem());
+  if (!chairAudit.registered || !chairAudit.labeled || !chairAudit.creative || !chairAudit.recipe || !chairAudit.collision || !chairAudit.renderedAsModel) failures.push('A cadeira não está completa no catálogo, fabricação, colisão ou modelo 3D: ' + JSON.stringify(chairAudit));
+  console.log('Chair system regression:', JSON.stringify(chairAudit));
   console.log('Housing validation regression:', JSON.stringify(housingAudit));
   const residentAudit = await page.evaluate(() => window.__blockcraftTest.auditResidentSystem());
   if (!residentAudit.complete) failures.push('Progressão e comércio dos residentes falhou: ' + JSON.stringify(residentAudit));
