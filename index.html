@@ -5926,13 +5926,20 @@ if(new URLSearchParams(location.search).has('test')){
   pauseAnimation:true,
   auditInventoryStacking(){const stacks=inventoryStackCounts(130);return {stacks,split:stacks.length===3&&stacks[0]===64&&stacks[1]===64&&stacks[2]===2,totalPreserved:stacks.reduce((sum,count)=>sum+count,0)===130,empty:inventoryStackCounts(0).length===0,stackLimit:INVENTORY_STACK_LIMIT};},
   auditInventoryOpen(){
-   const screen=$('inventoryScreen'),grid=$('inventoryGrid'),previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,search:$('creativeSearch').value,hidden:screen.classList.contains('hidden')};
+   const screen=$('inventoryScreen'),grid=$('inventoryGrid'),previous={gameMode,inventoryTab,creativeCategory,inventoryOpen,started,locked,chatOpen,search:$('creativeSearch').value,hidden:screen.classList.contains('hidden')};
    try{
-    gameMode='survival';inventoryOpen=true;creativeCategory='all';$('creativeSearch').value='';screen.classList.remove('hidden');setInventoryTab('inventory');
-    const bounds=screen.getBoundingClientRect();
-    return {visible:!screen.classList.contains('hidden')&&bounds.width>0&&bounds.height>0,gridRendered:grid.children.length>=27,gridSlots:grid.children.length,armorRoot:!!$('armorEquipment'),accessoryRoot:!!$('accessoryEquipment')};
-   }catch(error){return {visible:!screen.classList.contains('hidden'),gridRendered:false,error:error?.stack||String(error)};}
-   finally{gameMode=previous.gameMode;inventoryOpen=previous.inventoryOpen;creativeCategory=previous.creativeCategory;$('creativeSearch').value=previous.search;setInventoryTab(previous.inventoryTab);if(previous.hidden)screen.classList.add('hidden');else screen.classList.remove('hidden');}
+    gameMode='survival';started=true;locked=true;chatOpen=false;inventoryOpen=false;creativeCategory='all';$('creativeSearch').value='';screen.classList.add('hidden');
+    // Percorre o mesmo evento de teclado E usado durante a partida, em vez
+    // de forçar inventoryOpen e chamar a renderização diretamente.
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}));
+    const bounds=screen.getBoundingClientRect(),keyTriggered=inventoryOpen;
+    return {keyTriggered,inventoryOpen,visible:!screen.classList.contains('hidden')&&bounds.width>0&&bounds.height>0,gridRendered:grid.children.length>=27,gridSlots:grid.children.length,armorRoot:!!$('armorEquipment'),accessoryRoot:!!$('accessoryEquipment')};
+   }catch(error){return {keyTriggered:inventoryOpen,inventoryOpen,visible:!screen.classList.contains('hidden'),gridRendered:false,error:error?.stack||String(error)};}
+   finally{
+    inventoryOpen=false;gameMode=previous.gameMode;started=previous.started;locked=previous.locked;chatOpen=previous.chatOpen;creativeCategory=previous.creativeCategory;$('creativeSearch').value=previous.search;
+    setInventoryTab(previous.inventoryTab);inventoryOpen=previous.inventoryOpen;
+    if(previous.hidden)screen.classList.add('hidden');else screen.classList.remove('hidden');
+   }
   },
   auditHitboxes(){
    const box={minX:-.3,minY:0,minZ:-.3,maxX:.3,maxY:1.8,maxZ:.3},start=new THREE.Vector3(-2,.9,0),end=new THREE.Vector3(2,.9,0),outsideStart=new THREE.Vector3(-2,2.2,0),outsideEnd=new THREE.Vector3(2,2.2,0);
