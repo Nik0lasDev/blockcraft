@@ -4157,7 +4157,7 @@ function renderInventoryGrid(){
   :items;
  if(inventoryTab==='inventory'){renderArmorSlots();renderAccessorySlots();renderQuiverInventory();renderCreativeCategoryTabs();grid.classList.toggle("creative-items",gameMode==="creative");}
  for(let index=0;index<displayItems.length;index++){
-  const entry=displayItems[index]||null,type=typeof entry==="string"?entry:entry?.type||null,stackAmount=typeof entry==="object"?entry.count:Math.min(INVENTORY_STACK_LIMIT,inventory[type]||0),slot=document.createElement("button");slot.type="button";slot.className="inventory-slot"+(type?"":" empty");
+  const entry=displayItems[index]||null,type=typeof entry==="string"?entry:entry?.type||null,stackAmount=entry&&typeof entry==="object"?entry.count:Math.min(INVENTORY_STACK_LIMIT,inventory[type]||0),slot=document.createElement("button");slot.type="button";slot.className="inventory-slot"+(type?"":" empty");
   slot.setAttribute("aria-label",type?BLOCK_LABELS[type]+(gameMode==="creative"?", quantidade infinita":", pilha "+stackAmount+", total "+inventory[type]):"Espaço vazio");
   if(type){
    const swatch=document.createElement("span");swatch.className="swatch "+type;swatch.title=BLOCK_LABELS[type];
