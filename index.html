@@ -2921,12 +2921,13 @@ function refreshNearbyHousing(x,y,z){
   const id=key(bed.x,bed.y,bed.z),valid=validateBedHousing(bed).valid,previous=housingValidationCache.get(id);
   if(previous!==valid){housingValidationCache.set(id,valid);if(valid)notify('Moradia reconhecida: cama, estrutura e itens essenciais encontrados.');else if(previous===true)notify('Moradia deixou de ser válida: verifique a cama, o fechamento e os itens internos.');}
  }
+ let removed=false;
  for(const [id,wasValid] of housingValidationCache){
   const [bx,by,bz]=id.split(',').map(Number);
   if(Math.abs(bx-x)>11||Math.abs(by-y)>9||Math.abs(bz-z)>11||bedPositions.has(id))continue;
-  housingValidationCache.delete(id);if(wasValid)notify('Moradia perdeu a cama e deixou de ser válida.');
+  housingValidationCache.delete(id);removed=true;if(wasValid)notify('Moradia perdeu a cama e deixou de ser válida.');
  }
- spawnUnlockedResidents();
+ if(nearby.length||removed)spawnUnlockedResidents();
  return nearby.length;
 }
 function findValidBedHomes(){
