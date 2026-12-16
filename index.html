@@ -1583,6 +1583,7 @@ fireCtx.beginPath();fireCtx.moveTo(3,31);fireCtx.lineTo(5,19);fireCtx.lineTo(9,2
 fireCtx.globalCompositeOperation='screen';
 fireCtx.fillStyle='rgba(255,238,100,.9)';fireCtx.beginPath();fireCtx.moveTo(10,31);fireCtx.lineTo(13,20);fireCtx.lineTo(16,24);fireCtx.lineTo(19,12);fireCtx.lineTo(23,31);fireCtx.closePath();fireCtx.fill();
 finishGameTexture(fireCanvas,1200);
+drawMaterialFinish(fireCtx,'fire',1200);
 const fireTexture=new THREE.CanvasTexture(fireCanvas);fireTexture.magFilter=THREE.NearestFilter;fireTexture.minFilter=THREE.NearestFilter;fireTexture.colorSpace=THREE.SRGBColorSpace;
 const fireFlameGeometry=new THREE.PlaneGeometry(.86,1.12);
 const fireVisualMaterial=new THREE.ShaderMaterial({
