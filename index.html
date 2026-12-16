@@ -5553,7 +5553,7 @@ function updateMining(dt){
  if(miningBlockKey!==id){miningBlockKey=id;miningElapsed=0;miningCrackStage=0;}
  let duration=MINING_SECONDS[b.type]??1;
  const tool=selected||'';
- const effectiveTool=(b.type==='stone'||b.type==='bedrock'||b.type.endsWith('_ore')||b.type==='cobblestone'||b.type==='obsidian')?tool.endsWith('_pickaxe'):(b.type==='wood'||b.type==='planks'||b.type==='crafting_table'||b.type==='wood_crate'||b.type==='leaves')?tool.endsWith('_axe'):(b.type==='dirt'||b.type==='sand'||b.type==='gravel'||b.type==='clay'||b.type==='snow'||b.type.startsWith('snow_layer_'))?tool.endsWith('_shovel'):false;
+ const effectiveTool=(b.type==='stone'||b.type==='bedrock'||b.type.endsWith('_ore')||b.type==='cobblestone'||b.type==='obsidian')?tool.endsWith('_pickaxe'):(b.type==='wood'||b.type==='planks'||b.type==='crafting_table'||b.type==='wood_crate'||b.type==='leaves'||b.type==='bed')?tool.endsWith('_axe'):(b.type==='dirt'||b.type==='sand'||b.type==='gravel'||b.type==='clay'||b.type==='snow'||b.type.startsWith('snow_layer_'))?tool.endsWith('_shovel'):false;
  if(effectiveTool)duration*=tool.startsWith('netherite_')?.15:tool.startsWith('diamond_')?.24:tool.startsWith('gold_')?.28:tool.startsWith('iron_')?.36:tool.startsWith('stone_')?.48:tool.startsWith('ice_')?.18:.72;
  duration/=1+accessoryBonus('miningSpeed');
  miningElapsed=Math.min(duration,miningElapsed+dt);
@@ -6006,7 +6006,7 @@ if(new URLSearchParams(location.search).has('test')){
    const model=createBedModel({x:0,y:0,z:0}),meshCount=model.children.filter(child=>child.isMesh).length;
    model.traverse(child=>{if(child.geometry)child.geometry.dispose();});
    const recipe=CRAFTING_RECIPES.find(entry=>entry.output==='bed');
-   return {registered:PLACEABLE_BLOCK_TYPES.includes('bed')&&BLOCK_TYPES.includes('bed'),labeled:BLOCK_LABELS.bed==='Cama',creative:CREATIVE_CATEGORIES.blocks.items.includes('bed'),recipe:!!recipe&&recipe.count===1,collision:blockCollisionHeight({type:'bed'})===.45,renderedAsModel:meshCount===6};
+   return {registered:PLACEABLE_BLOCK_TYPES.includes('bed')&&BLOCK_TYPES.includes('bed'),labeled:BLOCK_LABELS.bed==='Cama',creative:CREATIVE_CATEGORIES.blocks.items.includes('bed'),recipe:!!recipe&&recipe.count===1,collision:blockCollisionHeight({type:'bed'})===.45,renderedAsModel:meshCount===8};
   },
   pauseAnimation:true,
   auditInventoryStacking(){const stacks=inventoryStackCounts(130);return {stacks,split:stacks.length===3&&stacks[0]===64&&stacks[1]===64&&stacks[2]===2,totalPreserved:stacks.reduce((sum,count)=>sum+count,0)===130,empty:inventoryStackCounts(0).length===0,stackLimit:INVENTORY_STACK_LIMIT};},
