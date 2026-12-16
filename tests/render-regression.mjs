@@ -29,7 +29,7 @@ try {
   if (!inventoryStacksAudit.split || !inventoryStacksAudit.totalPreserved || !inventoryStacksAudit.empty || inventoryStacksAudit.stackLimit !== 64) failures.push('O inventário não divide corretamente quantidades em pilhas de até 64: ' + JSON.stringify(inventoryStacksAudit));
   console.log('Inventory stacking regression:', JSON.stringify(inventoryStacksAudit));
   const inventoryOpenAudit = await page.evaluate(() => window.__blockcraftTest.auditInventoryOpen());
-  if (!inventoryOpenAudit.visible || !inventoryOpenAudit.gridRendered || !inventoryOpenAudit.armorRoot || !inventoryOpenAudit.accessoryRoot) failures.push('A interface do inventário não abre ou não renderiza todos os painéis: ' + JSON.stringify(inventoryOpenAudit));
+  if (!inventoryOpenAudit.keyTriggered || !inventoryOpenAudit.inventoryOpen || !inventoryOpenAudit.visible || !inventoryOpenAudit.gridRendered || !inventoryOpenAudit.armorRoot || !inventoryOpenAudit.accessoryRoot) failures.push('A interface do inventário não abre ou não renderiza todos os painéis: ' + JSON.stringify(inventoryOpenAudit));
   console.log('Inventory open/render regression:', JSON.stringify(inventoryOpenAudit));
 
   const hitboxAudit = await page.evaluate(() => window.__blockcraftTest.auditHitboxes());
