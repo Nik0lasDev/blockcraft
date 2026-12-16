@@ -1656,6 +1656,7 @@ for(const [type,entry] of Object.entries(materials)){
  const list=Array.isArray(entry)?entry:[entry];
  for(const material of list)applyMaterialTexture(material,type,false,true);
 }
+applyMaterialTexture(materials.glass,'glass',true,true);
 for(const [type,material] of Object.entries(itemIconMaterials))applyMaterialTexture(material,type,true,true);
 for(const [type,material] of Object.entries(REDSTONE_VISUAL_MATERIALS))applyMaterialTexture(material,type,true,true);
 for(const [type,material] of Object.entries(BOW_VISUAL_MATERIALS))applyMaterialTexture(material,type,true,true);
