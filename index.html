@@ -1211,8 +1211,9 @@ function createRailItemModel(){
  return group;
 }
 const ITEM_MODEL_MATERIALS=new Map();
+const ITEM_MODEL_SURFACE_CACHE=new Map();
 const ITEM_MODEL_GLINT_MATERIAL=new THREE.MeshBasicMaterial({color:0xffffff});
-function createItemModel(type){
+function createItemModelRaw(type){
  const group=new THREE.Group();
  const standard=(color,emissive=0,metalness=.25,roughness=.38)=>{const key=[type,color,emissive,metalness,roughness].join(':');let material=ITEM_MODEL_MATERIALS.get(key);if(!material){material=new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?1.05:0,metalness,roughness});material.map=createFallbackBlockTexture(material.color,type);material.color.set(0xffffff);ITEM_MODEL_MATERIALS.set(key,material);}return material;};
  const shard=(color,glow,scale=[1,1,1])=>{const core=new THREE.Mesh(new THREE.OctahedronGeometry(.3,0),standard(color,glow,.38,.24));core.scale.set(...scale);group.add(core);const glint=new THREE.Mesh(new THREE.OctahedronGeometry(.12,0),ITEM_MODEL_GLINT_MATERIAL);glint.position.set(-.08,.1,.2);group.add(glint);return group;};
@@ -1393,6 +1394,27 @@ function createItemModel(type){
  group.userData.genericFallback=true;const fallback=new THREE.Mesh(new THREE.OctahedronGeometry(.38),materials[type]||itemIconMaterials.iron);group.add(fallback);
  return group;
 }
+function createItemModel(type){
+ const model=createItemModelRaw(type);
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  const list=Array.isArray(node.material)?node.material.slice():[node.material];
+  for(let index=0;index<list.length;index++){
+   const material=list[index];
+   if(!material||material.map?.isTexture||!material.color)continue;
+   const key=type+':'+material.uuid;
+   let textured=ITEM_MODEL_SURFACE_CACHE.get(key);
+   if(!textured){
+    textured=material.clone();textured.map=createFallbackBlockTexture(textured.color,type);textured.color.set(0xffffff);textured.needsUpdate=true;
+    ITEM_MODEL_SURFACE_CACHE.set(key,textured);
+   }
+   list[index]=textured;
+  }
+  node.material=Array.isArray(node.material)?list:list[0];
+ });
+ return model;
+}
+
 function renderItemIcon(type){
  if(inventoryTextureUrls[type])return inventoryTextureUrls[type];
  // Usa diretamente a textura 2D já existente do bloco. Evita renderização 3D
@@ -6728,20 +6750,20 @@ if(new URLSearchParams(location.search).has('test')){
   
   auditNonBlockItemModels(){
    const items=ITEM_TYPES.map(type=>{
-    const model=createItemModel(type);let meshes=0,hasTexture=false;
+    const model=createItemModel(type);let meshes=0,untexturedMaterials=0;
     model.traverse(node=>{
      if(!node.isMesh)return;
      meshes++;
      for(const material of Array.isArray(node.material)?node.material:[node.material]){
       const map=material?.map,image=map?.image;
-      if(map?.isTexture&&image&&(image.width||image.videoWidth||0)>0)hasTexture=true;
+      if(!map?.isTexture||!image||(image.width||image.videoWidth||0)<1)untexturedMaterials++;
      }
      node.geometry?.dispose();
     });
-    return {type,meshes,hasTexture,genericFallback:!!model.userData.genericFallback};
+    return {type,meshes,untexturedMaterials,genericFallback:!!model.userData.genericFallback};
    });
-   const missingTextures=items.filter(item=>!item.hasTexture).map(item=>item.type);
-   return {total:items.length,missing:items.filter(item=>!item.meshes).map(item=>item.type),genericFallbacks:items.filter(item=>item.genericFallback).map(item=>item.type),missingTextures,texturedModels:items.length-missingTextures.length,complete:items.every(item=>item.meshes>0&&item.hasTexture&&!item.genericFallback)};
+   const missingTextures=items.filter(item=>item.untexturedMaterials>0).map(item=>({type:item.type,materials:item.untexturedMaterials}));
+   return {total:items.length,missing:items.filter(item=>!item.meshes).map(item=>item.type),genericFallbacks:items.filter(item=>item.genericFallback).map(item=>item.type),missingTextures,texturedModels:items.length-missingTextures.length,complete:items.every(item=>item.meshes>0&&item.untexturedMaterials===0&&!item.genericFallback)};
   },
   auditBossEntranceAnimations(){
    const created=[],entryKinds=[];
