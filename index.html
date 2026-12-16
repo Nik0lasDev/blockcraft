@@ -3410,7 +3410,7 @@ function generateChunk(cx,cz){
    }
    const crown=ground+trunkHeight;
    if(dx===0&&dz===0)addLoadedBlock(chunk,x,crown+1,z,'leaves');
-    if(dx===0&&dz===0&&biome==="fungal"&&hash2(baseX+1301,baseZ-907)>.42)addLoadedBlock(chunk,x,crown+1,z,"glowstone");
+    if(dx===0&&dz===0&&biome==="fungal"&&hash2(baseX+1301,baseZ-907)>.42)addLoadedBlock(chunk,x,crown+1,z,"magic_ore");
    for(const layer of [-1,0,1]){
     const radius=layer===1?1:2;
     if(spread>radius|| (dx===0&&dz===0))continue;
