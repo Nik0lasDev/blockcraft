@@ -3192,7 +3192,7 @@ function generateBiomeStructures(chunk){
      if((dx*dx+dz*dz)%17===0)put(dx,y+3,dz,"glowstone");
     }
     for(const side of [-1,1]){const shelfX=side*(r-1);for(let dz=-2;dz<=2;dz++)put(shelfX,y+1,dz,"lectern");put(side*(r-2),y+1,0,"wood_crate");}
-    if(level>0)for(let step=0;step<4;step++){const stairX=-r+2+step;clear(stairX,y+4,-r+1);put(stairX,y+1+step,-r+1,"cobblestone");}
+    if(level>0)for(let step=0;step<4;step++){const stairX=-r+2+step,stairY=y+1+step;clear(stairX,stairY+1,-r+1);clear(stairX,stairY+2,-r+1);clear(stairX,stairY+3,-r+1);put(stairX,stairY,-r+1,"cobblestone");}
     if(level===0)for(let step=0;step<4;step++){const stairX=5-step,stairY=surface-1-step;clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);put(stairX,stairY,stone);}
     if(level<2){chest(-r+2,y+1,r-2);chest(r-2,y+1,-r+2);}else chest(0,y+1,0);
    }
@@ -3209,10 +3209,11 @@ function generateBiomeStructures(chunk){
     if(level===0){clear(0,y+1,5);clear(0,y+2,5);put(0,surface+1,6,"cobblestone");}
     floor(y+4,5,stone);clear(0,y+4,0);put(0,y+4,0,"wood");
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
-    for(let step=0;step<4;step++){const stairX=-3+step;clear(stairX,y+4,0);put(stairX,y+1+step,0,"wood");}
     for(const [dx,dz] of [[-4,-4],[4,-4],[-4,4],[4,4]])put(dx,y+2,dz,"glowstone");
     if(level===1||level===2)chest(level===1?-3:3,y+1,level===1?2:-2);
    }
+   // Escadarias são escavadas depois de todos os pisos para que o nível seguinte não as bloqueie.
+   for(let level=0;level<4;level++){const y=surface+1+level*4;for(let step=0;step<4;step++){const stairX=-3+step,stairY=y+1+step;clear(stairX,stairY+1,0);clear(stairX,stairY+2,0);clear(stairX,stairY+3,0);put(stairX,stairY,0,"wood");}}
    for(let h=0;h<4;h++)put(0,surface+18+h,0,h===3?"glowstone":"wood");
    for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)if(Math.max(Math.abs(dx),Math.abs(dz))===5&&(dx+dz)%2===0)put(dx,surface+18,dz,stone);
    chest(2,surface+18,2);
@@ -6055,7 +6056,7 @@ if(new URLSearchParams(location.search).has('test')){
    return plans.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
   },
   findBiome(biome,radius=1024,step=32){
-   for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome)return {x,z,biome};
+   for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome&&!riverProfileAt(x,z)&&!isNearRiverWater(x,z,8))return {x,z,biome};
    return null;
   },
   auditClassBossRewards(){
