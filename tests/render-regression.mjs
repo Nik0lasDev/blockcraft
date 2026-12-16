@@ -269,6 +269,7 @@ try {
   console.log('Multiple boss audit:', JSON.stringify(multipleBossAudit));
   const bossHealthAudit = await page.evaluate(() => window.__blockcraftTest.auditBossHealthHud());
   if (!bossHealthAudit.allVisible || !bossHealthAudit.correctRatios) failures.push('As barras de vida dos três chefes não aparecem ou não refletem corretamente a vida atual.');
+  if (!bossHealthAudit.optionalCorrect) failures.push('A barra de vida dos novos guardiões opcionais não aparece ou não reflete a vida atual.');
   if (bossHealthAudit.iceValue !== '800 / 1600' || bossHealthAudit.desertValue !== '950 / 1900' || bossHealthAudit.netherValue !== '1300 / 2600') failures.push('Os valores numéricos das barras de vida dos chefes estão incorretos.');
   console.log('Boss health HUD regression:', JSON.stringify(bossHealthAudit));
 
