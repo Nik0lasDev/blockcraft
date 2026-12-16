@@ -1687,6 +1687,10 @@ function drawMaterialFinish(ctx,type,variant=0){
  }else if(/iron|gold|metal|netherite|armor|sword|pickaxe|axe|shovel|hoe|bow|arrow|ingot|shield|gauntlet/.test(name)){
   ctx.globalAlpha=.72;for(let y=4;y<64;y+=8)stroke(y%16?'rgba(255,255,255,.32)':'rgba(15,20,25,.4)',1,()=>{ctx.moveTo(2,y);ctx.lineTo(62,y+1);});
   for(const [x,y] of [[8,8],[55,8],[8,55],[55,55]]){ctx.fillStyle='rgba(25,31,36,.62)';ctx.fillRect(x,y,3,3);ctx.fillStyle='rgba(255,255,255,.65)';ctx.fillRect(x,y,1,1);}
+ }else if(/stone|ore|brick|cobble|rock|bedrock|obsidian|basalt|netherrack/.test(name)){
+  ctx.globalAlpha=.86;
+  for(let i=0;i<6;i++){const x=3+random()*58,y=3+random()*58;stroke('rgba(20,25,29,.62)',1.5,()=>{ctx.moveTo(x-7,y-9);ctx.lineTo(x-2,y-3);ctx.lineTo(x-5,y+3);ctx.lineTo(x+2,y+8);ctx.moveTo(x-2,y-3);ctx.lineTo(x+5,y-6);});stroke('rgba(235,241,244,.42)',1,()=>{ctx.moveTo(x-6,y-9);ctx.lineTo(x-1,y-3);ctx.lineTo(x-4,y+3);});}
+  for(let i=0;i<30;i++){const x=random()*64,y=random()*64;ctx.fillStyle=i%3?'rgba(18,23,28,.42)':'rgba(236,241,244,.42)';ctx.fillRect(x,y,1+random()*3,1+random()*2);}
  }else{
   ctx.globalAlpha=.7;for(let i=0;i<8;i++){const x=5+random()*54,y=5+random()*54;stroke(i%2?'rgba(255,255,255,.4)':'rgba(20,24,30,.4)',1,()=>{ctx.moveTo(x-4,y+4);ctx.lineTo(x,y);ctx.lineTo(x+5,y-3);});}
   for(let i=0;i<28;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.35)':'rgba(0,0,0,.3)';ctx.fillRect(random()*64,random()*64,1+random()*2,1+random()*2);}
