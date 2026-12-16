@@ -1880,7 +1880,7 @@ function createMob(type,x,y,z,professionOverride=null,skipBossEntrance=false){
  group.traverse(node=>{if(node.isMesh){const heavyBoss=type==='mire_matriarch'||type==='amber_sentinel'||type==='cinder_behemoth'||type==='nether_forge'||type==='sepulcher_warden'||type==='rift_matrix';node.frustumCulled=heavyBoss;if(heavyBoss){node.castShadow=false;node.receiveShadow=false;}}});
  const flying=['blaze','ghast','phantom','gloom','prism_wisp'].includes(type),groundOffsets={zombie:.08,skeleton:.12,creeper:0,spider:0,cave_spider:0,enderman:.14,slime:0,magma_cube:0,witch:.06,silverfish:0,iron_golem:.12,villager:.04},groundOffset=groundOffsets[type]??0,flightHeight=flying?5+Math.random()*3:0;group.position.set(x,y+groundOffset+flightHeight,z);scene.add(group);
  const stats={mire_matriarch:[2100,.92],amber_sentinel:[2250,1.12],cinder_behemoth:[2450,.82],ashling:[16,1.25],dune_scarab:[14,2.25],frost_crawler:[22,.95],ice_titan:[1600,1.35],sand_colossus:[1900,1.45],nether_forge:[2600,.72],sepulcher_warden:[3200,.78],rift_matrix:[5200,.62],rift_stalker:[42,2.7],prism_wisp:[28,1.7],void_howler:[56,1.1],villager:[20,.48],iron_golem:[100,.9],creeper:[20,1.05],spider:[16,3.1],cave_spider:[12,3.4],enderman:[40,2.8],slime:[12,1.25],magma_cube:[18,1.5],witch:[26,1.0],blaze:[20,1.15],ghast:[10,.8],phantom:[20,2.6],silverfish:[8,2.8],gloom:[32,1.8]};
- const mob={type,dimension:mobSpawnDimensionAt(y),mesh:group,legs,arms,woolParts,woolBody,profession,homeX:x,homeZ:z,workX:x,workZ:z,villageNpcId:null,villageId:null,villageCenterX:null,villageCenterZ:null,tradeUses:0,tradeXp:0,tradeStock:[],tradeRestockTimer:DAY_LENGTH_SECONDS,panicTimer:0,aiThinkTimer:0,aiTarget:null,workstationCheckTimer:0,hasWorkstation:false,isWorking:false,woolSheared:false,woolRegrowTimer:0,groundOffset,flying,flightHeight,health:stats[type]?.[0]||(hostile?20:10),hostile,boss:type==='mire_matriarch'||type==='amber_sentinel'||type==='cinder_behemoth'||type==='ice_titan'||type==='sand_colossus'||type==='nether_forge'||type==='sepulcher_warden'||type==='rift_matrix',frozen:false,attackAnim:0,abilityCooldown:2,iceStormCooldown:10,sandStormCooldown:9,forgeCooldown:8,forgePullTimer:0,forgeStage:0,forgeHazards:[],bossTelegraphs:[],bossPhase:1,bossPatternCooldown:8,overheatTimer:0,vulnerableTimer:0,sealCooldown:8,riftPullTimer:0,riftPullCooldown:10,speed:stats[type]?.[1]||(hostile?1.55:.65),dir:Math.random()*Math.PI*2,wander:1+Math.random()*3,attackCooldown:0,turnCooldown:0,shootCooldown:1+Math.random()*1.5,jumpVelocity:0,jumpCooldown:0,age:0,baby:false,growth:120,loveTimer:0,breedCooldown:0,hitTimer:0,hazardCooldown:0,dead:false};
+ const mob={type,dimension:mobSpawnDimensionAt(y),mesh:group,legs,arms,woolParts,woolBody,profession,homeX:x,homeZ:z,workX:x,workZ:z,villageNpcId:null,villageId:null,villageCenterX:null,villageCenterZ:null,tradeUses:0,tradeXp:0,tradeStock:[],tradeRestockTimer:DAY_LENGTH_SECONDS,panicTimer:0,aiThinkTimer:0,aiTarget:null,workstationCheckTimer:0,hasWorkstation:false,isWorking:false,woolSheared:false,woolRegrowTimer:0,navigationPath:null,navigationPathIndex:0,navigationBlockedTimer:0,navigationRepathTimer:0,groundOffset,flying,flightHeight,health:stats[type]?.[0]||(hostile?20:10),hostile,boss:type==='mire_matriarch'||type==='amber_sentinel'||type==='cinder_behemoth'||type==='ice_titan'||type==='sand_colossus'||type==='nether_forge'||type==='sepulcher_warden'||type==='rift_matrix',frozen:false,attackAnim:0,abilityCooldown:2,iceStormCooldown:10,sandStormCooldown:9,forgeCooldown:8,forgePullTimer:0,forgeStage:0,forgeHazards:[],bossTelegraphs:[],bossPhase:1,bossPatternCooldown:8,overheatTimer:0,vulnerableTimer:0,sealCooldown:8,riftPullTimer:0,riftPullCooldown:10,speed:stats[type]?.[1]||(hostile?1.55:.65),dir:Math.random()*Math.PI*2,wander:1+Math.random()*3,attackCooldown:0,turnCooldown:0,shootCooldown:1+Math.random()*1.5,jumpVelocity:0,jumpCooldown:0,age:0,baby:false,growth:120,loveTimer:0,breedCooldown:0,hitTimer:0,hazardCooldown:0,dead:false};
  mobs.push(mob);if(mob.boss&&!skipBossEntrance)startBossEntrance(mob);return mob;
 }
 function disposeMobMesh(mesh){const mob=mobs.find(candidate=>candidate.mesh===mesh);if(mob){clearBossEntrance(mob);clearBossTelegraphs(mob);for(const hazard of mob.forgeHazards||[])scene.remove(hazard.mesh);if(mob.forgeHazards)mob.forgeHazards.length=0;}const shared=new Set(Object.values(mobMaterials)),geometries=new Set(),materials=new Set();mesh.traverse(node=>{if(node.geometry&&!geometries.has(node.geometry)){geometries.add(node.geometry);node.geometry.dispose();}if(node.material){for(const material of Array.isArray(node.material)?node.material:[node.material])if(material&&!shared.has(material))materials.add(material);}});for(const material of materials)material.dispose();}
@@ -2406,6 +2406,20 @@ function updateMobs(dt){
    mob.aiThinkTimer-=dt;if(mob.aiThinkTimer<=0){mob.aiTarget=gameMode==='survival'?findGolemThreat(mob):null;mob.aiThinkTimer=.22;}const target=mob.aiTarget;
    if(target){const tx=target.mesh.position.x-p.x,tz=target.mesh.position.z-p.z,targetDistance=Math.hypot(tx,tz),targetKey=Math.floor(target.mesh.position.x)+','+Math.floor(target.mesh.position.z);mob.pathTimer=(mob.pathTimer||0)-dt;if(mob.pathTarget!==targetKey||mob.pathTimer<=0){mob.pathTarget=targetKey;mob.pathTimer=1.1;mob.groundPath=findGroundMobPath(p.x,p.z,target.mesh.position.x,target.mesh.position.z,p.y-mob.groundOffset);mob.groundPathIndex=0;}const path=mob.groundPath||[];while(path[mob.groundPathIndex]&&Math.hypot(path[mob.groundPathIndex].x-p.x,path[mob.groundPathIndex].z-p.z)<.55)mob.groundPathIndex++;const waypoint=path[mob.groundPathIndex],moveX=waypoint?waypoint.x-p.x:tx,moveZ=waypoint?waypoint.z-p.z:tz,dir=Math.atan2(moveX,moveZ),delta=Math.atan2(Math.sin(dir-mob.dir),Math.cos(dir-mob.dir));mob.dir+=delta*Math.min(1,dt*5);mob.speed=1.18;moving=waypoint?Math.hypot(moveX,moveZ)>.65:targetDistance>1.85;if(targetDistance<=2.35&&mob.attackCooldown<=0){mob.attackAnim=1;damageMob(target,20,true,mob);mob.attackCooldown=1.35;}}
    else if(Number.isFinite(mob.villageCenterX)&&Number.isFinite(mob.villageCenterZ)){const phase=mob.age*.28+(mob.villageNpcId?.endsWith(':1')?Math.PI:0),radius=4.5,targetX=mob.villageCenterX+Math.cos(phase)*radius,targetZ=mob.villageCenterZ+Math.sin(phase)*radius,tx=targetX-p.x,tz=targetZ-p.z,dist=Math.hypot(tx,tz);mob.speed=.52;if(dist>1.2){const dir=Math.atan2(tx,tz),delta=Math.atan2(Math.sin(dir-mob.dir),Math.cos(dir-mob.dir));mob.dir+=delta*Math.min(1,dt*2.8);moving=true;}else{mob.wander-=dt;if(mob.wander<=0){mob.dir+=(Math.random()-.5)*.7;mob.wander=2+Math.random()*3;}}}
+  }else if(!mob.hostile&&['sheep','cow','pig','chicken'].includes(mob.type)&&started){
+   const fleeX=p.x-player.x,fleeZ=p.z-player.z,fleeDistance=Math.hypot(fleeX,fleeZ);
+   mob.aiThinkTimer-=dt;
+   if(fleeDistance<7.5){
+    mob.panicTimer=Math.max(mob.panicTimer||0,1.4);
+    mob.speed=1.35;
+    const fleeDir=Math.atan2(fleeX,fleeZ),delta=Math.atan2(Math.sin(fleeDir-mob.dir),Math.cos(fleeDir-mob.dir));
+    mob.dir+=delta*Math.min(1,dt*5.5);moving=true;
+   }else{
+    mob.panicTimer=Math.max(0,(mob.panicTimer||0)-dt);
+    mob.speed=.62;
+    if(mob.aiThinkTimer<=0){mob.aiThinkTimer=1.2+Math.random()*1.8;if(Math.random()<.72)mob.dir+=(Math.random()-.5)*2.4;}
+    moving=mob.panicTimer>0||Math.random()>.08;
+   }
   }else if(mob.type==='villager'&&started){
    mob.aiThinkTimer-=dt;if(mob.aiThinkTimer<=0){mob.aiTarget=gameMode==='survival'?findVillagerThreat(mob,13):null;mob.aiThinkTimer=.32;}const threat=mob.aiTarget;
    if(threat){mob.panicTimer=Math.max(mob.panicTimer,2.5);mob.isWorking=false;mob.dir=Math.atan2(p.x-threat.mesh.position.x,p.z-threat.mesh.position.z);mob.speed=1.2;moving=true;}
@@ -2470,10 +2484,27 @@ function updateMobs(dt){
     if(mob.type==='ghast')mob.legs.forEach((tentacle,index)=>{tentacle.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;tentacle.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;});
     if(mob.type==='gloom')mob.legs.forEach((wisp,index)=>{wisp.rotation.x=Math.sin(mob.age*2.8+index)*.24;wisp.rotation.z=Math.cos(mob.age*2.1+index*.7)*.18;});
   }else if(moving){
+   if(mob.navigationPath?.length){
+    while(mob.navigationPath[mob.navigationPathIndex]&&Math.hypot(mob.navigationPath[mob.navigationPathIndex].x-p.x,mob.navigationPath[mob.navigationPathIndex].z-p.z)<.55)mob.navigationPathIndex++;
+    const waypoint=mob.navigationPath[mob.navigationPathIndex];
+    if(waypoint){const navDir=Math.atan2(waypoint.x-p.x,waypoint.z-p.z),navDelta=Math.atan2(Math.sin(navDir-mob.dir),Math.cos(navDir-mob.dir));mob.dir+=navDelta*Math.min(1,dt*6);}
+    else{mob.navigationPath=null;mob.navigationPathIndex=0;}
+   }
    if(mob.type==='villager'||mob.type==='iron_golem')updateVillagerDoorInteraction(mob);
    const nx=p.x+Math.sin(mob.dir)*mob.speed*dt,nz=p.z+Math.cos(mob.dir)*mob.speed*dt,ny=mob.type==='villager'||mob.type==='iron_golem'?mobGroundY(nx,nz,p.y-mob.groundOffset):surfaceY(nx,nz);
    if(ny!==null&&Math.abs(ny-(p.y-mob.groundOffset))<=1.05&&!mobMovementBlocked(nx,ny,nz,mob.type)){p.x=nx;p.z=nz;p.y+=(ny+mob.groundOffset-p.y)*Math.min(1,dt*8);if(mob.type==='villager')mob.pathBlockedTimer=0;}
-   else{if(mob.type==='villager')mob.pathBlockedTimer=(mob.pathBlockedTimer||0)+dt;if(mob.turnCooldown<=0){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}}
+   else{
+    if(mob.type==='villager')mob.pathBlockedTimer=(mob.pathBlockedTimer||0)+dt;
+    mob.navigationBlockedTimer=(mob.navigationBlockedTimer||0)+dt;
+    mob.navigationRepathTimer=Math.max(0,(mob.navigationRepathTimer||0)-dt);
+    if(mob.navigationBlockedTimer>=.35&&mob.navigationRepathTimer<=0){
+     const goalX=p.x+Math.sin(mob.dir)*6,goalZ=p.z+Math.cos(mob.dir)*6;
+     mob.navigationPath=findGroundMobPath(p.x,p.z,goalX,goalZ,p.y-mob.groundOffset,220);
+     mob.navigationPathIndex=0;mob.navigationRepathTimer=1.1;mob.navigationBlockedTimer=0;
+     const waypoint=mob.navigationPath[0];
+     if(waypoint){const navDir=Math.atan2(waypoint.x-p.x,waypoint.z-p.z),navDelta=Math.atan2(Math.sin(navDir-mob.dir),Math.cos(navDir-mob.dir));mob.dir+=navDelta*Math.min(1,dt*6);}
+    }else if(mob.turnCooldown<=0&&!mob.navigationPath?.length){mob.dir+=(Math.random()<.5?-1:1)*(.9+Math.random()*.55);mob.turnCooldown=.7;}
+   }
   }
   mob.mesh.rotation.y=mob.dir+Math.PI;mob.mesh.rotation.z=mob.hitTimer>0?Math.sin(mob.hitTimer*42)*.13:0;const hitScale=1+(mob.hitTimer>0?Math.sin((.22-mob.hitTimer)/.22*Math.PI)*.09:0);mob.mesh.scale.set(hitScale,1-hitScale*.12,hitScale);
   mob.legs.forEach((leg,index)=>{const diagonalPhase=(index===0||index===3)?0:Math.PI;if(mob.type==='phantom'){leg.rotation.z=Math.sin(mob.age*9)*.48*(index===0?1:-1);}else if(mob.type==='ghast'){leg.rotation.x=Math.sin(mob.age*2.4+index*.85)*.22;leg.rotation.z=Math.cos(mob.age*1.9+index*1.1)*.16;}else if(mob.flying){leg.rotation.x=Math.sin(mob.age*3+index)*.12;}else{leg.rotation.x=moving?Math.sin(mob.age*8+diagonalPhase)*.48:0;leg.rotation.z=0;}});if(mob.arms?.length){mob.arms.forEach((arm,index)=>{const swing=moving?Math.sin(mob.age*8+index*Math.PI)*.12:0,attackPulse=mob.attackAnim>0?Math.sin((1-Math.min(1,mob.attackAnim/1.8))*Math.PI):0,bossPose=mob.type==='ice_titan'?-1.05:mob.type==='sand_colossus'?1.15:mob.type==='nether_forge'?.9:mob.type==='sepulcher_warden'?-.85:mob.type==='rift_matrix'?-.65:0;arm.rotation.x=(mob.type==='zombie'?1.05:mob.boss?bossPose*attackPulse:0)+swing+(mob.hitTimer>0?-.18:0);});}
