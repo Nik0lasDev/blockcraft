@@ -1939,6 +1939,7 @@ function hasDirectSky(mob){
 }
 function spawnVillagePopulation(){return spawnUnlockedResidents();}
 
+const RESIDENT_PROFESSIONS={merchant:'farmer',blacksmith:'armorer',alchemist:'cleric',hunter:'butcher',arcanist:'librarian',explorer:'librarian'};
 function spawnUnlockedResidents(){
  if(!started||player.y<0)return 0;
  const homes=findValidBedHomes(),active=mobs.filter(mob=>mob.type==='villager'&&mob.residentRole&&!mob.dead),occupied=new Set();
@@ -2203,7 +2204,7 @@ function damageMob(mob,amount,applyKnockback=true,attacker=null){
  if(applyKnockback){const source=attacker?.mesh.position||new THREE.Vector3(player.x,0,player.z),knockback=new THREE.Vector3(mob.mesh.position.x-source.x,0,mob.mesh.position.z-source.z).normalize();mob.mesh.position.addScaledVector(knockback,.22);}
  if(mob.health<=0)killMob(mob);
 }
-const BREEDABLE_ANIMALS=new Set(['sheep','cow','pig','chicken','villager']);
+const BREEDABLE_ANIMALS=new Set(['sheep','cow','pig','chicken']);
 function feedAnimal(animal){
  if(!animal||!BREEDABLE_ANIMALS.has(animal.type)||animal.dead)return false;
  if(animal.baby){notify('Este filhote ainda está crescendo.');return true;}
@@ -3566,7 +3567,7 @@ function putBlock(x,y,z,type,save=true){
  addLoadedBlock(chunk,x,y,z,type);
  rebuildChunk(chunk);
  if(started)refreshNearbyHousing(x,y,z);
- if(type==='crafting_table'&&gameMode==='survival')unlockResident('merchant');
+ if(save&&started&&type==='crafting_table'&&gameMode==='survival')unlockResident('merchant');
 }
 function isCropHydrated(x,y,z){
  for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(dx*dx+dz*dz<=16&&blocks.get(key(x+dx,y,z+dz))?.type==='water')return true;
