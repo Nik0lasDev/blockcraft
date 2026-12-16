@@ -1610,7 +1610,7 @@ const keys=new Set();
 // Acabamento procedural para blocos que antes dependiam apenas de uma cor chapada.
 function createFallbackBlockTexture(color,type){
  const base=color?.getStyle?.()||'#777777';
- return pixelTexture(ctx=>{
+ const source=pixelTexture(ctx=>{
   ctx.fillStyle=base;ctx.fillRect(0,0,16,16);
   const stoneLike=/stone|rock|ore|brick|cobble|metal|iron|gold|redstone|piston|target|dispenser|observer|hopper|scarab/i.test(type);
   const woodLike=/wood|plank|crate|note_block|door/i.test(type);
@@ -1647,6 +1647,7 @@ function createFallbackBlockTexture(color,type){
   ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(0,0,16,1);ctx.fillRect(0,0,1,16);
   ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(0,15,16,1);ctx.fillRect(15,0,1,16);
  });
+ return rebuildMaterialTexture(source,type,0)||source;
 }
 function applyMaterialTexture(material,type,allowTransparent=false,allowEmissive=false){
  if(!material||material.map||!material.color||(!allowTransparent&&material.transparent)||(!allowEmissive&&material.emissive?.getHex?.()))return false;
@@ -1701,7 +1702,7 @@ function drawMaterialFinish(ctx,type,variant=0){
 function rebuildMaterialTexture(source,type,variant=0){
  const image=source?.image;if(!image||!(image.width||image.videoWidth))return null;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,64,64);drawMaterialFinish(ctx,type,variant);
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=source.colorSpace||THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.anisotropy=1;texture.flipY=source.flipY;texture.wrapS=source.wrapS;texture.wrapT=source.wrapT;texture.offset.copy(source.offset);texture.repeat.copy(source.repeat);texture.center.copy(source.center);texture.rotation=source.rotation;texture.needsUpdate=true;return texture;
+ const texture=new THREE.CanvasTexture(canvas);texture.userData.blockcraftOverhauled=true;texture.colorSpace=source.colorSpace||THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.anisotropy=1;texture.flipY=source.flipY;texture.wrapS=source.wrapS;texture.wrapT=source.wrapT;texture.offset.copy(source.offset);texture.repeat.copy(source.repeat);texture.center.copy(source.center);texture.rotation=source.rotation;texture.needsUpdate=true;return texture;
 }
 for(const type of PLACEABLE_BLOCK_TYPES)if(type.startsWith('rail_')&&!materials[type])materials[type]=new THREE.MeshLambertMaterial({color:0x777b7d});
 const TEXTURE_OVERHAUL_REPORT=(()=>{
@@ -1712,6 +1713,7 @@ const TEXTURE_OVERHAUL_REPORT=(()=>{
    if(!material){missing.push(type+':material');return;}
    if(!material.map&&material.color)applyMaterialTexture(material,type,true,true);
    if(!material.map?.isTexture){if(!['water','lava','fire'].includes(type))missing.push(type+':map');return;}
+   if(material.map.userData?.blockcraftOverhauled){processed++;return;}
    const replacement=rebuildMaterialTexture(material.map,type,index);if(!replacement){missing.push(type+':image');return;}material.map=replacement;material.needsUpdate=true;processed++;
   });
  }
