@@ -3156,7 +3156,7 @@ function generateBiomeStructures(chunk){
      const window=((Math.abs(dx)===5&&dz%2===0)||(Math.abs(dz)===5&&dx%2===0))&&h===2;put(dx,y+h,dz,window?"glass":stone);
     }
     if(level===0){clear(0,y+1,5);clear(0,y+2,5);put(0,surface+1,6,"cobblestone");}
-    floor(y+4,5,stone);clear(0,y+4,0);
+    floor(y+4,5,stone);clear(0,y+4,0);put(0,y+4,0,"wood");
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)===4||Math.abs(dz)===4)put(dx,y+4,dz,"wood");
     for(let step=0;step<4;step++){const stairX=-3+step;clear(stairX,y+4,0);put(stairX,y+1+step,0,"wood");}
     for(const [dx,dz] of [[-4,-4],[4,-4],[-4,4],[4,4]])put(dx,y+2,dz,"glowstone");
@@ -4406,7 +4406,7 @@ function runCommand(raw){
   const normalizedArgs=args.map(v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
   const requested=normalizedArgs.find(v=>!['nearest','near','closest','proxima','proximo','mais','menos','ou','perto','prox','+','-'].includes(v));
   const target=aliases[requested];
-  if(!target){addChatLine('Uso: /locate <dungeon|torre|templo|sepulcro|estrutura> [nearest]. Ex.: /locate sepulcro','error');return;}
+  if(!target){addChatLine('Uso: /locate <arquivo|observatorio|santuario|sepulcro|estrutura> [nearest]. Ex.: /locate arquivo','error');return;}
   const cellSize=112,originX=Math.floor(player.x/cellSize),originZ=Math.floor(player.z/cellSize),searchCells=24,candidates=[];
   for(let cx=originX-searchCells;cx<=originX+searchCells;cx++)for(let cz=originZ-searchCells;cz<=originZ+searchCells;cz++){
    const plan=structurePlanForCell(cx,cz);
@@ -4415,8 +4415,8 @@ function runCommand(raw){
    if(distance<=searchCells*cellSize)candidates.push({plan,distance,dx,dz});
   }
   candidates.sort((a,b)=>a.distance-b.distance);
-  if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'dungeon':target==='tower'?'torre':target==='sepulcher'?'Câmara Sepulcral':'templo')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
-  const found=candidates[0],names={dungeon:'Dungeon',tower:'Torre',temple:'Templo',sepulcher:'Câmara Sepulcral'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
+  if(!candidates.length){addChatLine('Nenhuma '+(target==='all'?'estrutura':target==='dungeon'?'Arquivo Enterrado':target==='tower'?'Observatório dos Ventos':target==='sepulcher'?'Câmara Sepulcral':'Santuário Prismático')+' encontrada em até '+(searchCells*cellSize)+' blocos. Explore outra região e tente novamente.','error');return;}
+  const found=candidates[0],names={dungeon:'Arquivo Enterrado',tower:'Observatório dos Ventos',temple:'Santuário Prismático',sepulcher:'Câmara Sepulcral'},angle=(Math.atan2(found.dx,-found.dz)+Math.PI*2)%(Math.PI*2),directions=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'],direction=directions[Math.round(angle/(Math.PI/4))%8];
   addChatLine('Mais próxima: '+names[found.plan.kind]+'.');
   const distanceBlocks=Math.round(found.distance);
   addChatLine('Aproximadamente '+distanceBlocks+(distanceBlocks===1?' bloco':' blocos')+' a '+direction+'.');
