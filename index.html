@@ -2841,10 +2841,11 @@ function disposeChunkMesh(node){
 }
 
 
+const bedFrameMaterial=new THREE.MeshLambertMaterial({color:0x80502f}),bedMattressMaterial=new THREE.MeshLambertMaterial({color:0xb83d4b}),bedSheetMaterial=new THREE.MeshLambertMaterial({color:0xe8e3d9});
 function createBedModel(block,originX=0,originZ=0){
  const group=new THREE.Group();group.name='bed:'+key(block.x,block.y,block.z);
  group.position.set(block.x-originX,block.y,block.z-originZ);
- const wood=new THREE.MeshLambertMaterial({color:0x80502f}),mattress=new THREE.MeshLambertMaterial({color:0xb83d4b}),sheet=new THREE.MeshLambertMaterial({color:0xe8e3d9});
+ const wood=bedFrameMaterial,mattress=bedMattressMaterial,sheet=bedSheetMaterial;
  const add=(geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.ownsGeometry=true;group.add(mesh);};
  add(new THREE.BoxGeometry(.94,.12,.94),wood,.5,.08,.5);
  add(new THREE.BoxGeometry(.91,.25,.91),mattress,.5,.265,.5);
