@@ -25,6 +25,10 @@ try {
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
 
+  const textureAudit = await page.evaluate(() => window.__blockcraftTest.auditTextureCoverage());
+  if (!textureAudit.complete || textureAudit.processed < textureAudit.required || textureAudit.covered !== textureAudit.required) failures.push('A reformulação de texturas deixou materiais sem mapa válido: ' + JSON.stringify(textureAudit));
+  console.log('Complete texture overhaul regression:', JSON.stringify(textureAudit));
+
   const inventoryStacksAudit = await page.evaluate(() => window.__blockcraftTest.auditInventoryStacking());
   if (!inventoryStacksAudit.split || !inventoryStacksAudit.totalPreserved || !inventoryStacksAudit.empty || inventoryStacksAudit.stackLimit !== 64) failures.push('O inventário não divide corretamente quantidades em pilhas de até 64: ' + JSON.stringify(inventoryStacksAudit));
   console.log('Inventory stacking regression:', JSON.stringify(inventoryStacksAudit));
@@ -87,7 +91,7 @@ try {
   console.log('Creative catalog regression:', JSON.stringify(classCatalogAudit));
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
-  console.log('Structure audit details:', JSON.stringify(Object.fromEntries(Object.entries(structureAudit.results).map(([kind,audit])=>[kind,{entrance:audit.entrance,walkable:audit.walkable,collisionSamples:audit.collisionSamples,stairAccess:audit.stairAccess,openShaft:audit.openShaft}]))));
+  console.log('Structure audit details:', JSON.stringify(Object.fromEntries(Object.entries(structureAudit.results).map(([kind,audit])=>[kind,{entrance:audit.entrance,entranceSteps:audit.entranceSteps,walkable:audit.walkable,collisionSamples:audit.collisionSamples,stairAccess:audit.stairAccess,openShaft:audit.openShaft}]))));
   for (const kind of ['dungeon', 'tower', 'temple']) {
     const audit = structureAudit.results[kind];
     if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
