@@ -1957,7 +1957,7 @@ function spawnUnlockedResidents(){
  for(const mob of active)assignHome(mob);
  let spawned=0;
  for(const role of RESIDENT_ROLES){
-  if(!residentProgress[role]||active.some(mob=>mob.residentRole===role))continue;
+  if(!residentProgress[role]||active.some(mob=>mob.residentRole===role)||villageNpcSavedStates.get('resident:'+role)?.dead)continue;
   const home=homes.find(candidate=>!occupied.has(candidate.roomId));if(!home)continue;
   const x=home.bed.x+.5,z=home.bed.z+.5,y=surfaceY(x,z);if(y===null)continue;
   const mob=createMob('villager',x,y,z,RESIDENT_PROFESSIONS[role]);
@@ -2167,7 +2167,7 @@ function spawnNetherWave(amount=1){
  return spawned;
 }
 function killMob(mob){
- if(!mob||mob.dead)return;if(mob.hostile&&mob.playerDamaged)unlockResident('hunter');mob.dead=true;clearBossEntrance(mob);clearBossTelegraphs(mob);scene.remove(mob.mesh);
+ if(!mob||mob.dead)return;if(mob.hostile&&mob.playerDamaged)unlockResident('hunter');if(mob.residentRole&&mob.villageNpcId)villageNpcSavedStates.set(mob.villageNpcId,{id:mob.villageNpcId,type:'villager',residentRole:mob.residentRole,homeBedId:mob.homeBedId,dead:true});mob.dead=true;clearBossEntrance(mob);clearBossTelegraphs(mob);scene.remove(mob.mesh);
  const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
  const x=mob.mesh.position.x,y=mob.mesh.position.y+.5,z=mob.mesh.position.z;clearBossEntrance(mob);disposeMobMesh(mob.mesh);
  const drop=type=>spawnDroppedItem(type,x+(Math.random()-.5)*.3,y,z+(Math.random()-.5)*.3);
