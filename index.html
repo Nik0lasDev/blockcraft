@@ -3840,7 +3840,7 @@ function armorSlotFor(type){return type==='glowstone_quiver'?'chestplate':type.e
 function isAccessoryItem(type){return Object.hasOwn(ACCESSORY_DEFINITIONS,type);}
 function accessorySlotFor(type){return isAccessoryItem(type)?ACCESSORY_DEFINITIONS[type].slot:null;}
 function accessorySlotAccepts(type,slot){return isAccessoryItem(type)&&Object.hasOwn(ACCESSORY_SLOT_DEFINITIONS,slot);}
-function accessoryCombatClass(){if(BOW_STATS[selected]||FIREARM_STATS[selected])return 'archer';if(MAGE_WEAPON_STATS[selected]||selected==='ice_spellbook')return 'mage';if(selected?.endsWith('_sword'))return 'warrior';return null;}
+function accessoryCombatClass(){const hasArmor=Object.values(equippedArmor).some(type=>type&&armorDurability[type]>0);if(!hasArmor)return null;if(BOW_STATS[selected]||FIREARM_STATS[selected])return 'archer';if(MAGE_WEAPON_STATS[selected]||selected==='ice_spellbook')return 'mage';if(selected?.endsWith('_sword'))return 'warrior';return null;}
 function accessoryBonus(stat){const activeClass=accessoryCombatClass();return ACCESSORY_SLOT_NAMES.reduce((total,slot)=>{const definition=ACCESSORY_DEFINITIONS[equippedAccessories[slot]];if(definition?.class&&definition.class!==activeClass)return total;return total+(definition?.bonuses?.[stat]||0);},0);}
 function playerMaxHealth(){return Math.min(110,maxHealth+accessoryBonus('maxHealth'));}
 function manaRechargeInterval(){return MANA_RECHARGE_SECONDS*(1-Math.min(.5,accessoryBonus('manaRecharge')));}
