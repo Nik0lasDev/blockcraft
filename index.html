@@ -1938,6 +1938,35 @@ function hasDirectSky(mob){
  return true;
 }
 function spawnVillagePopulation(){return spawnUnlockedResidents();}
+
+function spawnUnlockedResidents(){
+ if(!started||player.y<0)return 0;
+ const homes=findValidBedHomes(),active=mobs.filter(mob=>mob.type==='villager'&&mob.residentRole&&!mob.dead),occupied=new Set();
+ const homeById=new Map(homes.map(home=>[home.id,home]));
+ const assignHome=mob=>{
+  let home=mob.homeBedId&&homeById.get(mob.homeBedId);
+  if(home&&occupied.has(home.id))home=null;
+  if(!home)home=homes.find(candidate=>!occupied.has(candidate.id));
+  if(!home){mob.homeBedId=null;return false;}
+  const changed=mob.homeBedId!==home.id;
+  occupied.add(home.id);mob.homeBedId=home.id;mob.homeX=home.bed.x+.5;mob.homeZ=home.bed.z+.5;mob.workX=mob.homeX;mob.workZ=mob.homeZ;mob.villageCenterX=mob.homeX;mob.villageCenterZ=mob.homeZ;mob.villageGatherX=mob.homeX;mob.villageGatherZ=mob.homeZ;
+  if(changed){const ground=surfaceY(mob.homeX,mob.homeZ);if(ground!==null)mob.mesh.position.set(mob.homeX,ground,mob.homeZ);}
+  return true;
+ };
+ for(const mob of active)assignHome(mob);
+ let spawned=0;
+ for(const role of RESIDENT_ROLES){
+  if(!residentProgress[role]||active.some(mob=>mob.residentRole===role))continue;
+  const home=homes.find(candidate=>!occupied.has(candidate.id));if(!home)continue;
+  const x=home.bed.x+.5,z=home.bed.z+.5,y=surfaceY(x,z);if(y===null)continue;
+  const mob=createMob('villager',x,y,z,RESIDENT_PROFESSIONS[role]);
+  mob.residentRole=role;mob.villageId='player-homes';mob.villageNpcId='resident:'+role;mob.homeBedId=home.id;mob.homeX=x;mob.homeZ=z;mob.workX=x;mob.workZ=z;mob.villageCenterX=x;mob.villageCenterZ=z;mob.villageGatherX=x;mob.villageGatherZ=z;mob.tradeStock=Array(6).fill(0);
+  applyVillageNpcState(mob);assignHome(mob);spawned++;
+ }
+ if(spawned)saveWorldNow();
+ return spawned;
+}
+
 function spawnMobs(){
  clearMobs();iceBoss=null;iceBossSpawned=false;desertBoss=null;iceBossCage.clear();spawnedVillageIds.clear();villagePopulationReady=true;
  mobSpawnDimension=mobSpawnDimensionAt(player.y);hostileSpawnClock=0;
