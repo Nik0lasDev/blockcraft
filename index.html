@@ -2914,16 +2914,16 @@ function validateBedHousing(bed,blockMap=blocks,doorMap=doorStates){
  return {...result,valid:true,reason:null};
 }
 \n
-const housingValidationCache=new Map();
+const housingValidationCache=new Map(),bedPositions=new Set();
 function refreshNearbyHousing(x,y,z){
- const nearby=[...blocks.values()].filter(block=>block.type==='bed'&&Math.abs(block.x-x)<=11&&Math.abs(block.y-y)<=9&&Math.abs(block.z-z)<=11);
+ const nearby=[...bedPositions].map(id=>blocks.get(id)).filter(block=>block&&Math.abs(block.x-x)<=11&&Math.abs(block.y-y)<=9&&Math.abs(block.z-z)<=11);
  for(const bed of nearby){
   const id=key(bed.x,bed.y,bed.z),valid=validateBedHousing(bed).valid,previous=housingValidationCache.get(id);
   if(previous!==valid){housingValidationCache.set(id,valid);if(valid)notify('Moradia reconhecida: cama, estrutura e itens essenciais encontrados.');else if(previous===true)notify('Moradia deixou de ser válida: verifique a cama, o fechamento e os itens internos.');}
  }
  for(const [id,wasValid] of housingValidationCache){
   const [bx,by,bz]=id.split(',').map(Number);
-  if(Math.abs(bx-x)>11||Math.abs(by-y)>9||Math.abs(bz-z)>11||blocks.get(id)?.type==='bed')continue;
+  if(Math.abs(bx-x)>11||Math.abs(by-y)>9||Math.abs(bz-z)>11||bedPositions.has(id))continue;
   housingValidationCache.delete(id);if(wasValid)notify('Moradia perdeu a cama e deixou de ser válida.');
  }
  spawnUnlockedResidents();
@@ -2931,7 +2931,7 @@ function refreshNearbyHousing(x,y,z){
 }
 function findValidBedHomes(){
  const homes=[];
- for(const bed of blocks.values())if(bed.type==='bed'){const status=validateBedHousing(bed);if(status.valid)homes.push({id:key(bed.x,bed.y,bed.z),bed,status});}
+ for(const id of bedPositions){const bed=blocks.get(id);if(bed?.type==='bed'){const status=validateBedHousing(bed);if(status.valid)homes.push({id,bed,status});}}
  return homes;
 }
 
@@ -3560,6 +3560,7 @@ function putBlock(x,y,z,type,save=true){
  const id=key(x,y,z),cx=chunkCoord(x),cz=chunkCoord(z);
  if(type==='wheat_crop'){if(!cropGrowth.has(id))cropGrowth.set(id,{stage:7,progress:0});}else cropGrowth.delete(id);
  if(save)blockOverrides.set(id,type);
+ if(type==='bed')bedPositions.add(id);else bedPositions.delete(id);
  if(type==='water'||(type==='lava'&&y!==-30)){if(save||!fluidLevels.has(id))fluidLevels.set(id,0);}else fluidLevels.delete(id);
  if(type==='fire'){if(save||!fireTimers.has(id))fireTimers.set(id,9);}else fireTimers.delete(id);
  let chunk=getChunk(cx,cz);
@@ -3615,6 +3616,7 @@ function removeBlock(x,y,z,save=true){
  const chunk=getChunk(cx,cz);
  if(!chunk)return;
  blocks.delete(id);
+ if(existing?.type==='bed')bedPositions.delete(id);
  chunk.blockKeys.delete(id);
  markNeighborChunksForRebuild(x,z,chunk.key);
   rebuildChunk(chunk);
@@ -3767,6 +3769,7 @@ function generateWorld(seed=worldSeed,preset=worldPreset){
  redstonePowered.clear();redstoneDeviceStates.clear();redstoneTimers.clear();doorStates.clear();redstoneTickClock=0;
  for(const chunk of [...chunks.values()])unloadChunk(chunk);
  blocks.clear();
+ bedPositions.clear();housingValidationCache.clear();
  chunks.clear();
  clearMinecarts();
  blockOverrides.clear();cropGrowth.clear();fluidLevels.clear();fireTimers.clear();lavaBurnTimers.clear();offhandItem=null;offhandBlocking=false;
