@@ -3923,7 +3923,8 @@ const CREATIVE_CATEGORIES={
  desert:{label:"Deserto e chefe",items:ITEM_TYPES.filter(type=>["desert_totem","hard_sandstone_powder"].includes(type))},
  nether:{label:"Nether e chefe",items:ITEM_TYPES.filter(type=>["infernal_core","infernal_fragment"].includes(type))},
  biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"].includes(type))},
- biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"].includes(type))},\n other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>type==="ice_crystal")}
+ biomes:{label:"Novos biomas e guardiões",items:ITEM_TYPES.filter(type=>["mire_totem","spore_heart","mire_blade","mire_bow","mire_focus","amber_lens","amber_core","amber_glaive","amber_bow","amber_focus","cinder_idol","cinder_core","cinder_maul","cinder_bow","cinder_focus"] .includes(type))},
+ other:{label:"Itens especiais",items:ITEM_TYPES.filter(type=>type==="ice_crystal")}
 };
 let craftingGridSize=2;
 const craftingItems=Array(9).fill(null);
