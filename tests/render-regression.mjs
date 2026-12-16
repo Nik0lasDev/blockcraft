@@ -83,6 +83,9 @@ try {
   const housingAudit = await page.evaluate(() => window.__blockcraftTest.auditHousingValidation());
   if (!housingAudit.valid || !housingAudit.missingBedRejected || !housingAudit.door || !housingAudit.table || !housingAudit.light) failures.push('Validação de moradia falhou: ' + JSON.stringify(housingAudit));
   console.log('Housing validation regression:', JSON.stringify(housingAudit));
+  const residentAudit = await page.evaluate(() => window.__blockcraftTest.auditResidentSystem());
+  if (!residentAudit.complete) failures.push('Progressão e comércio dos residentes falhou: ' + JSON.stringify(residentAudit));
+  console.log('Resident system regression:', JSON.stringify(residentAudit));
   const classRewardAudit = await page.evaluate(() => window.__blockcraftTest.auditClassBossRewards());
   const sepulcherAudit = await page.evaluate(() => window.__blockcraftTest.auditSepulcherProgression());
   const riftAudit = await page.evaluate(() => window.__blockcraftTest.auditRiftMatrixProgression());
