@@ -87,6 +87,7 @@ try {
   console.log('Creative catalog regression:', JSON.stringify(classCatalogAudit));
 
   const structureAudit = await page.evaluate(() => window.__blockcraftTest.auditStructuresAndLocate());
+  console.log('Structure audit details:', JSON.stringify(Object.fromEntries(Object.entries(structureAudit.results).map(([kind,audit])=>[kind,{entrance:audit.entrance,walkable:audit.walkable,collisionSamples:audit.collisionSamples,stairAccess:audit.stairAccess,openShaft:audit.openShaft}]))));
   for (const kind of ['dungeon', 'tower', 'temple']) {
     const audit = structureAudit.results[kind];
     if (!audit?.found) failures.push('Não foi encontrada estrutura do tipo ' + kind + ' para teste.');
