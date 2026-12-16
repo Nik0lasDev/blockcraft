@@ -3402,7 +3402,7 @@ function generateChunk(cx,cz){
    if(Math.abs(baseX)<5&&Math.abs(baseZ)<5)continue;
    const biome=biomeAt(baseX,baseZ);
    if(!["forest","birch_forest","plains","taiga","jungle","swamp","savanna","fungal"].includes(biome)||villagePlanAt(baseX,baseZ))continue;
-   const treeChance=biome==="jungle"?.84:biome==="forest"||biome==="birch_forest"?.91:biome==="taiga"?.94:biome==="fungal"?.955:biome==="swamp"?.965:.99;
+   const treeChance=biome==="jungle"?.84:biome==="forest"||biome==="birch_forest"?.91:biome==="taiga"?.94:biome==="fungal"?.87:biome==="swamp"?.965:.99;
    if(hash2(baseX+901,baseZ-733)<treeChance||isNearRiverWater(baseX,baseZ,1))continue;
    const ground=terrainHeight(baseX,baseZ),trunkHeight=biome==="jungle"?6+(Math.abs(Math.floor(hash2(baseX-211,baseZ+419)*1000))%3):biome==="fungal"?5+(Math.abs(Math.floor(hash2(baseX-211,baseZ+419)*1000))%3):biome==="taiga"?5:4+(Math.abs(Math.floor(hash2(baseX-211,baseZ+419)*1000))%2);
    const dx=x-baseX,dz=z-baseZ,spread=Math.max(Math.abs(dx),Math.abs(dz));
