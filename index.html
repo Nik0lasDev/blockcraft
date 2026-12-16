@@ -6056,7 +6056,12 @@ if(new URLSearchParams(location.search).has('test')){
    return plans.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
   },
   findBiome(biome,radius=1024,step=32){
-   for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step)if(biomeAt(x,z)===biome&&!riverProfileAt(x,z))return {x,z,biome};
+   for(let x=-radius;x<=radius;x+=step)for(let z=-radius;z<=radius;z+=step){
+    if(biomeAt(x,z)!==biome||riverProfileAt(x,z))continue;
+    const base=baseTerrainHeight(x,z);if(riverSurfaceAt(x,z,base)!==null)continue;
+    let dryCoverage=0;for(const dx of [-32,0,32])for(const dz of [-32,0,32]){const sx=x+dx,sz=z+dz,terrain=baseTerrainHeight(sx,sz);if(biomeAt(sx,sz)===biome&&!riverProfileAt(sx,sz)&&riverSurfaceAt(sx,sz,terrain)===null)dryCoverage++;}
+    if(dryCoverage>=3)return {x,z,biome};
+   }
    return null;
   },
   auditClassBossRewards(){
