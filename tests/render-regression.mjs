@@ -23,7 +23,14 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173/?test=1', { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
+  try {
+    await page.waitForFunction(() => !!window.__blockcraftTest, null, { timeout: 120000 });
+  } catch (error) {
+    let documentState = null;
+    try { documentState = await page.evaluate(() => ({ title: document.title, readyState: document.readyState, bodyText: document.body?.innerText?.slice(0, 1200) || '', scripts: [...document.scripts].map(script => ({ src: script.src, length: script.textContent.length })) })); } catch {}
+    console.log('Startup diagnostics:', JSON.stringify({ error: error.message, pageErrors, documentState }));
+    throw error;
+  }
 
   const textureAudit = await page.evaluate(() => window.__blockcraftTest.auditTextureCoverage());
   if (!textureAudit.complete || textureAudit.processed < textureAudit.required || textureAudit.covered !== textureAudit.required) failures.push('A reformulação de texturas deixou materiais sem mapa válido: ' + JSON.stringify(textureAudit));
